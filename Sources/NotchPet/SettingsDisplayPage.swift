@@ -59,7 +59,7 @@ struct DisplaySettingsPage: View {
                     DisclosureGroup(isExpanded: $customizing) {
                         PetLibraryView(library: library).padding(.top, 8)
                     } label: {
-                        Text("Customize pet").font(.system(size: 14)).foregroundStyle(.white)
+                        Text("Customize pet").font(.system(size: 13)).foregroundStyle(SettingsStyle.text)
                     }
                 }
             }
