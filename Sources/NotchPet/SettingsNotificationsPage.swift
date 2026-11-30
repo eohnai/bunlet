@@ -21,9 +21,6 @@ struct NotificationsSettingsPage: View {
             SettingsToggleRow(title: "Focus-aware suppression",
                               subtitle: "Don't expand on its own while your terminal app is in front",
                               isOn: $settings.focusAwareSuppression)
-            SettingsToggleRow(title: "Open on hover",
-                              subtitle: "Open the island when the pointer rests on it. Click still works when off.",
-                              isOn: $settings.hoverToOpen)
             SettingsToggleRow(title: "Haptic feedback",
                               subtitle: "Tap the trackpad when the pointer opens the island",
                               isOn: $settings.hapticFeedback)

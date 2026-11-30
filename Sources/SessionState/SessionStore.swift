@@ -9,6 +9,8 @@ import Observation
 @Observable
 public final class SessionStore {
     public private(set) var sessions: [SessionSnapshot] = []
+    /// Delivery can count as activity even when it leaves the session snapshot unchanged.
+    public private(set) var lastEventReceiptNs: UInt64?
     public private(set) var capacityIssue: SessionApplyResult?
     public private(set) var deliveryOverflowed = false
 
@@ -28,7 +30,7 @@ public final class SessionStore {
     @discardableResult
     public func apply(_ observation: SessionObservationV1) -> SessionApplyResult {
         let result = reduce(observation)
-        recordIntake(result)
+        recordIntake(result, receivedAtNs: observation.receiptMonotonicNs)
         publish()
         return result
     }
@@ -37,7 +39,9 @@ public final class SessionStore {
     public func applyBatch(_ batch: [SessionObservationV1], observationsLost: Bool,
                            wallMs: Int64, monotonicNs: UInt64) {
         observeRuntimeClock(wallMs: wallMs, monotonicNs: monotonicNs)
-        for observation in batch { recordIntake(reduce(observation)) }
+        for observation in batch {
+            recordIntake(reduce(observation), receivedAtNs: observation.receiptMonotonicNs)
+        }
         // Lost events leave each session in its last state until its next event corrects it.
         if observationsLost { deliveryOverflowed = true }
         horizonNs = max(horizonNs, monotonicNs)
@@ -73,10 +77,17 @@ public final class SessionStore {
         publish()
     }
 
-    private func recordIntake(_ result: SessionApplyResult) {
+    private func recordIntake(_ result: SessionApplyResult, receivedAtNs: UInt64) {
         switch result {
-        case .sessionCapacity, .requestCapacity: capacityIssue = result
-        default: break
+        case .invalidObservation, .deliveryTime:
+            return
+        case .sessionCapacity, .requestCapacity:
+            capacityIssue = result
+        default:
+            break
+        }
+        if lastEventReceiptNs.map({ receivedAtNs > $0 }) ?? true {
+            lastEventReceiptNs = receivedAtNs
         }
     }
 

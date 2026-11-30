@@ -287,12 +287,11 @@ private struct CompanionMenu: View {
     let controller: PetAppController
 
     var body: some View {
+        Button("Open Sessions", action: controller.openSessions)
         Button("Settings…", action: controller.showSettings)
             .keyboardShortcut(",")
         Divider()
-        Button("Quit Bunlet") {
-            NSApplication.shared.terminate(nil)
-        }
-        .keyboardShortcut("q")
+        Button("Quit Bunlet", action: PetAppController.quit)
+            .keyboardShortcut("q")
     }
 }

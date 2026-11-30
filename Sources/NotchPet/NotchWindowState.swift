@@ -12,25 +12,27 @@ final class NotchWindowState {
     var notchWidth: CGFloat = 0
     var hasNotch = false
     var backingScale: CGFloat = 1
-    var screenWidth: CGFloat = 0
     var windowWidth: CGFloat = IslandMetrics.windowWidth
     var windowHeight: CGFloat = IslandMetrics.windowHeight
     /// Measured height of the open panel's content, reported by the view.
     var panelContentHeight: CGFloat = 300
-    /// General → Maximum panel height.
+    /// Display → Maximum panel height.
     var panelMaxHeight: CGFloat = IslandMetrics.panelMaxHeight
+    var panelMaxWidth: CGFloat = IslandMetrics.panelMaxWidth
+    var notchWidthExtra: CGFloat = 0
     var hasKeyboardFocus = false
     /// The session a notification opened the island for; the view makes it the active row.
     var focusedSession: SessionKey?
 
     func pillWidth(sessions: [SessionSnapshot]) -> CGFloat {
         let width = IslandGeometry.pillBodyWidth(notchWidth: notchWidth, hasNotch: hasNotch, visibleCount: sessions.count,
-                                                phase: IslandPhase.dominant(sessions), windowWidth: windowWidth)
+                                                phase: IslandPhase.dominant(sessions), windowWidth: windowWidth,
+                                                notchWidthExtra: notchWidthExtra)
         return IslandGeometry.pixelAlignedWidth(width, scale: backingScale)
     }
 
     var panelWidth: CGFloat {
-        IslandGeometry.panelBodyWidth(screenWidth: screenWidth, windowWidth: windowWidth)
+        IslandGeometry.panelBodyWidth(windowWidth: windowWidth, panelMaxWidth: panelMaxWidth)
     }
 
     func shape(sessions: [SessionSnapshot]) -> IslandShapeSpec {
@@ -41,7 +43,11 @@ final class NotchWindowState {
                                    topRadius: IslandMetrics.openTopRadius, bottomRadius: IslandMetrics.openBottomRadius,
                                    topInset: IslandMetrics.openTopInset)
         }
-        return IslandShapeSpec(bodyWidth: pillWidth(sessions: sessions), bottom: headerHeight,
+        return closedShape(sessions: sessions)
+    }
+
+    func closedShape(sessions: [SessionSnapshot]) -> IslandShapeSpec {
+        IslandShapeSpec(bodyWidth: pillWidth(sessions: sessions), bottom: headerHeight,
                                topRadius: IslandMetrics.closedTopRadius, bottomRadius: IslandMetrics.closedBottomRadius)
     }
 }

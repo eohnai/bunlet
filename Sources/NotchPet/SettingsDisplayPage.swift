@@ -19,9 +19,21 @@ struct DisplaySettingsPage: View {
                              : "The island moves to the screen of the app you are using.")
             SettingsGroup(title: "Panel Size") {
                 SettingsSliderRow(title: "Maximum panel height",
-                                  subtitle: "How tall the open panel may grow (200–700 points)", last: true,
+                                  subtitle: "How tall the open panel may grow (200–700 points)",
                                   value: $settings.panelMaxHeight, range: BunletSettings.panelHeightRange, step: 20,
                                   valueText: "\(Int(settings.panelMaxHeight)) pt")
+                SettingsSliderRow(title: "Maximum panel width",
+                                  subtitle: "How wide the open panel may grow (500–800 points).",
+                                  value: $settings.panelMaxWidth, range: BunletSettings.panelWidthRange, step: 1,
+                                  valueText: "\(Int(settings.panelMaxWidth)) pt")
+                SettingsRow(title: "Restore default panel size", last: true) {
+                    Button("Reset", action: settings.resetPanelSize)
+                }
+            }
+            SettingsGroup(title: "Notch Size") {
+                SettingsSliderRow(title: "Notch width", subtitle: "Extra width added to the closed pill.",
+                                  last: true, value: $settings.notchWidthExtra, range: BunletSettings.notchWidthRange,
+                                  valueText: "+\(Int(settings.notchWidthExtra)) pt")
             }
             SettingsGroup(title: "Top Info Items") {
                 SettingsToggleRow(title: "Claude Code usage limits", isOn: $settings.showClaudeLimits)

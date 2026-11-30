@@ -25,6 +25,12 @@ final class NotchPanelController: NSObject, AppFeatureService, NSWindowDelegate 
     /// Returns true when a pet took over the drag; the island then hides for the pet.
     private let onPillDragOut: () -> Bool
     private var hoverTask: Task<Void, Never>?
+    private var revealTask: Task<Void, Never>?
+    private var idleTask: Task<Void, Never>?
+    private var startedAtNs: UInt64 = 0
+    private var visibility = IslandVisibility.unavailable
+    private var revealedByHover = false
+    private var activityObservation: ObservationLoop<UInt64?>?
     private var autoCloseTask: Task<Void, Never>?
     private var notificationObservation: ObservationLoop<[SessionSnapshot]>?
     private var lastSessions: [SessionSnapshot] = []
@@ -74,6 +80,7 @@ final class NotchPanelController: NSObject, AppFeatureService, NSWindowDelegate 
     func start() {
         guard !running else { return }
         running = true
+        startedAtNs = DispatchTime.now().uptimeNanoseconds
         let notifications = NotificationCenter.default
         let workspace = NSWorkspace.shared.notificationCenter
         notifications.publisher(for: NSApplication.didChangeScreenParametersNotification)
@@ -147,11 +154,17 @@ final class NotchPanelController: NSObject, AppFeatureService, NSWindowDelegate 
             }
             return consumed ? nil : event
         }
-        // Screen choice and panel height change the window; following the active app needs app switches too.
         settingsObservation = ObservationLoop({ [settings] in
-            [settings.islandDisplay.rawValue, String(settings.panelMaxHeight), String(settings.alwaysHide),
-             String(settings.hideWhenNoSessions), String(settings.hideWhenFullscreen)]
-        }) { [weak self] _ in self?.recover() }
+            [settings.islandDisplay.rawValue, String(settings.panelMaxHeight), String(settings.panelMaxWidth),
+             String(settings.notchWidthExtra), settings.openMode.rawValue, String(settings.hoverDelay),
+             String(settings.alwaysHide), String(settings.hideWhenNoSessions), String(settings.hideWhenFullscreen),
+             String(settings.autoHideAtIdle)]
+        }) { [weak self] _ in self?.settingsChanged() }
+        activityObservation = ObservationLoop({ [sessionStore] in sessionStore.lastEventReceiptNs }) { [weak self] _ in
+            guard let self, self.settings.autoHideAtIdle else { return }
+            self.scheduleIdleCheck()
+            self.updateVisibility()
+        }
         // Hiding in fullscreen follows which app is in front.
         workspace.publisher(for: NSWorkspace.didActivateApplicationNotification)
             .receive(on: DispatchQueue.main).sink { [weak self] _ in
@@ -196,6 +209,8 @@ final class NotchPanelController: NSObject, AppFeatureService, NSWindowDelegate 
         pointerInside = false
         notificationObservation?.cancel()
         notificationObservation = nil
+        activityObservation?.cancel()
+        activityObservation = nil
         settingsObservation?.cancel()
         settingsObservation = nil
         shortcutObservation?.cancel()
@@ -210,6 +225,7 @@ final class NotchPanelController: NSObject, AppFeatureService, NSWindowDelegate 
     func show() {
         hiddenForPet = false
         recover()
+        if !panel.isVisible { setExpanded(true) }
     }
 
     /// Explicit menu/Settings action, enabling native keyboard navigation without waiting for an alert.
@@ -227,6 +243,7 @@ final class NotchPanelController: NSObject, AppFeatureService, NSWindowDelegate 
             state.expanded = false
             endInput()
         }
+        scheduleIdleCheck()
         updateVisibility()
         updateHotKeys()
     }
@@ -234,8 +251,7 @@ final class NotchPanelController: NSObject, AppFeatureService, NSWindowDelegate 
     /// The closed pill in screen coordinates, where a dragged pet returns.
     var returnTarget: CGRect? {
         guard let screen = preferredScreen(), let window = windowFrame(on: screen) else { return nil }
-        let spec = IslandShapeSpec(bodyWidth: state.pillWidth(sessions: visibleSessions), bottom: state.headerHeight,
-                                   topRadius: IslandMetrics.closedTopRadius, bottomRadius: IslandMetrics.closedBottomRadius)
+        let spec = state.closedShape(sessions: visibleSessions)
         let width = spec.outerWidth(windowWidth: window.width)
         return CGRect(x: window.midX - width / 2, y: window.maxY - state.headerHeight, width: width, height: state.headerHeight)
     }
@@ -287,29 +303,68 @@ final class NotchPanelController: NSObject, AppFeatureService, NSWindowDelegate 
         setExpanded(false)
     }
 
+    private func settingsChanged() {
+        hoverTask?.cancel()
+        hoverTask = nil
+        revealTask?.cancel()
+        revealTask = nil
+        recover()
+        if pointerInside && !state.expanded && hoverTask == nil { pointerInsideChanged(true) }
+        if !pointerInside { scheduleLeaveCloseIfNeeded() }
+    }
+
     private func recover() {
         updatePlacement()
+        scheduleIdleCheck()
         updateVisibility()
     }
 
     private func updateVisibility() {
-        let available = preferredScreen().flatMap { windowFrame(on: $0) } != nil
-        if running && !sleeping && !hiddenForPet && available && !hiddenBySettings() {
+        if running, !sleeping, !hiddenForPet, let screen = preferredScreen(), windowFrame(on: screen) != nil {
+            visibility = IslandVisibility.evaluate(
+                expanded: state.expanded, alwaysHide: settings.alwaysHide,
+                fullscreenHidden: !state.expanded && settings.hideWhenFullscreen && frontAppIsFullscreen(on: screen),
+                noSessionsHidden: settings.hideWhenNoSessions && sessionStore.sessions.isEmpty,
+                idle: settings.autoHideAtIdle && idleTimeRemaining == 0,
+                waitingForResponse: sessionStore.sessions.contains {
+                    !$0.pendingRequests.isEmpty || $0.status == .approvalNeeded || $0.status == .questionNeeded
+                }
+            )
+        } else {
+            visibility = .unavailable
+        }
+        if visibility != .revealOnHover {
+            revealTask?.cancel()
+            revealTask = nil
+            revealedByHover = false
+        }
+        if visibility == .visible || revealedByHover {
             panel.orderFrontRegardless()
-            updateMousePassThrough()
         } else {
             pointerDown = false
-            panel.orderOut(nil)
+            if panel.isVisible { panel.orderOut(nil) }
         }
+        updateMousePassThrough()
     }
 
-    /// Display → Visibility. An open island stays up so a request is never hidden mid-answer.
-    private func hiddenBySettings() -> Bool {
-        if settings.alwaysHide { return true }
-        if state.expanded { return false }
-        if settings.hideWhenNoSessions, sessionStore.sessions.isEmpty { return true }
-        if settings.hideWhenFullscreen, let screen = preferredScreen(), frontAppIsFullscreen(on: screen) { return true }
-        return false
+    private var idleTimeRemaining: UInt64 {
+        IslandVisibility.idleTimeRemaining(since: max(startedAtNs, sessionStore.lastEventReceiptNs ?? 0),
+                                           nowNs: DispatchTime.now().uptimeNanoseconds)
+    }
+
+    private func scheduleIdleCheck() {
+        idleTask?.cancel()
+        idleTask = nil
+        guard running, !sleeping, !hiddenForPet, settings.autoHideAtIdle else { return }
+        let remaining = idleTimeRemaining
+        guard remaining > 0 else { return }
+        idleTask = Task { [weak self] in
+            do { try await Task.sleep(for: .nanoseconds(Int64(remaining))) }
+            catch { return }
+            guard let self, !Task.isCancelled else { return }
+            self.idleTask = nil
+            self.updateVisibility()
+        }
     }
 
     /// A fullscreen app's window covers its whole screen. Only window bounds are read, never names or contents.
@@ -366,10 +421,10 @@ final class NotchPanelController: NSObject, AppFeatureService, NSWindowDelegate 
 
     private func windowFrame(on screen: NSScreen) -> CGRect? {
         IslandGeometry.windowFrame(screen: screen.frame, safeTop: screen.safeAreaInsets.top, backingScale: screen.backingScaleFactor,
-                                   panelMaxHeight: settings.panelMaxHeight)
+                                   panelMaxHeight: settings.panelMaxHeight, panelMaxWidth: settings.panelMaxWidth)
     }
 
-    /// The window never moves while open or closed; only the shape inside it animates.
+    /// Opening and closing animate the shape within the same window.
     private func updatePlacement() {
         guard let screen = preferredScreen(), let frame = windowFrame(on: screen) else {
             panel.orderOut(nil)
@@ -380,12 +435,13 @@ final class NotchPanelController: NSObject, AppFeatureService, NSWindowDelegate 
         state.hasNotch = screen.safeAreaInsets.top > 0 && notch > 0
         state.notchWidth = notch
         state.backingScale = screen.backingScaleFactor
-        state.screenWidth = screen.frame.width
         state.headerHeight = IslandGeometry.headerHeight(safeTop: screen.safeAreaInsets.top,
                                                          menuBarHeight: screen.frame.maxY - screen.visibleFrame.maxY)
         state.windowWidth = frame.width
         state.windowHeight = frame.height
         state.panelMaxHeight = settings.panelMaxHeight
+        state.panelMaxWidth = settings.panelMaxWidth
+        state.notchWidthExtra = settings.notchWidthExtra
         panel.setFrame(frame, display: true)
         updateMousePassThrough()
     }
@@ -396,7 +452,7 @@ final class NotchPanelController: NSObject, AppFeatureService, NSWindowDelegate 
         guard state.expanded != expanded else { return }
         state.expanded = expanded
         if !expanded { endInput() }
-        updateMousePassThrough()
+        updateVisibility()
         updateHotKeys()
     }
 
@@ -472,19 +528,26 @@ final class NotchPanelController: NSObject, AppFeatureService, NSWindowDelegate 
         hoverTask = nil
         autoCloseTask?.cancel()
         autoCloseTask = nil
+        revealTask?.cancel()
+        revealTask = nil
+        revealedByHover = false
+        idleTask?.cancel()
+        idleTask = nil
     }
 
-    /// Hover opens after 200 ms; leaving an open island closes it after 300 ms unless the user is typing.
+    /// Hover uses the chosen delay. Leaving an open island closes it unless the user is typing.
     private func pointerInsideChanged(_ inside: Bool) {
         hoverTask?.cancel()
         hoverTask = nil
         if inside {
             autoCloseTask?.cancel()
             autoCloseTask = nil
-            guard !state.expanded, settings.hoverToOpen else { return }
+            guard !state.expanded, settings.openMode == .hover else { return }
+            let delay = settings.hoverOpenDelay
             hoverTask = Task { [weak self] in
-                try? await Task.sleep(for: IslandMetrics.hoverOpenDelay)
-                guard !Task.isCancelled, let self, self.pointerInside else { return }
+                do { try await Task.sleep(for: delay) }
+                catch { return }
+                guard !Task.isCancelled, let self, self.pointerInside, self.settings.openMode == .hover else { return }
                 if self.settings.hapticFeedback {
                     NSHapticFeedbackManager.defaultPerformer.perform(.generic, performanceTime: .now)
                 }
@@ -525,6 +588,8 @@ final class NotchPanelController: NSObject, AppFeatureService, NSWindowDelegate 
             settings.play(failed ? .taskFailed : .taskComplete)
         }
         guard !hiddenForPet,
+              IslandVisibility.allowsAutomaticExpansion(alwaysHide: settings.alwaysHide, expanded: state.expanded,
+                                                        revealedByHover: revealedByHover),
               IslandAutoOpen.shouldOpen(notification, sessions: visibleSessions,
                                         expandOnActionNeeded: settings.expandOnActionNeeded,
                                         expandOnSessionEnd: settings.expandOnSessionEnd,
@@ -550,20 +615,48 @@ final class NotchPanelController: NSObject, AppFeatureService, NSWindowDelegate 
         } == true
     }
 
-    private func islandContains(_ screenPoint: NSPoint) -> Bool {
+    private func islandContains(_ screenPoint: NSPoint, closedShape: Bool = false) -> Bool {
+        guard panel.frame.contains(screenPoint) else { return false }
         let local = panel.convertPoint(fromScreen: screenPoint)
         // AppKit's origin is bottom-left; the shape uses a top-left origin.
         let point = CGPoint(x: local.x, y: panel.frame.height - local.y)
-        return state.shape(sessions: visibleSessions).path(windowWidth: panel.frame.width).contains(point)
+        let shape = closedShape ? state.closedShape(sessions: visibleSessions) : state.shape(sessions: visibleSessions)
+        return shape.path(windowWidth: panel.frame.width).contains(point)
     }
 
     private func updateMousePassThrough() {
         guard !pointerDown else { return }
-        let inside = panel.isVisible && islandContains(NSEvent.mouseLocation)
+        let location = NSEvent.mouseLocation
+        let inside = panel.isVisible && islandContains(location)
         panel.ignoresMouseEvents = !inside
         if inside != pointerInside {
             pointerInside = inside
             pointerInsideChanged(inside)
+        }
+        updateHoverReveal(at: location)
+    }
+
+    private func updateHoverReveal(at location: NSPoint) {
+        guard visibility == .revealOnHover else { return }
+        guard islandContains(location, closedShape: true) else {
+            revealTask?.cancel()
+            revealTask = nil
+            if revealedByHover {
+                revealedByHover = false
+                updateVisibility()
+            }
+            return
+        }
+        guard !revealedByHover, revealTask == nil else { return }
+        revealTask = Task { [weak self] in
+            do { try await Task.sleep(for: IslandMetrics.hoverRevealDelay) }
+            catch { return }
+            guard let self, !Task.isCancelled else { return }
+            self.revealTask = nil
+            guard self.visibility == .revealOnHover, self.islandContains(NSEvent.mouseLocation, closedShape: true)
+            else { return }
+            self.revealedByHover = true
+            self.updateVisibility()
         }
     }
 }

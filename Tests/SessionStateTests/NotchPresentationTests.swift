@@ -112,12 +112,26 @@ struct NotchPresentationTests {
                                              phase: .running, windowWidth: width) == 744)
     }
 
-    @Test func panelWidthTracksScreenWithinBounds() {
-        let width = IslandMetrics.windowWidth
-        // 1470 × 0.46 = 676.2 is below the 700 minimum.
-        #expect(IslandGeometry.panelBodyWidth(screenWidth: 1470, windowWidth: width) == 700)
-        #expect(IslandGeometry.panelBodyWidth(screenWidth: 0, windowWidth: width) == 700)
-        #expect(IslandGeometry.panelBodyWidth(screenWidth: 3000, windowWidth: width) == 724)
+    @Test func panelWidthUsesTheSettingAndFitsTheWindow() throws {
+        let screen = CGRect(x: 0, y: 0, width: 1470, height: 956)
+        #expect(IslandGeometry.panelBodyWidth(windowWidth: IslandMetrics.windowWidth) == 724)
+        #expect(IslandGeometry.panelBodyWidth(windowWidth: IslandMetrics.windowWidth, panelMaxWidth: 500) == 500)
+        let wide = try #require(IslandGeometry.windowFrame(screen: screen, safeTop: 38, panelMaxWidth: 800))
+        #expect(wide.width == 836)
+        #expect(wide.midX == screen.midX)
+        #expect(IslandGeometry.panelBodyWidth(windowWidth: wide.width, panelMaxWidth: 800) == 800)
+
+        let smallScreen = CGRect(x: 900, y: 0, width: 628, height: 600)
+        let clipped = try #require(IslandGeometry.windowFrame(screen: smallScreen, safeTop: 24, panelMaxWidth: 800))
+        #expect(clipped.width == smallScreen.width)
+        #expect(IslandGeometry.panelBodyWidth(windowWidth: clipped.width, panelMaxWidth: 800) == 592)
+    }
+
+    @Test func notchWidthSettingAddsToTheClosedPill() {
+        #expect(IslandGeometry.pillBodyWidth(notchWidth: 179, hasNotch: true, visibleCount: 0,
+                                             phase: .idle, windowWidth: 760, notchWidthExtra: 30) == 271)
+        #expect(IslandGeometry.pillBodyWidth(notchWidth: 0, hasNotch: false, visibleCount: 0,
+                                             phase: .idle, windowWidth: 760, notchWidthExtra: 30) == 228)
     }
 
     @Test func openShapeFitsContentWithinWindow() {

@@ -15,6 +15,7 @@ struct GeneralSettingsPage: View {
                         .toggleStyle(.switch).labelsHidden()
                 }
             }
+            openMode
             visibility
             if let navigation = actions.navigation() {
                 SettingsGroup(title: "Terminal") {
@@ -28,6 +29,11 @@ struct GeneralSettingsPage: View {
                     Button("Remove…", role: .destructive) { confirmRemoval = true }
                 }
             }
+            SettingsGroup {
+                SettingsRow(title: "Quit Bunlet", subtitle: "Close all Bunlet windows and quit the app.", last: true) {
+                    Button("Quit", action: actions.quit)
+                }
+            }
         }
         .onAppear { settings.refreshLaunchAtLogin() }
         .alert("Remove Bunlet's hooks?", isPresented: $confirmRemoval) {
@@ -38,17 +44,34 @@ struct GeneralSettingsPage: View {
         }
     }
 
+    private var openMode: some View {
+        SettingsGroup(title: "Expand") {
+            SettingsMenuRow(title: "Open by", subtitle: "Choose how to open the island.",
+                            last: settings.openMode == .click, width: 150, selection: $settings.openMode,
+                            options: BunletSettings.OpenMode.allCases.map { ($0.title, $0) })
+            if settings.openMode == .hover {
+                SettingsSliderRow(title: "Hover delay", subtitle: "How long the pointer rests before opening.",
+                                  last: true, value: $settings.hoverDelay, range: BunletSettings.hoverDelayRange,
+                                  step: BunletSettings.hoverDelayStep,
+                                  valueText: settings.hoverDelay.formatted(.number.precision(.fractionLength(1))) + " s")
+            }
+        }
+    }
+
     private var visibility: some View {
         SettingsGroup(title: "Visibility") {
-            SettingsToggleRow(title: "Always hidden",
-                              subtitle: "Keep the island off screen. Shortcuts and the menu bar still open it.",
+            SettingsToggleRow(title: "Always hide",
+                              subtitle: "Rest the pointer on the island’s spot to reveal it.",
                               isOn: $settings.alwaysHide)
             SettingsToggleRow(title: "Hide in fullscreen",
-                              subtitle: "Hide the island while an app is fullscreen on the same display",
+                              subtitle: "Hide the island on the fullscreen display. Rest the pointer on its spot to reveal it.",
                               isOn: $settings.hideWhenFullscreen)
             SettingsToggleRow(title: "Hide when no sessions",
                               subtitle: "Show the island only while a session is listed",
-                              last: true, isOn: $settings.hideWhenNoSessions)
+                              isOn: $settings.hideWhenNoSessions)
+            SettingsToggleRow(title: "Auto-hide at idle",
+                              subtitle: "Hide the closed island after one quiet minute. New activity reveals it.",
+                              last: true, isOn: $settings.autoHideAtIdle)
         }
     }
 }

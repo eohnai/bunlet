@@ -10,14 +10,16 @@ struct BunletSettingsTests {
 
     @Test func defaultsMatchTheShippedBehavior() {
         let settings = settings()
-        #expect(settings.panelMaxHeight == 280)
+        #expect(settings.panelMaxHeight == 280 && settings.panelMaxWidth == 724)
+        #expect(settings.notchWidthExtra == 0 && settings.hoverDelay == 0.2)
+        #expect(!settings.autoHideAtIdle)
         #expect(settings.label(for: .toggleIsland) == "⌃I")
         #expect(settings.label(for: .collapse) == "Esc")
         #expect(settings.label(for: .allowAlways) == "⌃A")
         #expect(settings.label(for: .jump) == "⌃↩")
         #expect(settings.key(for: .switchSession) == nil)
         #expect(!settings.isShortcutOn(.switchSession))
-        #expect(settings.hideWhenFullscreen && settings.hoverToOpen)
+        #expect(settings.hideWhenFullscreen && settings.openMode == .hover)
         #expect(!settings.alwaysHide && !settings.hideWhenNoSessions)
         #expect(settings.usageValue == .remaining)
         #expect(settings.sessionCleanupMinutes == 10_080)
@@ -37,6 +39,63 @@ struct BunletSettingsTests {
         }
         #expect(AppSettingsPage.allCases == [.general, .agents, .notifications, .display, .petsAndIcons, .sound,
                                              .shortcuts, .statistics, .about])
+    }
+
+    @Test(arguments: [true, false])
+    func migratesLegacyHoverPreferenceAndKeepsTheNewChoice(hover: Bool) throws {
+        let suite = "bunlet-settings-test-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        defaults.set(hover, forKey: "island.hoverToOpen")
+        let settings = BunletSettings(defaults: defaults)
+        #expect(settings.openMode == (hover ? .hover : .click))
+        #expect(defaults.string(forKey: "island.openMode") == settings.openMode.rawValue)
+
+        settings.openMode = hover ? .click : .hover
+        #expect(BunletSettings(defaults: defaults).openMode == settings.openMode)
+    }
+
+    @Test(arguments: [true, false])
+    func savesRangeEndpointsAndResetsOnlyPanelSize(useUpperLimits: Bool) throws {
+        let suite = "bunlet-settings-test-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let settings = BunletSettings(defaults: defaults)
+        settings.panelMaxHeight = useUpperLimits ? 700 : 200
+        settings.panelMaxWidth = useUpperLimits ? 800 : 500
+        settings.notchWidthExtra = useUpperLimits ? 30 : 0
+        settings.hoverDelay = useUpperLimits ? 1 : 0
+        settings.autoHideAtIdle = true
+
+        let saved = BunletSettings(defaults: defaults)
+        #expect(saved.panelMaxHeight == settings.panelMaxHeight)
+        #expect(saved.panelMaxWidth == settings.panelMaxWidth)
+        #expect(saved.notchWidthExtra == settings.notchWidthExtra)
+        #expect(saved.hoverOpenDelay == .milliseconds(useUpperLimits ? 1_000 : 0))
+        #expect(saved.autoHideAtIdle)
+
+        saved.resetPanelSize()
+        let reset = BunletSettings(defaults: defaults)
+        #expect(reset.panelMaxHeight == 280 && reset.panelMaxWidth == 724)
+        #expect(reset.notchWidthExtra == settings.notchWidthExtra)
+        #expect(reset.hoverDelay == settings.hoverDelay && reset.autoHideAtIdle)
+    }
+
+    @Test func invalidIslandDimensionsAndDelaysFallBackToDefaults() throws {
+        let suite = "bunlet-settings-test-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        defaults.set(199, forKey: "island.panelMaxHeight")
+        defaults.set(801, forKey: "island.panelMaxWidth")
+        defaults.set(31, forKey: "island.notchWidthExtra")
+        defaults.set(-0.1, forKey: "island.hoverDelay")
+
+        let settings = BunletSettings(defaults: defaults)
+        #expect(settings.panelMaxHeight == 280 && settings.panelMaxWidth == 724)
+        #expect(settings.notchWidthExtra == 0 && settings.hoverDelay == 0.2)
+        #expect(settings.hoverOpenDelay == .milliseconds(200))
+        defaults.set(0.26, forKey: "island.hoverDelay")
+        #expect(BunletSettings(defaults: defaults).hoverOpenDelay == .milliseconds(300))
     }
 
     @Test func aSavedPanelHeightOverridesTheNewDefault() throws {

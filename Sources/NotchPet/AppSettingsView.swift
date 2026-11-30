@@ -44,6 +44,7 @@ struct AppSettingsActions {
     var health: () -> [IntegrationHealthSnapshot]
     var selectPage: (AppSettingsPage) -> Void
     var removeAllHooks: () -> Void
+    var quit: () -> Void
     var updater: BunletUpdater
     var codex: () -> ProviderSetupController? = { nil }
     var claude: () -> ProviderSetupController? = { nil }
