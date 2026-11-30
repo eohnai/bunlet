@@ -38,6 +38,21 @@ struct SessionStoreTests {
         #expect(store.sessions.first?.status == expected)
     }
 
+    @Test func validDeliveryCanCountAsActivityWithoutChangingTheSession() throws {
+        let store = SessionStore()
+        let first = try observation(1)
+        #expect(store.apply(first) == .applied)
+        let snapshot = store.sessions
+        let repeated = try observation(2)
+        #expect(store.apply(repeated) == .repeatedSubmit)
+        #expect(store.sessions == snapshot)
+        #expect(store.lastEventReceiptNs == repeated.receiptMonotonicNs)
+
+        let tooOld = try observation(3, wallMs: 1_060_003, monotonicNs: 1_060_003_000_000)
+        #expect(store.apply(tooOld) == .deliveryTime)
+        #expect(store.lastEventReceiptNs == repeated.receiptMonotonicNs)
+    }
+
     private func observation(_ number: Int, hook: String = "UserPromptSubmit", agent: String = "codex",
                              sessionID: String = "fictional", turnID: String? = "a",
                              toolUseID: String? = nil, toolName: String? = nil,

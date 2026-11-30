@@ -20,7 +20,7 @@ Each mood picks a pose from the artwork's seven rows: idle, play, sleep, running
 response-ready cue plays once per finished response. A text badge spells out attention, failed and ended, so the
 meaning survives artwork that has only an idle frame.
 
-Settings sets the pet's size from 50% to 150%. Bunlet saves the size, the selected artwork, the sound choice and the
+Settings → Pets and Icons sets the pet's size from 50% to 150%. Bunlet saves the size, the selected artwork, the sound choice and the
 desktop position. The position is stored per display as a normalized origin, and is clamped back on screen after
 display changes, wake and Space changes.
 

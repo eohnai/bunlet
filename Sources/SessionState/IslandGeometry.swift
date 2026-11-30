@@ -17,6 +17,7 @@ public enum IslandPhase: Equatable, Sendable {
 /// Island sizes and timings (decision 0017).
 public enum IslandMetrics {
     public static let windowWidth: CGFloat = 760
+    public static let panelMaxWidth: CGFloat = 724
     public static let windowHeight: CGFloat = 750
     public static let closedTopRadius: CGFloat = 8
     public static let closedBottomRadius: CGFloat = 10
@@ -29,7 +30,7 @@ public enum IslandMetrics {
     public static let fallbackHeaderHeight: CGFloat = 24
     /// How far the closed island may extend below the notch's safe area to hide the cutout's edge.
     public static let maxNotchOverlap: CGFloat = 1
-    public static let hoverOpenDelay: Duration = .milliseconds(200)
+    public static let hoverRevealDelay: Duration = .milliseconds(200)
     public static let leaveCloseDelay: Duration = .milliseconds(300)
     public static let completionPopupDuration: Duration = .seconds(5)
     /// Dragging the pill this far down pulls the pet out of the island.
@@ -102,7 +103,7 @@ public enum IslandGeometry {
     }
 
     public static func pillBodyWidth(notchWidth: CGFloat, hasNotch: Bool, visibleCount: Int,
-                                     phase: IslandPhase, windowWidth: CGFloat) -> CGFloat {
+                                     phase: IslandPhase, windowWidth: CGFloat, notchWidthExtra: CGFloat = 0) -> CGFloat {
         let extra: CGFloat
         if hasNotch {
             extra = visibleCount > 0 ? 72 : 62
@@ -116,14 +117,14 @@ public enum IslandGeometry {
             }
         }
         let base = max(hasNotch ? notchWidth : IslandMetrics.minimumNotchWidth, IslandMetrics.minimumNotchWidth)
-        return min(base + extra, maxBodyWidth(top: IslandMetrics.closedTopRadius,
+        return min(base + extra + notchWidthExtra, maxBodyWidth(top: IslandMetrics.closedTopRadius,
                                               bottom: IslandMetrics.closedBottomRadius, windowWidth: windowWidth))
     }
 
-    public static func panelBodyWidth(screenWidth: CGFloat, windowWidth: CGFloat) -> CGFloat {
-        let desired = screenWidth > 0 ? max(700, min(760, screenWidth * 0.46)) : 700
-        return min(desired, maxBodyWidth(top: IslandMetrics.openTopRadius,
-                                         bottom: IslandMetrics.openBottomRadius, windowWidth: windowWidth))
+    public static func panelBodyWidth(windowWidth: CGFloat,
+                                      panelMaxWidth: CGFloat = IslandMetrics.panelMaxWidth) -> CGFloat {
+        min(panelMaxWidth, maxBodyWidth(top: IslandMetrics.openTopRadius,
+                                       bottom: IslandMetrics.openBottomRadius, windowWidth: windowWidth))
     }
 
     public static func maxBodyWidth(top: CGFloat, bottom: CGFloat, windowWidth: CGFloat) -> CGFloat {
@@ -140,12 +141,14 @@ public enum IslandGeometry {
         max(headerHeight + 40, min(contentHeight, windowHeight - 10))
     }
 
-    /// One fixed window at the top center of the screen; the shape animates inside it.
+    /// Keep one window at the top center and resize it when the configured panel width needs more room.
     public static func windowFrame(screen: CGRect, safeTop: CGFloat, backingScale: CGFloat = 1,
-                                   panelMaxHeight: CGFloat = IslandMetrics.panelMaxHeight) -> CGRect? {
+                                   panelMaxHeight: CGFloat = IslandMetrics.panelMaxHeight,
+                                   panelMaxWidth: CGFloat = IslandMetrics.panelMaxWidth) -> CGRect? {
         guard [screen.origin.x, screen.origin.y, screen.width, screen.height, safeTop].allSatisfy({ $0.isFinite }),
               screen.width > 24, screen.height > 44, safeTop >= 0, safeTop <= screen.height - 12 else { return nil }
-        let width = min(IslandMetrics.windowWidth, screen.width)
+        let cornerWidth = 2 * min(IslandMetrics.openTopRadius, IslandMetrics.openBottomRadius)
+        let width = min(max(IslandMetrics.windowWidth, panelMaxWidth + cornerWidth), screen.width)
         let height = min(IslandMetrics.windowHeight, max(200, panelMaxHeight) + IslandMetrics.shadowMargin,
                          screen.height - 12)
         let scale = backingScale.isFinite && backingScale > 0 ? backingScale : 1

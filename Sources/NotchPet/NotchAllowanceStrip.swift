@@ -25,14 +25,17 @@ struct NotchAllowanceStrip: View {
         }
     }
 
+    private enum BadgeDensity { case full, compact, percentOnly }
+
     private func fittingRow(_ entries: [NotchAllowanceEntry], nowMs: Int64) -> some View {
         ViewThatFits(in: .horizontal) {
-            row(entries, nowMs: nowMs, compact: false)
-            row(entries, nowMs: nowMs, compact: true)
+            row(entries, nowMs: nowMs, density: .full)
+            row(entries, nowMs: nowMs, density: .compact)
+            row(entries, nowMs: nowMs, density: .percentOnly)
         }
     }
 
-    private func row(_ entries: [NotchAllowanceEntry], nowMs: Int64, compact: Bool) -> some View {
+    private func row(_ entries: [NotchAllowanceEntry], nowMs: Int64, density: BadgeDensity) -> some View {
         HStack(spacing: 6) {
             ForEach(entries, id: \.provider) { entry in
                 if entry.provider != entries.first?.provider {
@@ -41,12 +44,12 @@ struct NotchAllowanceStrip: View {
                         .foregroundStyle(Color(red: 224 / 255, green: 226 / 255, blue: 242 / 255).opacity(0.25))
                         .accessibilityHidden(true)
                 }
-                cell(entry, nowMs: nowMs, compact: compact)
+                cell(entry, nowMs: nowMs, density: density)
             }
         }
     }
 
-    private func cell(_ entry: NotchAllowanceEntry, nowMs: Int64, compact: Bool) -> some View {
+    private func cell(_ entry: NotchAllowanceEntry, nowMs: Int64, density: BadgeDensity) -> some View {
         let name = entry.provider.displayName
         let countdown = NotchAllowancePresentation.countdownText(for: entry.window, at: nowMs)
         let resetSpoken = entry.isReset ? "reset since the last reading" : "resets in \(countdown)"
@@ -59,13 +62,13 @@ struct NotchAllowanceStrip: View {
             logo(entry.provider, name: name)
             HStack(spacing: 4) {
                 if let percentLeft = entry.percentLeft {
-                    Text(entry.windowLabel)
+                    if density != .percentOnly { Text(entry.windowLabel) }
                     Text("\(showsUsed ? 100 - percentLeft : percentLeft)%").foregroundStyle(color(entry.color))
                     // A passed reset has no next reset time until the next reading.
-                    if !compact, !entry.isReset { Text(countdown) }
+                    if density == .full, !entry.isReset { Text(countdown) }
                 } else {
                     // Missing data must not look like zero remaining.
-                    Text(compact ? "—" : "\(entry.windowLabel) unavailable")
+                    Text(density == .full ? "\(entry.windowLabel) unavailable" : "—")
                 }
             }
             .font(.system(size: 12, weight: .medium))

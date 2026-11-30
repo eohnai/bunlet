@@ -2,15 +2,17 @@ import Integration
 import SwiftUI
 import Usage
 
-/// Settings pages from decision 0021. Raw values are saved as the last selected page.
+/// Settings pages from decision 0037. Raw values are saved as the last selected page.
 enum AppSettingsPage: String, Hashable, CaseIterable {
-    case general, agents, display, sound, shortcuts, statistics, about
+    case general, agents, notifications, display, petsAndIcons, sound, shortcuts, statistics, about
 
     var title: String {
         switch self {
         case .general: "General"
         case .agents: "Agents"
+        case .notifications: "Notifications"
         case .display: "Display"
+        case .petsAndIcons: "Pets and Icons"
         case .sound: "Sound"
         case .shortcuts: "Shortcuts"
         case .statistics: "Statistics"
@@ -20,13 +22,15 @@ enum AppSettingsPage: String, Hashable, CaseIterable {
 
     var icon: String {
         switch self {
-        case .general: "⚙️"
-        case .agents: "🤖"
-        case .display: "🖥️"
-        case .sound: "🔊"
-        case .shortcuts: "⌨️"
-        case .statistics: "📊"
-        case .about: "ℹ️"
+        case .general: "gearshape"
+        case .agents: "face.smiling"
+        case .notifications: "paperplane"
+        case .display: "display"
+        case .petsAndIcons: "cat"
+        case .sound: "bell"
+        case .shortcuts: "keyboard"
+        case .statistics: "chart.bar"
+        case .about: "info.circle"
         }
     }
 }
@@ -40,6 +44,7 @@ struct AppSettingsActions {
     var health: () -> [IntegrationHealthSnapshot]
     var selectPage: (AppSettingsPage) -> Void
     var removeAllHooks: () -> Void
+    var quit: () -> Void
     var updater: BunletUpdater
     var codex: () -> ProviderSetupController? = { nil }
     var claude: () -> ProviderSetupController? = { nil }
@@ -75,29 +80,33 @@ struct AppSettingsView: View {
     var body: some View {
         HStack(spacing: 0) {
             sidebar
-            Rectangle().fill(Color.white.opacity(0.1)).frame(width: 1)
-            ScrollView {
-                VStack(alignment: .leading, spacing: 24) {
-                    Text(page.title)
-                        .font(.system(size: 28, weight: .bold))
-                        .foregroundStyle(.white.opacity(0.85))
-                    if !features.unavailableFeatures.isEmpty {
-                        SettingsGroup {
-                            SettingsRow(title: "Part of Bunlet could not start",
-                                        subtitle: "Retry, or quit and reopen Bunlet.", last: true) {
-                                Button("Retry", action: features.retryUnavailable)
+            VStack(spacing: 0) {
+                Color.clear.frame(height: 40)
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 16) {
+                        Text(page.title)
+                            .font(.system(size: 22, weight: .semibold))
+                            .foregroundStyle(SettingsStyle.text)
+                        VStack(alignment: .leading, spacing: 24) {
+                            if !features.unavailableFeatures.isEmpty {
+                                SettingsGroup {
+                                    SettingsRow(title: "Part of Bunlet could not start",
+                                                subtitle: "Retry, or quit and reopen Bunlet.", last: true) {
+                                        Button("Retry", action: features.retryUnavailable)
+                                    }
+                                }
                             }
+                            content
                         }
                     }
-                    content
+                    .padding(.horizontal, 24)
+                    .padding(.bottom, 24)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                .padding(.horizontal, 32)
-                .padding(.top, 44)
-                .padding(.bottom, 32)
-                .frame(maxWidth: .infinity, alignment: .leading)
             }
             .background(SettingsStyle.content)
         }
+        .background(SettingsStyle.window)
         .ignoresSafeArea()
         .frame(minWidth: 680, minHeight: 520)
         .preferredColorScheme(.dark)
@@ -107,31 +116,33 @@ struct AppSettingsView: View {
     }
 
     private var sidebar: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            // Room for the window's traffic-light buttons.
-            Color.clear.frame(height: 44)
-            ForEach([AppSettingsPage.general, .agents, .display, .sound], id: \.self, content: navItem)
-            sectionHeader("Advanced")
-            navItem(.shortcuts)
-            navItem(.statistics)
-            sectionHeader("Bunlet")
-            navItem(.about)
+        VStack(alignment: .leading, spacing: 0) {
+            // The native window places its traffic lights over this strip.
+            Color.clear.frame(height: 64)
+            VStack(alignment: .leading, spacing: 4) {
+                ForEach([AppSettingsPage.general, .agents, .notifications, .display, .petsAndIcons, .sound],
+                        id: \.self, content: navItem)
+                sectionHeader("Advanced")
+                navItem(.shortcuts)
+                navItem(.statistics)
+                sectionHeader("Bunlet")
+                navItem(.about)
+            }
             Spacer()
         }
-        .padding(.horizontal, 10)
-        .frame(width: 220)
+        .padding(.horizontal, 12)
+        .frame(width: 190)
         .frame(maxHeight: .infinity, alignment: .top)
         .background(SettingsStyle.sidebar)
     }
 
     private func sectionHeader(_ title: String) -> some View {
-        Text(title.uppercased())
-            .font(.system(size: 11, weight: .semibold))
-            .kerning(0.3)
+        Text(title)
+            .font(.system(size: 11, weight: .medium))
             .foregroundStyle(SettingsStyle.sectionHeader)
             .padding(.leading, 8)
-            .padding(.top, 18)
-            .padding(.bottom, 2)
+            .padding(.top, 8)
+            .padding(.bottom, 4)
     }
 
     private func navItem(_ target: AppSettingsPage) -> some View {
@@ -142,7 +153,9 @@ struct AppSettingsView: View {
         switch page {
         case .general: GeneralSettingsPage(settings: settings, actions: actions)
         case .agents: AgentsSettingsPage(actions: actions)
-        case .display: DisplaySettingsPage(settings: settings, defaults: defaults, actions: actions)
+        case .notifications: NotificationsSettingsPage(settings: settings)
+        case .display: DisplaySettingsPage(settings: settings, actions: actions)
+        case .petsAndIcons: PetsAndIconsSettingsPage(defaults: defaults, actions: actions)
         case .sound: SoundSettingsPage(settings: settings)
         case .shortcuts: ShortcutsSettingsPage(settings: settings)
         case .statistics: StatisticsSettingsPage(ledger: actions.tokens())
@@ -159,14 +172,20 @@ private struct SidebarItem: View {
 
     var body: some View {
         Button(action: select) {
-            HStack(spacing: 10) {
-                Text(page.icon).font(.system(size: 15)).frame(width: 22).accessibilityHidden(true)
-                Text(page.title).font(.system(size: 14)).foregroundStyle(selected ? .white : .white.opacity(0.85))
+            HStack(spacing: 0) {
+                Image(systemName: page.icon)
+                    .font(.system(size: 16))
+                    .foregroundStyle(SettingsStyle.icon)
+                    .frame(width: 28)
+                    .accessibilityHidden(true)
+                Text(page.title)
+                    .font(.system(size: 13, weight: selected ? .medium : .regular))
+                    .foregroundStyle(SettingsStyle.text)
                 Spacer()
             }
-            .padding(.horizontal, 10)
-            .frame(height: 34)
-            .background(selected ? Color.accentColor : (hovering ? Color.white.opacity(0.08) : .clear),
+            .padding(.horizontal, 8)
+            .frame(height: 32)
+            .background(SettingsStyle.tint.opacity(selected ? 0.06 : (hovering ? 0.04 : 0)),
                         in: RoundedRectangle(cornerRadius: 8))
             .contentShape(Rectangle())
         }

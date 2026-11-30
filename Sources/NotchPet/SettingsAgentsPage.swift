@@ -23,8 +23,8 @@ struct AgentsSettingsPage: View {
                     DisclosureGroup("Advanced", isExpanded: $advanced) {
                         advancedSettings.padding(.top, 12)
                     }
-                    .font(.system(size: 14))
-                    .foregroundStyle(.white)
+                    .font(.system(size: 13))
+                    .foregroundStyle(SettingsStyle.text)
                 }
             }
         }
@@ -69,7 +69,7 @@ struct AgentsSettingsPage: View {
                                   localActions: actions.localActions())
                     .padding(.top, 8)
             } label: {
-                Text(setup.providerName).font(.system(size: 14)).foregroundStyle(.white)
+                Text(setup.providerName).font(.system(size: 13)).foregroundStyle(SettingsStyle.text)
             }
         }
     }

@@ -1,14 +1,19 @@
 import SwiftUI
 
-/// Settings window colors (decision 0017).
+/// Dark Settings palette (decision 0037).
 enum SettingsStyle {
-    static let sidebar = Color(red: 40 / 255, green: 40 / 255, blue: 44 / 255).opacity(0.95)
-    static let content = Color(red: 0x1E / 255, green: 0x1E / 255, blue: 0x22 / 255)
-    static let card = Color(red: 0x2C / 255, green: 0x2C / 255, blue: 0x31 / 255)
-    static let divider = Color.white.opacity(0.08)
-    static let heading = Color.white.opacity(0.55)
-    static let subtitle = Color.white.opacity(0.5)
-    static let sectionHeader = Color.white.opacity(0.4)
+    static let window = Color(white: 0.012)
+    static let tint = Color(red: 0xE0 / 255, green: 0xE6 / 255, blue: 0xF2 / 255)
+    static let sidebar = tint.opacity(0.04)
+    static let content = tint.opacity(0.06)
+    static let card = Color(red: 0x14 / 255, green: 0x15 / 255, blue: 0x17 / 255)
+    static let divider = Color(red: 0x24 / 255, green: 0x24 / 255, blue: 0x28 / 255)
+    static let text = Color(white: 0xEE / 255)
+    static let icon = Color(red: 0xDA / 255, green: 0xDC / 255, blue: 0xE1 / 255)
+    static let heading = Color(red: 0x95 / 255, green: 0x99 / 255, blue: 0xA6 / 255)
+    static let subtitle = heading
+    static let sectionHeader = Color(red: 0x66 / 255, green: 0x6B / 255, blue: 0x75 / 255)
+    static let rowInset: CGFloat = 12
 }
 
 /// A gray heading over a rounded card of rows.
@@ -19,10 +24,10 @@ struct SettingsGroup<Content: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             if let title {
-                Text(title).font(.system(size: 15, weight: .semibold)).foregroundStyle(SettingsStyle.heading)
+                Text(title).font(.system(size: 15)).foregroundStyle(SettingsStyle.heading)
             }
             VStack(spacing: 0) { content }
-                .background(SettingsStyle.card, in: RoundedRectangle(cornerRadius: 12))
+                .background(SettingsStyle.card, in: RoundedRectangle(cornerRadius: 10))
         }
     }
 }
@@ -36,21 +41,21 @@ struct SettingsRow<Trailing: View>: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            HStack(alignment: .center, spacing: 16) {
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(title).font(.system(size: 14)).foregroundStyle(.white)
+            HStack(alignment: .center, spacing: 14) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title).font(.system(size: 13)).foregroundStyle(SettingsStyle.text)
                     if let subtitle {
-                        Text(subtitle).font(.system(size: 12)).foregroundStyle(SettingsStyle.subtitle)
+                        Text(subtitle).font(.system(size: 11)).foregroundStyle(SettingsStyle.subtitle)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 trailing
             }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 10)
-            .frame(minHeight: 48)
-            if !last { Rectangle().fill(SettingsStyle.divider).frame(height: 1).padding(.horizontal, 16) }
+            .padding(.horizontal, SettingsStyle.rowInset)
+            .padding(.vertical, 12)
+            .frame(minHeight: 52)
+            if !last { Rectangle().fill(SettingsStyle.divider).frame(height: 1).padding(.horizontal, SettingsStyle.rowInset) }
         }
     }
 }
@@ -77,15 +82,15 @@ struct SettingsBlock<Content: View>: View {
     var body: some View {
         VStack(spacing: 0) {
             content
-                .padding(.horizontal, 16)
+                .padding(.horizontal, SettingsStyle.rowInset)
                 .padding(.vertical, 12)
                 .frame(maxWidth: .infinity, alignment: .leading)
-            if !last { Rectangle().fill(SettingsStyle.divider).frame(height: 1).padding(.horizontal, 16) }
+            if !last { Rectangle().fill(SettingsStyle.divider).frame(height: 1).padding(.horizontal, SettingsStyle.rowInset) }
         }
     }
 }
 
-/// A row with a pop-up menu on the right.
+/// A row with a segmented picker for two options or a pop-up menu for longer lists.
 struct SettingsMenuRow<Value: Hashable>: View {
     let title: String
     var subtitle: String?
@@ -96,11 +101,16 @@ struct SettingsMenuRow<Value: Hashable>: View {
 
     var body: some View {
         SettingsRow(title: title, subtitle: subtitle, last: last) {
-            Picker(title, selection: $selection) {
+            let picker = Picker(title, selection: $selection) {
                 ForEach(options, id: \.value) { Text($0.label).tag($0.value) }
             }
             .labelsHidden()
             .frame(width: width)
+            if options.count == 2 {
+                picker.pickerStyle(.segmented)
+            } else {
+                picker.pickerStyle(.menu)
+            }
         }
     }
 }
@@ -134,7 +144,7 @@ struct SettingsFootnote: View {
 
     var body: some View {
         Text(text)
-            .font(.system(size: 12))
+            .font(.system(size: 11))
             .foregroundStyle(SettingsStyle.subtitle)
             .fixedSize(horizontal: false, vertical: true)
             .padding(.horizontal, 4)

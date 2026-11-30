@@ -7,7 +7,10 @@ For the reference's architecture and provider behavior, see [reference adoption]
 ## Source
 
 - The installed reference app, version 0.1.25, `app.asar` SHA-256
-  `25bf9e27fb025668d193f8323b5151bfbc37d62b2bd87bae8101cabf41f8e758` (unchanged since 2026-10-28).
+  `25bf9e27fb025668d193f8323b5151bfbc37d62b2bd87bae8101cabf41f8e758`, for the island. Version 0.1.49 (SHA-256
+  `9d16361a7b253901cc9c6189836fb8a6324784f7d8d6a4f1aadc8251fa3f2d86`) keeps the island's look. It changes the
+  limits and defaults noted under [Widths](#widths) and [Triggers](#triggers), and the whole
+  [Settings window](#settings-window), which describes 0.1.49.
 - Read from the bundled renderer: `out/renderer/assets/island-DH0GYq24.js` (window and triggers),
   `island-DzP_CVFS.js` (pill and shape), `IslandPanel-DSRHjja3.js` (panel, rows, cards),
   `island-De4B4VoU.css` and `IslandPanel-CgVhWn8Q.css` (styles). Line numbers drift between versions; component names are stable.
@@ -57,7 +60,10 @@ Provider badge text/background colors: Claude `#DA7250`, Codex `#8EA1FF`; backgr
   - With a notch: extra 72 when any session is visible, else 62.
   - Without a notch: idle 72; running 100; approval/question 108; completed 112.
 - Panel body width = clamp(screen width × 0.46, 680, 740), capped the same way.
-- Panel max height: default 540, user-adjustable 200–700. The window grows to max height + 32 for the shadow while open.
+- Panel max height: default 540, user-adjustable 200–700 in 0.1.25 and 320–600 in 0.1.49. The window grows to max
+  height + 32 for the shadow while open.
+- 0.1.49 adds a maximum panel width (500–800, default 740) and a notch width adjustment that widens the closed pill by
+  0–30.
 
 ### Motion
 
@@ -84,6 +90,7 @@ Left to right, 10 padding, 6 gap, full height:
 ## Triggers
 
 - Hovering the pill for **200 ms** opens the panel (reason: hover). Leaving the open island for **300 ms** closes it.
+  In 0.1.49 the user picks hover or click, and the hover wait is adjustable from 0 to 1.0 s (default 0.2 s).
 - Clicking the pill opens the panel (reason: click).
 - Dragging the pill icon **down more than 50** px detaches the pet: the island hides and the pet follows the pointer.
 - A notification (approval, question, completion) opens the panel focused on that session and pops.
@@ -157,8 +164,8 @@ All cards use the card border/fill from the palette. Headers are 5×8 padding wi
 | Usage percentage | Percent **left** ([D6](../DECISIONS.md#d6-show-allowance-as-percent-left-not-percent-used)); color levels mirror the reference's (≤20% left red, ≤50% yellow) |
 | Usage hover popup | Same, per [0018](../decisions/0018-restore-usage-hover-details.md) |
 | Prompt and activity lines | Short previews per [0019](../decisions/0019-show-prompt-and-reply-previews.md); activity shows the last reply |
-| Elapsed chip | Bunlet's observed prompt-turn timer; unknown shows no timer |
-| Status word | Unknown/ended states keep a visible word; the reference has no unknown phase |
+| Elapsed chip | Bunlet times the current prompt turn, from `UserPromptSubmit` to `Stop` |
+| Status word | Only failed (red) and ended show a word. Neither app has an unknown state ([0035](../decisions/0035-remove-the-unknown-session-state.md)) |
 | Session order and visibility | Confirmed requests first. Listing follows the reference's rules ([0032](../decisions/0032-list-sessions-like-the-reference.md)), but waiting requests are never removed |
 | Approval/question buttons | Only for verified local channels: Claude, and Codex when **Approve in** is Bunlet. Otherwise the card shows "Jump to terminal" guidance |
 | Always allow | Shown when Claude sends permission suggestions. Plan confirmation is omitted |
@@ -171,35 +178,79 @@ All cards use the card border/fill from the palette. Headers are 5×8 padding wi
 
 ## Settings window
 
-Source: the bundled settings renderer plus three screenshots the user supplied on 2026-11-12 (General, Agents, Display, dark mode).
+Source: the 0.1.49 settings renderer and stylesheet, and the user's screenshot of its General page (dark mode,
+2026-11-30). Colors are the dark theme's design tokens. Sizes are points.
 
-- **Window:** two columns, about 1350×1040 in the screenshots, standard traffic-light buttons over the sidebar.
-- **Sidebar:** 220 wide, `rgba(40,40,44,0.95)` with a 1 px right border at 10% white. Items are an emoji icon and a 13-point
-  label (85% white); the selected item is a full-width rounded rectangle (about 10 radius) filled with the system blue, white text;
-  hover 8% white. Sections: an untitled group (General ⚙️, Agents 🤖, Display 🖥️, Sound 🔊, Feishu 📨), "ADVANCED"
-  (Shortcuts ⌨️, Remote SSH 🌐) and the second group (Mine 👤, Statistics 📊, About ℹ️ with a blue "Update" capsule, Contact 💬).
-  Section headers are 11 semibold uppercase at 40% white with letter spacing.
-- **Content:** `#1E1E22`. Page title 22 bold (renders large, about 30 pt in the screenshots), 85% white, 16 below.
-  Each group has a gray heading (about 15 semibold, 55% white) and a card: `#2C2C30`-like fill, about 12 radius, rows of
-  title (13–15 regular, white) with an optional gray subtitle, trailing control, and inset 1 px dividers.
-- **Controls:** large blue switches; pop-up menus with a rounded dark field and chevron; a slider with a percentage on the right;
-  inline blue links ("Modify", "Open folder").
-- **General:** System (Launch at login; Language). Behavior (Expand panel when a session ends — "Auto-expand panel to show results when
-  task completes", default off; Expand when action is needed, default on; Focus-aware suppression — "Agent does not automatically expand
-  when the terminal tab is in the foreground", on; Haptic feedback on hover, on; collapse on mouse leave; reminder duration, with Esc to
-  close early). Visibility (always hidden; hide in fullscreen). Sessions (idle auto-clean, 30 min–7 days; panel max height 200–700).
-  A destructive "Remove all automatic configuration".
-- **Agents:** heading "CLI Hooks"; one row per agent: name, green dot and "Active" (or gray "Disabled"), optional gray hint, switch.
-- **Display:** "Island Location" (Display preference: Main display / Automatic, follow the frontmost app; current main display with
-  Modify). "Desktop Pet" (Pet size slider 50–150%; customization with Open folder). "Top Info Items" (switches per item:
-  Claude Code subscription, Codex subscription, token count, sound icon, SSH status, …).
-- **Sound:** enable, smart mute during Feishu meetings, volume, session and interaction event groups, custom sound folder.
-- **Shortcuts:** modifier key, global shortcuts (toggle panel, anywhere; arrows navigate, Enter jumps), panel shortcuts (collapse,
-  approve, deny, always allow, jump, switch session), key recording, conflict warnings, restore defaults.
+### Shell
 
-Bunlet builds the subset in [decision 0021](../decisions/0021-settings-scope.md) with native SwiftUI controls styled to these values,
-an untitled group (General, Agents, Display, Sound), "ADVANCED" (Shortcuts) and "BUNLET" (About). There is no Features page
-([0020](../decisions/0020-one-app-with-pet-mode.md)).
+- **Window:** two columns with no divider line. The traffic-light buttons sit over the sidebar in a 64-high empty strip.
+  The content column has a 40-high drag strip above the page title.
+- **Sidebar:** 190 wide, fill `#E0E6F2` at 4% (`rgba(224,230,242,0.04)`) over the window background, 12 horizontal
+  padding. Groups are 12 apart.
+- **Section header:** 11 medium, `#666B75`, 8 left padding, 8 below. Normal case, no letter spacing.
+- **Item:** 32 high, 8 horizontal padding, 4 between items. A 16×16 line icon in a 28-wide slot, colored `#DADCE1`, then
+  the label at 13 regular (line height 20) in `#EEEEEE`. The selected item has a `#E0E6F2` 6% fill with rounded corners
+  and a medium label. There is no accent color. A small status capsule (11 medium, 1×5 padding, 6 radius) can follow the
+  label: green for connected, yellow for connecting, red for disconnected, blue for an update. A 4-point red dot marks a
+  page that needs attention.
+- **Icons:** gear (General), smiling face (Agents), cube (Model service), paper plane (notify), toolbox (Skills),
+  monitor (Display), cat (Pets and icons), bell (Sound), keyboard (Shortcuts), database (Data collection), RSS waves
+  (Remote SSH), bar chart (Statistics), info circle (About).
+- **Content:** fill `#E0E6F2` at 6% with a soft `0 0 4 rgba(0,0,0,0.15)` shadow against the sidebar. 24 horizontal
+  padding, 24 bottom, stable scrollbar gutter.
+- **Page title:** 22 semibold, line height 30, `#EEEEEE`, 16 below.
+
+### Groups and rows
+
+- **Group heading:** about 15 regular, `#9599A6`, above its card. Groups are 24 apart.
+- **Card:** 10 radius, fill `#141517` in the token set. In the screenshot cards read a little lighter than the content
+  behind them.
+- **Row:** 12 inset on each side, 12 vertical padding, 14 between text and control. A plain switch row is about 52 to
+  60 high, a row with a subtitle about 60.
+  Title 13 regular, `#EEEEEE`. Subtitle 11 regular, line height 16, `#666B75`, 2 below the title. In the screenshot
+  subtitles read lighter, close to `#9599A6`.
+- **Divider:** 1 point `#242428` under every row except the last, inset with the row.
+- **Controls:** a switch (blue when on), a dark pop-up field with a chevron ("English"), a two-option segmented control
+  with a lighter selected segment ("Hover" / "click"), a slider with its value to the right ("0.2s", "540px"), plain
+  text buttons ("Remove", "Quit", "Reset", "Open folder") and blue links (`#25B6FF`).
+
+### Pages
+
+- **General:** System (Launch at login; Language). Expand (Panel expanded interaction: Hover or click, "Panel opens on
+  hover by default; you can switch to click to open"; Hover delay 0–1.0 s, step 0.1, default 0.2, shown only with
+  Hover, "Adjust wait time of expanded panel after hover"). Visibility (Always hide, "Keep Flux Island hidden; hover to
+  reveal it"; Hide in full screen, default on, "On non-notch displays, … auto-hides in full screen when the menu bar is
+  hidden; hover to reveal it"; Auto-hide at idle, default off, "The Agent auto-hides after 1 minute of inactivity and
+  reappears when there's activity"). Remove all automatic configurations (a confirmation explains that every CLI's
+  hooks are removed and its switch turned off). Quit ("Close all windows and quit the app").
+- **Agents:** local agents with a status and switch, an approval mode per agent (approve in the island, in the
+  terminal, or auto-approve), and a diagnosis panel. Cloud agents and model services follow.
+- **notify:** Panel Notifications (Follow the system Do Not Disturb mode, with a permission status and Open System
+  Settings / Refresh; Do not disturb during Lark meetings). Behavior (Expand panel when a session ends; Expand when
+  action is needed; Auto-dismiss after, "Duration for completion and warning alerts. Press Esc to dismiss"; Focus-aware
+  suppression; Haptic feedback; Auto-collapse on mouse leave; Auto-clean idle sessions, 30 minutes to 7 days).
+- **Display:** Island location (Main display or Auto, following the foreground app; the current main display with
+  Modify). Panel size, with Reset (Maximum panel height 320–600, default 540; Maximum panel width 500–800, default 740).
+  Notch size (Notch width, 0–30 added to the closed width). Top info items (one switch each: Claude Code subscription,
+  Codex subscription, token count, sound icon, SSH status, login alerts, skills updates, update icon).
+- **Pets and icons:** Pet size 50–150%; show or hide pet shortcut; custom pet folder; pet market; Dynamic Island Icon
+  (custom idle, running, attention and completed icons, square PNG or SVG up to 512 KB, Reset All).
+- **Sound:** Enable sound effects; volume; per-event switches; custom sound effects folder.
+- **Lark:** "notification settings" with one switch, "Reply via Lark when the screen is locked", subtitle "When the
+  screen is locked, the Agent's approval requests and questions are forwarded through the Lark bot, and you can respond
+  directly in Lark", and a third gray line "Supported: TRAE CLI, Claude Code, Codex". Linking needs a sign-in.
+- **Shortcuts:** modifier key; global shortcuts (switch panel, from anywhere, arrows to move and Enter to jump); panel
+  shortcuts (collapse, approve, reject, always allow, go to terminal, switch session), each with key recording,
+  conflict and invalid-key warnings, and Reset.
+- **Statistics** and **About** sit under the "Flux" header.
+
+### What Bunlet adopts
+
+[Decision 0037](../decisions/0037-revamp-settings-to-match-reference-0-1-49.md) adopts the shell, group and row style
+above with native SwiftUI controls and SF Symbols, and this page order: General, Agents, Notifications, Display, Pets
+and Icons, Sound; "Advanced": Shortcuts, Statistics; "Bunlet": About. Bunlet has no account row, Language, Model
+service, Skills, Extensions, Lark, Data collection or Remote SSH page. Its Pets and Icons page holds only the pet, with
+no custom island icons.
 
 ## Pet and pet panel
 
@@ -209,6 +260,6 @@ an untitled group (General, Agents, Display, Sound), "ADVANCED" (Shortcuts) and 
   cards as the island; clicking a row jumps to the terminal. Empty state: centered "No sessions" at 45% white.
 
 The reference ships a default pet that users replace by dropping a same-named PNG into a folder. Bunlet also ships a default,
-its own white lionhead rabbit; Display → Desktop Pet → Choose Image… (or a sprite sheet or pack) replaces it. The pet is part of the app ([0020](../decisions/0020-one-app-with-pet-mode.md)): it docks in the island
+its own white lionhead rabbit; Pets and Icons → Desktop Pet → Choose Image… (or a sprite sheet or pack) replaces it. The pet is part of the app ([0020](../decisions/0020-one-app-with-pet-mode.md)): it docks in the island
 and comes out by dragging the pill down or with Show Pet. Its bubble shows the existing mood label (attention yellow,
-response ready green, unknown orange).
+response ready green, failed red).

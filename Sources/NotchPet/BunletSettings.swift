@@ -4,7 +4,7 @@ import Observation
 import ServiceManagement
 import SessionState
 
-/// Personal settings from decision 0021, stored in UserDefaults.
+/// Personal settings stored in UserDefaults.
 @MainActor
 @Observable
 final class BunletSettings {
@@ -12,6 +12,12 @@ final class BunletSettings {
         case main, automatic
         var id: String { rawValue }
         var title: String { self == .main ? "Main display" : "Automatic (follow the active app)" }
+    }
+
+    enum OpenMode: String, CaseIterable {
+        case hover, click
+
+        var title: String { self == .hover ? "Hover" : "Click" }
     }
 
     /// Events with their own sound switch, using macOS's built-in sounds.
@@ -78,6 +84,11 @@ final class BunletSettings {
     /// Minutes an idle or ended session stays listed.
     static let sessionCleanupChoices: [Int] = [30, 60, 240, 1_440, 10_080]
     static let panelHeightRange: ClosedRange<Double> = 200...700
+    static let panelWidthRange: ClosedRange<Double> = 500...800
+    static let notchWidthRange: ClosedRange<Double> = 0...30
+    static let hoverDelayRange: ClosedRange<Double> = 0...1
+    static let hoverDelayStep = 0.1
+    static let defaultHoverDelay = 0.2
     static let petPercentRange: ClosedRange<Double> = 50...150
     /// 100% pet size in points; 50–150% stays within PetPreferences.sizeRange (64–256).
     static let petBaseSize = 128.0
@@ -91,6 +102,8 @@ final class BunletSettings {
     var collapseOnMouseLeave: Bool { didSet { defaults.set(collapseOnMouseLeave, forKey: Key.collapseOnLeave) } }
     var reminderSeconds: Int { didSet { defaults.set(reminderSeconds, forKey: Key.reminderSeconds) } }
     var panelMaxHeight: Double { didSet { defaults.set(panelMaxHeight, forKey: Key.panelMaxHeight) } }
+    var panelMaxWidth: Double { didSet { defaults.set(panelMaxWidth, forKey: Key.panelMaxWidth) } }
+    var notchWidthExtra: Double { didSet { defaults.set(notchWidthExtra, forKey: Key.notchWidthExtra) } }
     var islandDisplay: IslandDisplay { didSet { defaults.set(islandDisplay.rawValue, forKey: Key.islandDisplay) } }
     var showClaudeLimits: Bool { didSet { defaults.set(showClaudeLimits, forKey: Key.showClaudeLimits) } }
     var showCodexLimits: Bool { didSet { defaults.set(showCodexLimits, forKey: Key.showCodexLimits) } }
@@ -104,7 +117,11 @@ final class BunletSettings {
     var hideWhenFullscreen: Bool { didSet { defaults.set(hideWhenFullscreen, forKey: Key.hideFullscreen) } }
     var alwaysHide: Bool { didSet { defaults.set(alwaysHide, forKey: Key.alwaysHide) } }
     var hideWhenNoSessions: Bool { didSet { defaults.set(hideWhenNoSessions, forKey: Key.hideWhenNoSessions) } }
-    var hoverToOpen: Bool { didSet { defaults.set(hoverToOpen, forKey: Key.hoverToOpen) } }
+    var openMode: OpenMode { didSet { defaults.set(openMode.rawValue, forKey: Key.openMode) } }
+    var hoverDelay: Double { didSet { defaults.set(hoverDelay, forKey: Key.hoverDelay) } }
+    var autoHideAtIdle: Bool { didSet { defaults.set(autoHideAtIdle, forKey: Key.autoHideAtIdle) } }
+
+    var hoverOpenDelay: Duration { .milliseconds(Int((hoverDelay * 1_000).rounded())) }
     var sessionCleanupMinutes: Int { didSet { defaults.set(sessionCleanupMinutes, forKey: Key.sessionCleanup) } }
     var usageValue: UsageValue { didSet { defaults.set(usageValue.rawValue, forKey: Key.usageValue) } }
     var shortcutModifier: ShortcutModifier { didSet { defaults.set(shortcutModifier.rawValue, forKey: Key.shortcutModifier) } }
@@ -118,6 +135,11 @@ final class BunletSettings {
         func bool(_ key: String, _ fallback: Bool) -> Bool {
             (defaults.object(forKey: key) as? NSNumber).map { CFGetTypeID($0) == CFBooleanGetTypeID() ? $0.boolValue : fallback } ?? fallback
         }
+        func scalar(_ key: String, in range: ClosedRange<Double>, fallback: Double) -> Double {
+            guard let number = defaults.object(forKey: key) as? NSNumber, CFGetTypeID(number) != CFBooleanGetTypeID(),
+                  range.contains(number.doubleValue) else { return fallback }
+            return number.doubleValue
+        }
         expandOnSessionEnd = bool(Key.expandOnSessionEnd, true)
         expandOnActionNeeded = bool(Key.expandOnActionNeeded, true)
         focusAwareSuppression = bool(Key.focusAware, true)
@@ -125,8 +147,9 @@ final class BunletSettings {
         collapseOnMouseLeave = bool(Key.collapseOnLeave, true)
         let reminder = defaults.integer(forKey: Key.reminderSeconds)
         reminderSeconds = Self.reminderChoices.contains(reminder) ? reminder : 5
-        let height = defaults.double(forKey: Key.panelMaxHeight)
-        panelMaxHeight = Self.panelHeightRange.contains(height) ? height : Double(IslandMetrics.panelMaxHeight)
+        panelMaxHeight = scalar(Key.panelMaxHeight, in: Self.panelHeightRange, fallback: IslandMetrics.panelMaxHeight)
+        panelMaxWidth = scalar(Key.panelMaxWidth, in: Self.panelWidthRange, fallback: IslandMetrics.panelMaxWidth)
+        notchWidthExtra = scalar(Key.notchWidthExtra, in: Self.notchWidthRange, fallback: 0)
         islandDisplay = defaults.string(forKey: Key.islandDisplay).flatMap(IslandDisplay.init(rawValue:)) ?? .main
         showClaudeLimits = bool(Key.showClaudeLimits, true)
         showCodexLimits = bool(Key.showCodexLimits, true)
@@ -140,7 +163,15 @@ final class BunletSettings {
         hideWhenFullscreen = bool(Key.hideFullscreen, true)
         alwaysHide = bool(Key.alwaysHide, false)
         hideWhenNoSessions = bool(Key.hideWhenNoSessions, false)
-        hoverToOpen = bool(Key.hoverToOpen, true)
+        let savedOpenMode = defaults.string(forKey: Key.openMode).flatMap(OpenMode.init(rawValue:))
+        let migratedOpenMode: OpenMode = bool(Key.hoverToOpen, true) ? .hover : .click
+        openMode = savedOpenMode ?? migratedOpenMode
+        if savedOpenMode == nil, defaults.object(forKey: Key.hoverToOpen) != nil {
+            defaults.set(migratedOpenMode.rawValue, forKey: Key.openMode)
+        }
+        let delay = scalar(Key.hoverDelay, in: Self.hoverDelayRange, fallback: Self.defaultHoverDelay)
+        hoverDelay = (delay * 10).rounded() / 10
+        autoHideAtIdle = bool(Key.autoHideAtIdle, false)
         let cleanup = defaults.integer(forKey: Key.sessionCleanup)
         sessionCleanupMinutes = Self.sessionCleanupChoices.contains(cleanup) ? cleanup : 10_080
         usageValue = defaults.string(forKey: Key.usageValue).flatMap(UsageValue.init(rawValue:)) ?? .remaining
@@ -156,6 +187,11 @@ final class BunletSettings {
         }
         shortcutKeys = keys
         refreshLaunchAtLogin()
+    }
+
+    func resetPanelSize() {
+        panelMaxHeight = IslandMetrics.panelMaxHeight
+        panelMaxWidth = IslandMetrics.panelMaxWidth
     }
 
     /// Sessions the island lists: decision 0032's rules with the Sessions clean-up limit, minus rows the user removed.
@@ -267,6 +303,8 @@ final class BunletSettings {
         static let collapseOnLeave = "island.collapseOnMouseLeave"
         static let reminderSeconds = "island.reminderSeconds"
         static let panelMaxHeight = "island.panelMaxHeight"
+        static let panelMaxWidth = "island.panelMaxWidth"
+        static let notchWidthExtra = "island.notchWidthExtra"
         static let islandDisplay = "island.display"
         static let showClaudeLimits = "island.topRow.claudeLimits"
         static let showCodexLimits = "island.topRow.codexLimits"
@@ -282,6 +320,9 @@ final class BunletSettings {
         static let alwaysHide = "island.alwaysHide"
         static let hideWhenNoSessions = "island.hideWhenNoSessions"
         static let hoverToOpen = "island.hoverToOpen"
+        static let openMode = "island.openMode"
+        static let hoverDelay = "island.hoverDelay"
+        static let autoHideAtIdle = "island.autoHideAtIdle"
         static let sessionCleanup = "island.sessionCleanupMinutes"
         static let usageValue = "island.usageValue"
     }

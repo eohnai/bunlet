@@ -44,6 +44,8 @@ into the front window.
 - Check Allow once, Deny, Always allow, answers and follow-ups against real Claude Code and Codex, including
   concurrent sessions in one folder, expiry, cancellation and disconnect.
 - The `PermissionRequest` reply format for Codex follows the reference app's code and is unverified.
+- Proposed, not accepted: reply through a paired Telegram bot while the screen is locked
+  ([0038](../../decisions/0038-reply-through-telegram-when-the-screen-is-locked.md)).
 
 ## Decisions
 

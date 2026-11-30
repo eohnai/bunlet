@@ -30,7 +30,7 @@ struct NotchAllowanceStripTests {
     }
 
     /// Both agents show a 5-hour reading beside a 179 pt cutout on a 1470 pt screen, as measured on the
-    /// development MacBook Air. The full badges, with their countdowns, fit in the side a 700 pt panel leaves.
+    /// development MacBook Air. The full badges, with their countdowns, fit in the side a 724 pt panel leaves.
     @Test func bothFullBadgesFitBesideTheNotchOnASmallScreen() throws {
         let nowMs = Int64(Date().timeIntervalSince1970 * 1_000)
         let store = UsageStore()
@@ -45,11 +45,18 @@ struct NotchAllowanceStripTests {
                                      windows: [UsageWindow(id: "codex/primary", usedPercent: 38, durationMinutes: 300,
                                                            resetsAtMs: resetMs)], failure: nil))
         let strip = NotchAllowanceStrip(store: store, activeProviders: [.claude, .codex])
-        let panel = IslandGeometry.panelBodyWidth(screenWidth: 1470, windowWidth: IslandMetrics.windowWidth)
+        let panel = IslandGeometry.panelBodyWidth(windowWidth: IslandMetrics.windowWidth)
         // 18 pt outer inset on each side and a 6 pt margin before the notch.
         let side = (panel - 2 * 18 - 179) / 2 - 6
 
         let full = try #require(ImageRenderer(content: strip).cgImage)
         #expect(CGFloat(full.width) <= side, "full badges are \(full.width) pt, side is \(side) pt")
+
+        let minimum = IslandGeometry.panelBodyWidth(windowWidth: IslandMetrics.windowWidth, panelMaxWidth: 500)
+        let narrowSide = (minimum - 2 * 18 - 200) / 2 - 6
+        let renderer = ImageRenderer(content: strip)
+        renderer.proposedSize = ProposedViewSize(width: narrowSide, height: 32)
+        let narrow = try #require(renderer.cgImage)
+        #expect(CGFloat(narrow.width) <= narrowSide)
     }
 }

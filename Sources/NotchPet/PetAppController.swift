@@ -138,6 +138,15 @@ final class PetAppController: NSObject, NSApplicationDelegate {
         notch?.show()
     }
 
+    func openSessions() {
+        islandHiddenForPet = false
+        notch?.openSessions()
+    }
+
+    static func quit() {
+        NSApplication.shared.terminate(nil)
+    }
+
     /// The setup controller for each agent, while agent services are installed.
     func setup(for agent: Agent) -> ProviderSetupController? {
         switch agent {
