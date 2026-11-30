@@ -21,7 +21,7 @@ request. It never runs Check, changes hooks or starts monitoring.
 - **Sound:** sound on or off, volume, and one switch per event: app launch, session start, task complete, task fails
   and action needed. Sounds are macOS system sounds.
 - **Shortcuts:** seven rebindable shortcuts: toggle the island, collapse, approve, always allow, deny, jump and switch
-  session.
+  session. Switch session is available while the island is open with at least two visible sessions.
 - **Statistics:** [token statistics](../telemetry/statistics.md).
 - **About:** version and **Check for Updates** ([software updates](software-updates.md)).
 

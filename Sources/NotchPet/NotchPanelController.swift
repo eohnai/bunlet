@@ -164,15 +164,10 @@ final class NotchPanelController: NSObject, AppFeatureService, NSWindowDelegate 
                     self.recover()
                 }
             }.store(in: &subscriptions)
-        // Re-register shortcuts when their switches change or a request becomes answerable.
-        // Typed parts keep the Command Line Tools compiler (Swift 6.2) from timing out on one long expression.
-        shortcutObservation = ObservationLoop({ [settings, actions] () -> [String] in
-            let enabled: [String] = settings.enabledShortcuts.map(\.rawValue).sorted()
-            let modifier: [String] = [settings.shortcutModifier.rawValue]
-            let keys: [String] = BunletSettings.Shortcut.allCases.map { settings.key(for: $0)?.rawValue ?? "" }
-            let available: [String] = actions?.store.snapshots.filter { $0.phase == .available }.map(\.id.uuidString) ?? []
-            return enabled + modifier + keys + available
-        }) { [weak self] _ in self?.updateHotKeys() }
+        shortcutObservation = Self.observeShortcutInputs(settings: settings, actions: actions,
+                                                         sessions: sessionStore, windowState: state) { [weak self] in
+            self?.updateHotKeys()
+        }
         lastSessions = sessionStore.sessions
         if !playedLaunchSound {
             playedLaunchSound = true
@@ -401,6 +396,21 @@ final class NotchPanelController: NSObject, AppFeatureService, NSWindowDelegate 
     }
 
     // MARK: Shortcuts (decision 0021)
+
+    static func observeShortcutInputs(settings: BunletSettings, actions: LocalActionController?,
+                                      sessions: SessionStore, windowState: NotchWindowState,
+                                      onChange: @escaping @MainActor () -> Void) -> ObservationLoop<[String]> {
+        // Typed parts keep the Command Line Tools compiler from timing out on one long expression.
+        ObservationLoop({ () -> [String] in
+            let enabled: [String] = settings.enabledShortcuts.map(\.rawValue).sorted()
+            let modifier: [String] = [settings.shortcutModifier.rawValue]
+            let keys: [String] = BunletSettings.Shortcut.allCases.map { settings.key(for: $0)?.rawValue ?? "" }
+            let available: [String] = actions?.store.snapshots.filter { $0.phase == .available }.map(\.id.uuidString) ?? []
+            let configuration = enabled + modifier + keys + available
+            let canSwitch = windowState.expanded && settings.visibleSessions(sessions.sessions).count > 1
+            return configuration + [String(canSwitch)]
+        }) { _ in onChange() }
+    }
 
     /// ⌃I works everywhere. Panel keys exist only while the panel is open, and ⌃Y/⌃N only while
     /// a permission can be answered here, so they don't take keys from the terminal the rest of the time.

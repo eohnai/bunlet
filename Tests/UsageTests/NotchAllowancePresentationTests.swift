@@ -231,6 +231,21 @@ struct NotchAllowancePresentationTests {
                           "Account unverified"])
     }
 
+    @MainActor
+    @Test func popupNamesFailuresBeforeAnySuccessfulRead() throws {
+        let store = UsageStore()
+        #expect(store.apply(snapshot(windows: [], failure: .timedOut).observation))
+        let first = try #require(store.snapshots(activeProviders: [.codex]).first)
+        #expect(NotchAllowancePresentation.detailLines(for: try entry(first), at: 1_000)
+                .contains("Last read failed: timed out"))
+
+        #expect(store.apply(snapshot(receipt: 2_000, windows: [], failure: .signedOut).observation))
+        let second = try #require(store.snapshots(activeProviders: [.codex]).first)
+        let lines = NotchAllowancePresentation.detailLines(for: try entry(second, now: 2_000), at: 2_000)
+        #expect(lines.contains("Last read failed: signed out"))
+        #expect(!lines.contains("Last read failed: timed out"))
+    }
+
     @Test func ageTextUsesWholeUnitsAndTreatsFutureReceiptsAsNow() {
         let cases: [(Int64, String)] = [(-5_000, "Updated just now"), (59_999, "Updated just now"),
                                         (60_000, "Updated 1 min ago"), (3_600_000, "Updated 1 h ago"),

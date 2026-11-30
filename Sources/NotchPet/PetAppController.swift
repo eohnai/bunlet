@@ -35,7 +35,6 @@ final class PetAppController: NSObject, NSApplicationDelegate {
     @ObservationIgnored private lazy var replies = TerminalReplyController(sessions: sessions)
     /// Daily Claude token totals from status-line readings (decision 0025).
     @ObservationIgnored private lazy var tokens = TokenLedger(defaults: defaults)
-    @ObservationIgnored private var tokenObservation: ObservationLoop<[UsageObservation]>?
     @ObservationIgnored private lazy var petLibrary = PetLibraryModel(defaults: defaults) { [weak self] presentation in
         self?.pet?.setArtwork(presentation)
     }
@@ -87,7 +86,9 @@ final class PetAppController: NSObject, NSApplicationDelegate {
         },
         .agents: { [weak self] in
             guard let self else { return nil }
-            let service = AgentServices(sessionStore: self.sessions, usageStore: self.usage, enabledProviders: self.providerMonitoring.enabledProviders, actions: self.localActions)
+            let service = AgentServices(sessionStore: self.sessions, usageStore: self.usage,
+                                        enabledProviders: self.providerMonitoring.enabledProviders,
+                                        actions: self.localActions, tokens: self.tokens)
             self.agents = service
             return service
         }
@@ -99,10 +100,6 @@ final class PetAppController: NSObject, NSApplicationDelegate {
         updater.start()
         focusBefore = NSWorkspace.shared.frontmostApplication?.processIdentifier ?? -1
         navigation.start()
-        tokenObservation = ObservationLoop({ [usage] in usage.observations }) { [weak self] observations in
-            guard let self else { return }
-            for observation in observations { self.tokens.record(observation) }
-        }
         petLibrary.start()
         petReactions.start()
         features.start()
@@ -217,7 +214,6 @@ final class PetAppController: NSObject, NSApplicationDelegate {
         let pet = self.pet
         navigation.stop()
         replies.stop()
-        tokenObservation?.cancel()
         petLibrary.cancel()
         petReactions.stop()
         runtimes.apply([])

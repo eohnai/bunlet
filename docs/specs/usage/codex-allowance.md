@@ -23,8 +23,8 @@ durations keep their own labels.
 - The App Server process has a bounded lifetime, output size and frame size. Cancelling stops only the process Bunlet
   started.
 - Either window can be missing on its own. A missing window shows unavailable, never a made-up number.
-- A failed read keeps the last good reading and never shows zero usage. A passed reset time shows the window as
-  100% left ([0036](../../decisions/0036-keep-the-last-quota-reading.md)).
+- A failed read keeps a good reading while it is in the [quota cache](../notch/allowance-strip.md). A passed reset time
+  shows the window as 100% left ([0036](../../decisions/0036-keep-the-last-quota-reading.md)).
 - Several sessions never duplicate an allowance.
 - Quota has its own store and transport. It never adds account data to session events.
 

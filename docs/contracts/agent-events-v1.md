@@ -143,12 +143,13 @@ Apply these rules in order:
 1. Reject invalid or expired messages before changing session state.
 2. Ignore an identical previously seen event ID.
 3. If that ID has different contents, ignore the second event.
-4. A valid `SessionEnd` takes priority. Set ended, clear requests, and retain a terminal record.
-5. After end, a `SessionStart` or `UserPromptSubmit` reopens the session, because agents resume with the same ID.
-   Reopening retires the ended lifecycle's turn. Ignore any other event after end.
+4. A valid `SessionEnd` takes priority. Set ended, clear requests, retain a terminal record, and move the watermark
+   forward to the end event's capture time if it is later.
+5. After end, only `SessionStart` and `UserPromptSubmit` are eligible to reopen the session.
 6. For any other unseen event, compare `observed_at_ms` with the watermark.
 7. A lower timestamp is out of date. Ignore it. An equal timestamp applies in arrival order.
-8. An event for a retired turn is delayed. Ignore it.
+8. Ignore events for a retired turn. A candidate resume for the ended lifecycle's turn is also ignored.
+   After both checks pass, reopen the session and retire the ended lifecycle's turn.
 9. Apply the transition below, and advance the watermark when the state changes.
 
 | Incoming event | Transition |

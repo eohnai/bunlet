@@ -19,7 +19,8 @@ The latest event decides a session's state ([0035](../../decisions/0035-remove-t
 - A tool event shows working, also after a stop. A request shows approval needed or question needed.
 - A finished tool closes its request. A request without a tool-call ID is closed by a finished tool with the same name.
 - A stop shows response ready and closes every open request. A stop that names another turn still counts.
-- A start or prompt after an end reopens the session, because agents resume with the same session ID.
+- An end advances the capture-time watermark. A start or prompt can reopen that session ID after passing the
+  capture-time and retired-turn checks.
 - A session first seen in the middle of a turn, for example after an app restart, takes its state from that event.
 
 A session keeps its last state until a new event changes it. A quiet session is normal: a finished session, or one

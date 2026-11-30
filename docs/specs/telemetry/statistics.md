@@ -6,14 +6,14 @@ summary: Settings → Statistics shows daily Claude Code token totals from the s
 
 ## How it works
 
-Each Claude status-line reading that Bunlet's [quota wrapper](../usage/claude-allowance.md) forwards carries the
-session's `context_window` input and output totals. `TokenLedger` adds the growth since that session's previous
-reading to the local calendar day it was received. Daily totals are kept in preferences for 90 days. No transcripts are
-read ([0025](../../decisions/0025-adopt-more-reference-behavior.md)).
+When an accepted Claude status-line reading contains `context_window` input and output totals, Bunlet sends it to
+`TokenLedger` even if quota windows are missing. The ledger adds the growth since that session's previous reading to
+the local calendar day it was received. Daily totals are kept in preferences for 90 days. The
+[quota wrapper](../usage/claude-allowance.md) supplies the readings ([0025](../../decisions/0025-adopt-more-reference-behavior.md)).
 
 **Settings → Statistics** shows Claude Code tokens for today, the last 7 days and the last 30 days, a bar chart of the
-last 14 days, and a button that clears the totals without changing anything in Claude Code. When **Display → Today's
-tokens** is on, the island's top row shows today's total.
+last 14 days, and a Reset button. Reset clears the daily totals and keeps each tracked session's baseline so later
+readings add only new growth. When **Display → Today's tokens** is on, the island's top row shows today's total.
 
 ## Requirements
 

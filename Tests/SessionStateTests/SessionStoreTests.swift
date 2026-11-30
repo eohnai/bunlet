@@ -215,6 +215,23 @@ struct SessionStoreTests {
         #expect(store.sessions.first?.status == expected)
     }
 
+    @Test(arguments: [("SessionStart", String?.none, Int64(1_000_000), SessionApplyResult.outOfOrder),
+                      ("UserPromptSubmit", "b", Int64(1_000_020), .outOfOrder),
+                      ("UserPromptSubmit", "a", Int64(1_000_040), .retiredTurn)])
+    func rejectedResumeLeavesTheEndedSessionUnchanged(hook: String, turn: String?, capturedAtMs: Int64,
+                                                        result: SessionApplyResult) throws {
+        let store = SessionStore()
+        #expect(store.apply(try observation(1, observedAtMs: 1_000_010)) == .applied)
+        #expect(store.apply(try observation(2, hook: "SessionEnd", observedAtMs: 1_000_030)) == .ended)
+        let ended = try #require(store.sessions.first)
+        #expect(ended.captureWatermarkMs == 1_000_030)
+
+        let delayed = try observation(3, hook: hook, turnID: turn, observedAtMs: capturedAtMs,
+                                      wallMs: 1_000_050, monotonicNs: 1_000_050_000_000)
+        #expect(store.apply(delayed) == result)
+        #expect(store.sessions == [ended])
+    }
+
     /// Agents resume a session with the same ID, so a start or prompt after an end reopens it.
     @Test func aResumedSessionReopensAfterItsEnd() throws {
         let store = SessionStore()
@@ -306,7 +323,7 @@ struct SessionStoreTests {
                 stepsChecked += 1
             }
         }
-        #expect(stepsChecked == 121)
+        #expect(stepsChecked == 123)
     }
 
     @Test func sessionCapacityRetainsTerminalRecords() throws {

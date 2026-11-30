@@ -90,8 +90,8 @@ public final class TokenLedger {
 
     public func reset() {
         days = []
-        seen = [:]
-        defaults.removeObject(forKey: Self.key)
+        // Keep the baselines so existing sessions contribute only growth after the reset.
+        save()
     }
 
     static func dayString(_ date: Date, calendar: Calendar) -> String {

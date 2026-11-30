@@ -1866,6 +1866,49 @@
         {
           "message": {
             "version": 1,
+            "event_id": "00000000-0000-0000-0000-0000000000f1",
+            "agent": "codex",
+            "session_id": "fictional-session",
+            "hook_event_name": "SessionStart",
+            "observed_at_ms": 999999
+          },
+          "wall_ms": 1000002,
+          "monotonic_ms": 1000002,
+          "outcome": "out_of_order",
+          "expect": [
+            {
+              "agent": "codex",
+              "session_id": "fictional-session",
+              "status": "ended",
+              "pending": 0
+            }
+          ]
+        },
+        {
+          "message": {
+            "version": 1,
+            "event_id": "00000000-0000-0000-0000-0000000000f2",
+            "agent": "codex",
+            "session_id": "fictional-session",
+            "hook_event_name": "UserPromptSubmit",
+            "observed_at_ms": 1000000,
+            "turn_id": "b"
+          },
+          "wall_ms": 1000002,
+          "monotonic_ms": 1000002,
+          "outcome": "out_of_order",
+          "expect": [
+            {
+              "agent": "codex",
+              "session_id": "fictional-session",
+              "status": "ended",
+              "pending": 0
+            }
+          ]
+        },
+        {
+          "message": {
+            "version": 1,
             "event_id": "00000000-0000-0000-0000-00000000008a",
             "agent": "codex",
             "session_id": "fictional-session",
