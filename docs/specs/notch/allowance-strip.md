@@ -16,14 +16,15 @@ Cursor CLI reports no limits.
 - **Value:** percent left by default (`100 − used`, rounded down) or percent used, per Settings. Colors by percent
   left: green above 50, yellow from 20 to 50, red below 20.
 - **Countdown:** `3h45m` or `4d22h`, updated every 30 seconds while the panel is open.
-- **Last reading:** the badge shows the newest reading that has windows, however old, in its level color. There is no
-  stale state. A source with no windows, such as a new Claude session before its first reply, does not hide an
-  earlier reading. A failed read keeps the last good reading.
+- **Last reading:** the badge shows the newest cached reading that has windows in its level color. A source with no
+  windows, such as a new Claude session before its first reply, leaves the earlier reading visible while it remains
+  cached. Any incoming usage observation can expire a reading after 24 hours.
 - **Reset:** when a window's reset time passes, the badge shows `5h 100%` with no countdown until the next reading.
 - **Missing:** with no reading that has windows, the badge shows `5h unavailable` in gray. An unverified account shows a
   marker.
-- **Hover:** a popup with every reported window and its reset time, how old the reading is ("Updated 12 min ago"), a
-  failed read after it, and receiver problems for Claude ([0018](../../decisions/0018-restore-usage-hover-details.md)).
+- **Hover:** a popup with every reported window and its reset time, how old the reading is ("Updated 12 min ago"), the
+  cause of a failed read with or without a previous successful reading, and receiver problems for Claude
+  ([0018](../../decisions/0018-restore-usage-hover-details.md)).
 
 Each side of the notch gets a fixed width. Two full badges fit beside a 179-point notch on a 1470-point screen
 ([session island](session-island.md#decisions)). When the full badges do not fit, they switch to a short form without the
@@ -43,6 +44,8 @@ the right with the panel buttons.
 
 ## Open work
 
+- Proposed quota retention policy. Keep the newest successful reading per provider for the app run and expire
+  other source entries after 24 hours.
 - If even the short form does not fit, the row still overflows, because nothing shortens it further.
 - Check on screen: the short form, the token chip in its new place, a badge after its sessions leave the list, and a
   passed reset.

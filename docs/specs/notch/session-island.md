@@ -33,7 +33,8 @@ inside it takes the pointer. `IslandGeometry` computes the frame. Exact values a
 an approval or answer is always listed. Otherwise an ended session leaves at once, an idle session stays out until its
 first accepted prompt, and any session quiet longer than **Clear quiet sessions after** (7 days by default)
 leaves. Hovering a row shows **✕**. Removed rows stay hidden until the session reports new activity. The pet panel,
-the pet's mood and the switch-session shortcut use the same list.
+the pet's mood and the switch-session shortcut use the same list. While the island is open, adding or removing a row
+can enable or disable the configured shortcut as the list crosses two visible sessions.
 
 **Order.** Sessions waiting for an approval or answer come first, then response ready, working, idle, and ended last.
 There is no unknown state ([0035](../../decisions/0035-remove-the-unknown-session-state.md)). The selected session stays selected while updates arrive.

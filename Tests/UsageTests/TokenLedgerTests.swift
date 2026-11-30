@@ -67,4 +67,25 @@ struct TokenLedgerTests {
         ledger.reset()
         #expect(TokenLedger(defaults: store, calendar: calendar).days.isEmpty)
     }
+
+    @Test func resetKeepsBaselinesAcrossReplayAndReload() {
+        let suite = "bunlet-token-ledger-\(UUID().uuidString)"
+        let store = UserDefaults(suiteName: suite)!
+        defer { store.removePersistentDomain(forName: suite) }
+        let ledger = TokenLedger(defaults: store, calendar: calendar)
+        let cached = reading("a", input: 100, output: 20, at: start)
+        let date = Date(timeIntervalSince1970: Double(start) / 1000)
+        ledger.record(cached)
+        #expect(ledger.total(on: date) == 120)
+
+        ledger.reset()
+        let restored = TokenLedger(defaults: store, calendar: calendar)
+        ledger.record(cached)
+        restored.record(cached)
+        #expect(ledger.total(on: date) == 0)
+        #expect(restored.total(on: date) == 0)
+
+        restored.record(reading("a", input: 180, output: 25, at: start + 1000))
+        #expect(restored.total(on: date) == 85)
+    }
 }

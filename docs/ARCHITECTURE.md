@@ -42,8 +42,9 @@ and the sleep, wake and clock-change observers. Each start gets a new generation
 generation are dropped. `ProviderSetupController` runs Connect, Check, Remove and automatic setup per agent.
 `LocalActionController` owns reply channels.
 
-`NotchPanelController` owns the island window, its geometry, focus and hit testing. `PetPanelController` owns the pet
-window. `PetSettingsController` hosts the Settings window. Views observe stores directly and render their snapshots
+`NotchPanelController` owns the island window, its geometry, focus, hit testing and shortcut registration. The
+switch-session shortcut follows whether the open island has at least two visible sessions. `PetPanelController` owns
+the pet window. `PetSettingsController` hosts the Settings window. Views observe stores and render their snapshots
 through pure functions such as `NotchPresentation`, `NotchAllowancePresentation`, `IslandGeometry` and
 `PetPresentation`. A view model exists only where a view owns state, such as drafts and pending actions
 ([D3](DECISIONS.md#d3-add-view-models-only-where-a-view-owns-state)). Controllers observe stores through
@@ -54,15 +55,16 @@ through pure functions such as `NotchPresentation`, `NotchAllowancePresentation`
 **Events.** An agent hook runs `NotchPetHook`, whose adapter keeps only the fields the
 [contract](contracts/agent-events-v1.md) allows, plus short prompt and reply previews. It writes one frame to
 `/private/tmp/notch-pet-<uid>/events-v1.sock`. The app validates the frame, drops it if that agent is paused, queues it
-in `SessionEventInbox` and applies it once to `SessionStore` on the main actor. The latest event decides each session's
-state, and there is no unknown state ([0035](decisions/0035-remove-the-unknown-session-state.md)). The island, pet and
-sounds react to the new snapshot.
+in `SessionEventInbox` and applies it once to `SessionStore` on the main actor. `SessionEnd` advances the capture-time
+watermark, and a later start or prompt passes the ordering and turn checks before it can resume that session ID
+([0035](decisions/0035-remove-the-unknown-session-state.md)). The island, pet and sounds react to the new snapshot.
 
 **Quota.** For Codex, `AgentUsageController` reads the App Server once when agent services start, then every 120
 seconds while a Codex session is active. For Claude,
 `NotchPetStatusLine` sends each reading over a separate private datagram socket to `UsageInbox`
-([quota intake](contracts/usage-intake.md)). Both end in `UsageStore`, which never creates session events. Claude
-readings also feed `TokenLedger`. The badge shows the last reading with no stale state, and a failed read keeps it
+([quota intake](contracts/usage-intake.md)). Both feed `UsageStore`. `AgentServices` passes each accepted Claude
+reading to `TokenLedger` at intake, including readings with tokens and no quota windows. The badge shows the last
+cached reading with windows and reports failed reads in its details
 ([0036](decisions/0036-keep-the-last-quota-reading.md)).
 
 **Replies.** `NotchPetActionHook` streams a held request to the app over its own socket
@@ -77,7 +79,7 @@ pane or activates the app. Navigation never affects monitoring.
 | Data | Where | Why |
 | --- | --- | --- |
 | Sessions, requests, quota readings | Memory | They describe live processes. A restart needs fresh evidence. |
-| Preferences, monitoring choices, pet size and placement, daily token totals (90 days) | `UserDefaults` | Small values |
+| Preferences, monitoring choices, pet size and placement, daily token totals (90 days), recent token baselines | `UserDefaults` | Small values |
 | Imported pets | `~/Library/Application Support/NotchPet/Pets/` | Validated data files |
 | Hook ownership records and journals | `~/Library/Application Support/NotchPet/Integrations/<agent>/` | Lets Bunlet remove only what it added |
 | Credentials | The agents' own storage | Bunlet never reads or copies them |

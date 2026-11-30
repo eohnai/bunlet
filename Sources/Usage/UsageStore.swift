@@ -40,8 +40,8 @@ public struct UsageObservation: Codable, Equatable, Sendable {
     public var tokens: TokenTotals? = nil
 }
 
-/// A source's latest reading as the badge shows it (decision 0036). There is no stale state: the last reading stays
-/// until a newer one replaces it. `failure` names a read that failed after the kept reading, if any.
+/// A source's kept quota reading as the badge shows it (decision 0036).
+/// `failure` describes a failed reading or a failed refresh of a good reading.
 public struct UsageSnapshot: Equatable, Sendable {
     public let observation: UsageObservation
     public var failure: UsageFailure? = nil
@@ -60,7 +60,7 @@ public enum UsageReceiverState: Equatable, Sendable {
 @Observable
 public final class UsageStore {
     public private(set) var observations: [UsageObservation] = []
-    /// A failed or empty read after a kept reading, by source. A later reading with windows clears it.
+    /// A failed or empty refresh after a kept reading, by source. A later reading with windows clears it.
     private var failures: [String: UsageFailure] = [:]
     public private(set) var receiverState: UsageReceiverState = .stopped
     public private(set) var lastClaudeReceiptMs: Int64?
@@ -70,11 +70,14 @@ public final class UsageStore {
 
     public func setReceiverState(_ state: UsageReceiverState) { receiverState = state }
 
-    public func receiveClaudeBatch(_ batch: [UsageObservation], lost: Bool, rejected: Bool) {
+    public func receiveClaudeBatch(_ batch: [UsageObservation], lost: Bool, rejected: Bool,
+                                   onAccepted: (UsageObservation) -> Void = { _ in }) {
         intakeLost = intakeLost || lost
         invalidIntake = invalidIntake || rejected
         for observation in batch where UsageValidation.acceptsClaudeIngress(observation) {
-            if apply(observation) { lastClaudeReceiptMs = observation.receivedAtMs }
+            guard apply(observation) else { continue }
+            lastClaudeReceiptMs = observation.receivedAtMs
+            onAccepted(observation)
         }
     }
 
@@ -115,7 +118,7 @@ public final class UsageStore {
             Agent(rawValue: observation.provider).map(activeProviders.contains) ?? false
         }.sorted {
             $0.provider == $1.provider ? $0.sourceID < $1.sourceID : $0.provider < $1.provider
-        }.map { UsageSnapshot(observation: $0, failure: failures[Self.key($0)]) }
+        }.map { UsageSnapshot(observation: $0, failure: failures[Self.key($0)] ?? $0.failure) }
     }
 
     /// Agents with any kept reading. Their badges stay after their sessions leave the list (decision 0036).

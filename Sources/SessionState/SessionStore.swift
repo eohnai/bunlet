@@ -138,28 +138,29 @@ public final class SessionStore {
             record.terminal = true
             record.status = .ended
             record.pending.removeAll()
+            record.watermarkMs = max(record.watermarkMs ?? event.observedAtMs, event.observedAtMs)
             return .ended
         }
         // Agents resume a session with the same ID, so a new start or prompt after an end reopens it.
         // Any other event after an end is a late copy from before the end.
-        var reopened = false
-        if record.terminal {
+        let reopening = record.terminal
+        if reopening {
             switch observation.kind {
             case .sessionStarted, .turnSubmitted:
-                record.reopen()
-                reopened = true
+                break
             default:
                 return .terminalRestriction
             }
         }
         // An event captured before the latest applied one is out of date. One from the same millisecond applies.
         if let watermark = record.watermarkMs, event.observedAtMs < watermark { return .outOfOrder }
-        if let turn, record.retired.contains(turn) { return .retiredTurn }
+        if let turn, record.retired.contains(turn) || (reopening && turn == record.turn) { return .retiredTurn }
+        if reopening { record.reopen() }
 
         switch observation.kind {
         case .sessionStarted:
             // A later start in a live session, for example after compacting, must not hide a running turn.
-            guard record.seen.count == 1 || reopened else { return .repeatedStart }
+            guard record.seen.count == 1 || reopening else { return .repeatedStart }
             record.status = .idle
             record.refresh(observation)
             return .applied

@@ -114,6 +114,7 @@ final class AgentServices: NSObject, AppAgentService {
     private let bridge: EventBridgeServer
     private let usage: any AppFeatureService
     private let actions: LocalActionController?
+    private let tokens: TokenLedger?
     private let usageReceiver = UsageReceiver()
     private let startObserving: ReceiverStart?
     private let readWall: () -> Int64
@@ -132,7 +133,7 @@ final class AgentServices: NSObject, AppAgentService {
     init(sessionStore: SessionStore? = nil, usageStore: UsageStore? = nil, endpoint: BridgeEndpoint = .standard,
          usage: (any AppFeatureService)? = nil, startObserving: ReceiverStart? = nil,
          enabledProviders: Set<Agent> = Set(Agent.allCases),
-         actions: LocalActionController? = nil,
+         actions: LocalActionController? = nil, tokens: TokenLedger? = nil,
          wall: @escaping () -> Int64 = { Int64(Date().timeIntervalSince1970 * 1000) },
          monotonic: @escaping () -> UInt64 = { DispatchTime.now().uptimeNanoseconds }) {
         let sessions = sessionStore ?? SessionStore()
@@ -144,6 +145,7 @@ final class AgentServices: NSObject, AppAgentService {
         self.startObserving = startObserving
         self.enabledProviders = enabledProviders
         self.actions = actions
+        self.tokens = tokens
         readWall = wall
         readMonotonic = monotonic
         super.init()
@@ -261,7 +263,9 @@ final class AgentServices: NSObject, AppAgentService {
         let quotaInbox = UsageInbox { [weak self] batch, lost, rejected in
             guard let self, self.generation == current, self.quotaGeneration == quotaID,
                   self.enabledProviders.contains(.claude) else { return }
-            self.usageStore.receiveClaudeBatch(batch, lost: lost, rejected: rejected)
+            self.usageStore.receiveClaudeBatch(batch, lost: lost, rejected: rejected) { observation in
+                self.tokens?.record(observation)
+            }
         }
         usageInbox = quotaInbox
         do {

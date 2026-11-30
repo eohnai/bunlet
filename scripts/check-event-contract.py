@@ -211,20 +211,20 @@ class ReferenceStore:
             session.terminal = True
             session.status = "ended"
             session.pending.clear()
+            captured = message["observed_at_ms"]
+            session.watermark = captured if session.watermark is None else max(session.watermark, captured)
             return "ended"
-        reopened = False
-        if session.terminal:
-            # Agents resume with the same session ID. Other late events are copies from before the end.
-            if hook not in {"SessionStart", "UserPromptSubmit"}:
-                return "terminal_restriction"
-            session.reopen()
-            reopened = True
+        reopening = session.terminal
+        if reopening and hook not in {"SessionStart", "UserPromptSubmit"}:
+            return "terminal_restriction"
         if session.watermark is not None and message["observed_at_ms"] < session.watermark:
             return "out_of_order"
-        if turn is not None and turn in session.retired:
+        if turn is not None and (turn in session.retired or (reopening and turn == session.turn)):
             return "retired_turn"
+        if reopening:
+            session.reopen()
         if hook == "SessionStart":
-            if len(session.seen) == 1 or reopened:
+            if len(session.seen) == 1 or reopening:
                 session.status = "idle"
                 session.refresh(message, wall, monotonic)
                 return "applied"
