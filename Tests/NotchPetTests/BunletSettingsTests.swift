@@ -25,6 +25,20 @@ struct BunletSettingsTests {
         #expect(settings.expandOnSessionEnd && settings.expandOnActionNeeded)
     }
 
+    @Test func settingsPageRawValuesStillRoundTrip() {
+        let saved: [(AppSettingsPage, String)] = [
+            (.general, "general"), (.agents, "agents"), (.display, "display"), (.sound, "sound"),
+            (.shortcuts, "shortcuts"), (.statistics, "statistics"), (.about, "about"),
+            (.notifications, "notifications"), (.petsAndIcons, "petsAndIcons")
+        ]
+        for (page, rawValue) in saved {
+            #expect(page.rawValue == rawValue)
+            #expect(AppSettingsPage(rawValue: rawValue) == page)
+        }
+        #expect(AppSettingsPage.allCases == [.general, .agents, .notifications, .display, .petsAndIcons, .sound,
+                                             .shortcuts, .statistics, .about])
+    }
+
     @Test func aSavedPanelHeightOverridesTheNewDefault() throws {
         let defaults = try #require(UserDefaults(suiteName: "bunlet-settings-test-\(UUID().uuidString)"))
         let first = BunletSettings(defaults: defaults)
@@ -71,7 +85,7 @@ struct BunletSettingsTests {
 
     @Test(arguments: [(30, "30 minutes"), (60, "1 hour"), (240, "4 hours"), (1_440, "1 day"), (10_080, "7 days")])
     func cleanupLabelsReadNaturally(minutes: Int, label: String) {
-        #expect(GeneralSettingsPage.cleanupLabel(minutes) == label)
+        #expect(NotificationsSettingsPage.cleanupLabel(minutes) == label)
     }
 
     /// Decision 0030: the saved list holds only switches that are on, so "Task fails" must not start off for existing users.

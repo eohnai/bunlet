@@ -2,15 +2,17 @@ import Integration
 import SwiftUI
 import Usage
 
-/// Settings pages from decision 0021. Raw values are saved as the last selected page.
+/// Settings pages from decision 0037. Raw values are saved as the last selected page.
 enum AppSettingsPage: String, Hashable, CaseIterable {
-    case general, agents, display, sound, shortcuts, statistics, about
+    case general, agents, notifications, display, petsAndIcons, sound, shortcuts, statistics, about
 
     var title: String {
         switch self {
         case .general: "General"
         case .agents: "Agents"
+        case .notifications: "Notifications"
         case .display: "Display"
+        case .petsAndIcons: "Pets and Icons"
         case .sound: "Sound"
         case .shortcuts: "Shortcuts"
         case .statistics: "Statistics"
@@ -22,7 +24,9 @@ enum AppSettingsPage: String, Hashable, CaseIterable {
         switch self {
         case .general: "gearshape"
         case .agents: "face.smiling"
+        case .notifications: "paperplane"
         case .display: "display"
+        case .petsAndIcons: "cat"
         case .sound: "bell"
         case .shortcuts: "keyboard"
         case .statistics: "chart.bar"
@@ -115,7 +119,8 @@ struct AppSettingsView: View {
             // The native window places its traffic lights over this strip.
             Color.clear.frame(height: 64)
             VStack(alignment: .leading, spacing: 4) {
-                ForEach([AppSettingsPage.general, .agents, .display, .sound], id: \.self, content: navItem)
+                ForEach([AppSettingsPage.general, .agents, .notifications, .display, .petsAndIcons, .sound],
+                        id: \.self, content: navItem)
                 sectionHeader("Advanced")
                 navItem(.shortcuts)
                 navItem(.statistics)
@@ -147,7 +152,9 @@ struct AppSettingsView: View {
         switch page {
         case .general: GeneralSettingsPage(settings: settings, actions: actions)
         case .agents: AgentsSettingsPage(actions: actions)
-        case .display: DisplaySettingsPage(settings: settings, defaults: defaults, actions: actions)
+        case .notifications: NotificationsSettingsPage(settings: settings)
+        case .display: DisplaySettingsPage(settings: settings, actions: actions)
+        case .petsAndIcons: PetsAndIconsSettingsPage(defaults: defaults, actions: actions)
         case .sound: SoundSettingsPage(settings: settings)
         case .shortcuts: ShortcutsSettingsPage(settings: settings)
         case .statistics: StatisticsSettingsPage(ledger: actions.tokens())
