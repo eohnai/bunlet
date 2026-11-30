@@ -70,7 +70,9 @@ seconds while a Codex session is active. For Claude,
 ([quota intake](contracts/usage-intake.md)). Both feed `UsageStore`. `AgentServices` passes each accepted Claude
 reading to `TokenLedger` at intake, including readings with tokens and no quota windows. The badge shows the last
 cached reading with windows and reports failed reads in its details
-([0036](decisions/0036-keep-the-last-quota-reading.md)).
+([0036](decisions/0036-keep-the-last-quota-reading.md)). The ledger records the latest response's input and output
+once per increasing request counter for the hashed session ID. It stores only daily totals and recent request
+counters ([0039](decisions/0039-count-observed-claude-responses.md)).
 
 **Replies.** `NotchPetActionHook` streams a held request to the app over its own socket
 ([local actions](contracts/local-actions-v1.md)). `LocalActionController` shows it, rechecks it against
@@ -84,7 +86,7 @@ pane or activates the app. Navigation never affects monitoring.
 | Data | Where | Why |
 | --- | --- | --- |
 | Sessions, requests, quota readings | Memory | They describe live processes. A restart needs fresh evidence. |
-| Preferences, monitoring choices, pet size and placement, daily token totals (90 days), recent token baselines | `UserDefaults` | Small values |
+| Preferences, monitoring choices, pet size and placement, daily token totals (90 days), recent Claude request counters | `UserDefaults` | Small values |
 | Imported pets | `~/Library/Application Support/NotchPet/Pets/` | Validated data files |
 | Hook ownership records and journals | `~/Library/Application Support/NotchPet/Integrations/<agent>/` | Lets Bunlet remove only what it added |
 | Credentials | The agents' own storage | Bunlet never reads or copies them |

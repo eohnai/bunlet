@@ -21,7 +21,7 @@ public enum ClaudeUsageProvider {
         return UsageDelivery.send(observation, endpointURL: endpointURL)
     }
 
-    /// Extract only supported allowance fields. Raw status-line input is never retained.
+    /// Extract only supported allowance and token fields. Raw status-line input is never retained.
     public static func parse(_ input: Data, sourceID: String, receivedAtMs: Int64) throws -> UsageObservation {
         guard input.count <= 262_144 else { throw UsageProviderError.resourceLimit }
         guard !sourceID.isEmpty, sourceID.utf8.count <= 256, receivedAtMs >= 0 else {
@@ -35,13 +35,34 @@ public enum ClaudeUsageProvider {
             let five_hour: Window?
             let seven_day: Window?
         }
+        struct CurrentUsage: Decodable {
+            let input_tokens: Int64
+            let cache_creation_input_tokens: Int64
+            let cache_read_input_tokens: Int64
+            let output_tokens: Int64
+        }
         struct ContextWindow: Decodable {
-            let total_input_tokens: Double?
-            let total_output_tokens: Double?
+            let current_usage: CurrentUsage?
+        }
+        struct PromptCache: Decodable {
+            let requests: Int64
         }
         struct Payload: Decodable {
+            enum CodingKeys: String, CodingKey {
+                case rate_limits, context_window, prompt_cache
+            }
+
             let rate_limits: Limits?
-            let context_window: ContextWindow?
+            let usage: CurrentUsage?
+            let requestCount: Int64?
+
+            init(from decoder: Decoder) throws {
+                let fields = try decoder.container(keyedBy: CodingKeys.self)
+                rate_limits = try fields.decodeIfPresent(Limits.self, forKey: .rate_limits)
+                // Token fields are optional and cannot invalidate an otherwise usable allowance.
+                usage = (try? fields.decode(ContextWindow.self, forKey: .context_window))?.current_usage
+                requestCount = (try? fields.decode(PromptCache.self, forKey: .prompt_cache))?.requests
+            }
         }
         let payload: Payload
         do { payload = try JSONDecoder().decode(Payload.self, from: input) }
@@ -67,11 +88,15 @@ public enum ClaudeUsageProvider {
         var observation = UsageObservation(provider: "claude", sourceID: sourceID, accountID: nil,
                                            receivedAtMs: receivedAtMs, measuredAtMs: nil,
                                            windows: windows, failure: windows.isEmpty ? .awaitingSource : nil)
-        // Session totals (decision 0025). An odd value drops only the totals, never the allowance reading.
-        if let input = payload.context_window?.total_input_tokens, let output = payload.context_window?.total_output_tokens,
-           input.isFinite, output.isFinite, input >= 0, output >= 0,
-           input < Double(TokenTotals.limit), output < Double(TokenTotals.limit) {
-            observation.tokens = TokenTotals(input: Int64(input), output: Int64(output))
+        guard let usage = payload.usage, let requestCount = payload.requestCount else { return observation }
+        let inputParts = [usage.input_tokens, usage.cache_creation_input_tokens, usage.cache_read_input_tokens]
+        guard inputParts.allSatisfy({ (0...TokenTotals.limit).contains($0) }) else { return observation }
+
+        let totals = TokenTotals(input: inputParts.reduce(0, +), output: usage.output_tokens,
+                                 requestCount: requestCount)
+        // Null or all-zero usage after compaction does not identify a completed response.
+        if totals.isValid, totals.input > 0 || totals.output > 0 {
+            observation.tokens = totals
         }
         return observation
     }

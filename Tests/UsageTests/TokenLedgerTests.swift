@@ -2,7 +2,7 @@ import Foundation
 import Testing
 @testable import Usage
 
-/// Decision 0025: Claude status-line token totals become daily statistics. Fictional data only.
+/// Daily token statistics from fictional Claude status-line readings.
 @MainActor
 struct TokenLedgerTests {
     private let calendar: Calendar = {
@@ -14,78 +14,133 @@ struct TokenLedgerTests {
     /// 2026-11-16 00:00 UTC.
     private let start: Int64 = 1_794_787_200_000
 
-    private func defaults() -> UserDefaults {
-        UserDefaults(suiteName: "bunlet-token-ledger-\(UUID().uuidString)")!
-    }
+    private var date: Date { Date(timeIntervalSince1970: Double(start) / 1000) }
 
-    private func reading(_ source: String, input: Int64, output: Int64, at ms: Int64,
-                         provider: String = "claude") -> UsageObservation {
+    private func reading(_ source: String, request: Int64? = nil, input: Int64 = 100, output: Int64 = 20,
+                         at ms: Int64, provider: String = "claude") -> UsageObservation {
         var observation = UsageObservation(provider: provider, sourceID: source, accountID: nil, receivedAtMs: ms,
                                            measuredAtMs: nil, windows: [], failure: .awaitingSource)
-        observation.tokens = TokenTotals(input: input, output: output)
+        observation.tokens = TokenTotals(input: input, output: output, requestCount: request)
         return observation
     }
 
-    @Test func statusLineTotalsAreParsedAlongsideLimits() throws {
-        let input = Data(#"{"rate_limits":{"five_hour":{"used_percentage":10}},"context_window":{"total_input_tokens":1200,"total_output_tokens":340,"context_window_size":200000}}"#.utf8)
-        let result = try ClaudeUsageProvider.parse(input, sourceID: "fixture", receivedAtMs: 0)
-        #expect(result.tokens == TokenTotals(input: 1200, output: 340))
-        #expect(result.windows.count == 1)
-        let odd = Data(#"{"context_window":{"total_input_tokens":-1,"total_output_tokens":5}}"#.utf8)
-        #expect(try ClaudeUsageProvider.parse(odd, sourceID: "fixture", receivedAtMs: 0).tokens == nil)
-    }
-
-    @Test func onlyGrowthIsCountedPerSession() {
-        let ledger = TokenLedger(defaults: defaults(), calendar: calendar)
-        ledger.record(reading("a", input: 100, output: 10, at: start + 1000))
-        ledger.record(reading("a", input: 150, output: 30, at: start + 2000))
-        ledger.record(reading("a", input: 150, output: 30, at: start + 3000))
-        ledger.record(reading("b", input: 5, output: 5, at: start + 4000))
-        #expect(ledger.total(on: Date(timeIntervalSince1970: Double(start) / 1000)) == 190)
-        // A shrinking total starts a new baseline instead of subtracting.
-        ledger.record(reading("a", input: 20, output: 0, at: start + 5000))
-        ledger.record(reading("a", input: 25, output: 0, at: start + 6000))
-        #expect(ledger.total(on: Date(timeIntervalSince1970: Double(start) / 1000)) == 195)
-        // Older readings, other providers and readings without totals change nothing.
-        ledger.record(reading("a", input: 999, output: 0, at: start + 1))
-        ledger.record(reading("c", input: 999, output: 0, at: start + 7000, provider: "codex"))
-        #expect(ledger.total(on: Date(timeIntervalSince1970: Double(start) / 1000)) == 195)
-    }
-
-    @Test func daysAreSeparatedKeptAndRestored() {
-        let store = defaults()
+    @Test func identicalResponsesCountOnceEachAcrossRedraws() throws {
+        let suite = "bunlet-token-ledger-\(UUID().uuidString)"
+        let store = try #require(UserDefaults(suiteName: suite))
+        defer { store.removePersistentDomain(forName: suite) }
         let ledger = TokenLedger(defaults: store, calendar: calendar)
-        ledger.record(reading("a", input: 10, output: 0, at: start))
-        ledger.record(reading("a", input: 30, output: 0, at: start + day))
+        for (index, request) in [1, 2, 2].enumerated() {
+            let payload = Data(#"""
+                {"context_window":{"total_input_tokens":10000,"total_output_tokens":100,"current_usage":{
+                    "input_tokens":10,"cache_creation_input_tokens":90,"cache_read_input_tokens":9900,"output_tokens":100
+                }},"prompt_cache":{"requests":\#(request)}}
+                """#.utf8)
+            let observation = try ClaudeUsageProvider.parse(payload, sourceID: "fixture",
+                                                            receivedAtMs: start + Int64(index))
+            ledger.record(observation)
+        }
+        #expect(ledger.days.first?.input == 20_000)
+        #expect(ledger.days.first?.output == 200)
+    }
+
+    @Test func gapsAndOlderRequestsDoNotAddTokens() throws {
+        let suite = "bunlet-token-ledger-\(UUID().uuidString)"
+        let store = try #require(UserDefaults(suiteName: suite))
+        defer { store.removePersistentDomain(forName: suite) }
+        let ledger = TokenLedger(defaults: store, calendar: calendar)
+        ledger.record(reading("a", request: 1, at: start))
+        ledger.record(reading("a", request: 5, input: 20, output: 0, at: start + 1))
+        ledger.record(reading("a", request: 4, at: start + 2))
+        ledger.record(reading("b", request: 1, input: 5, output: 5, at: start + 3))
+        ledger.record(reading("c", request: 1, at: start + 4, provider: "codex"))
+        #expect(ledger.total(on: date) == 150)
+    }
+
+    @Test func compactedAndUnidentifiedReadingsLeaveCoverageMissing() throws {
+        let suite = "bunlet-token-ledger-\(UUID().uuidString)"
+        let store = try #require(UserDefaults(suiteName: suite))
+        defer { store.removePersistentDomain(forName: suite) }
+        let ledger = TokenLedger(defaults: store, calendar: calendar)
+
+        for (index, usage) in [
+            "null",
+            #"{"input_tokens":0,"cache_creation_input_tokens":0,"cache_read_input_tokens":0,"output_tokens":0}"#
+        ].enumerated() {
+            let payload = Data(#"{"context_window":{"current_usage":\#(usage)},"prompt_cache":{"requests":1}}"#.utf8)
+            let observation = try ClaudeUsageProvider.parse(payload, sourceID: "a", receivedAtMs: start + Int64(index))
+            #expect(observation.tokens == nil)
+            ledger.record(observation)
+        }
+        let legacyPayload = Data(#"{"provider":"claude","sourceID":"a","receivedAtMs":1794787200002,"windows":[],"tokens":{"input":100,"output":20}}"#.utf8)
+        let legacyObservation = try JSONDecoder().decode(UsageObservation.self, from: legacyPayload)
+        #expect(legacyObservation.tokens?.requestCount == nil)
+        ledger.record(legacyObservation)
+        #expect(ledger.days.isEmpty)
+
+        ledger.record(reading("a", request: 1, at: start + 3))
+        #expect(ledger.total(on: date) == 120)
+    }
+
+    @Test func daysAreSeparatedKeptAndRestored() throws {
+        let suite = "bunlet-token-ledger-\(UUID().uuidString)"
+        let store = try #require(UserDefaults(suiteName: suite))
+        defer { store.removePersistentDomain(forName: suite) }
+        let ledger = TokenLedger(defaults: store, calendar: calendar)
+        ledger.record(reading("a", request: 1, input: 10, output: 0, at: start))
+        ledger.record(reading("a", request: 2, input: 30, output: 0, at: start + day))
         let recent = ledger.recent(3, endingAt: Date(timeIntervalSince1970: Double(start + day) / 1000))
         #expect(recent.map(\.day) == ["2026-11-15", "2026-11-16", "2026-11-17"])
-        #expect(recent.map(\.total) == [0, 10, 20])
+        #expect(recent.map(\.total) == [0, 10, 30])
         #expect(TokenLedger(defaults: store, calendar: calendar).days == ledger.days)
 
-        ledger.record(reading("b", input: 1, output: 0, at: start + 95 * day))
+        ledger.record(reading("b", request: 1, input: 1, output: 0, at: start + 95 * day))
         #expect(ledger.days.map(\.day) == ["2027-02-19"])
         ledger.reset()
         #expect(TokenLedger(defaults: store, calendar: calendar).days.isEmpty)
     }
 
-    @Test func resetKeepsBaselinesAcrossReplayAndReload() {
+    @Test func resetKeepsRequestCountersAcrossReplayAndReload() throws {
         let suite = "bunlet-token-ledger-\(UUID().uuidString)"
-        let store = UserDefaults(suiteName: suite)!
+        let store = try #require(UserDefaults(suiteName: suite))
         defer { store.removePersistentDomain(forName: suite) }
         let ledger = TokenLedger(defaults: store, calendar: calendar)
-        let cached = reading("a", input: 100, output: 20, at: start)
-        let date = Date(timeIntervalSince1970: Double(start) / 1000)
-        ledger.record(cached)
+        ledger.record(reading("a", request: 1, at: start))
         #expect(ledger.total(on: date) == 120)
 
         ledger.reset()
         let restored = TokenLedger(defaults: store, calendar: calendar)
-        ledger.record(cached)
-        restored.record(cached)
-        #expect(ledger.total(on: date) == 0)
-        #expect(restored.total(on: date) == 0)
+        restored.record(reading("a", request: 1, at: start + 1))
+        #expect(restored.days.isEmpty)
 
-        restored.record(reading("a", input: 180, output: 25, at: start + 1000))
-        #expect(restored.total(on: date) == 85)
+        // A different session's observation triggers pruning. Keep the reset watermark with the history.
+        restored.record(reading("b", request: 1, at: start + 4 * day))
+        restored.record(reading("a", request: 1, at: start + 4 * day + 1))
+        #expect(restored.days.map(\.total) == [120])
+
+        restored.record(reading("a", request: 2, at: start + 4 * day + 2))
+        #expect(restored.days.map(\.total) == [240])
+    }
+
+    @Test func existingDailyTotalsSurviveMigrationAndLegacyReplay() throws {
+        let suite = "bunlet-token-ledger-\(UUID().uuidString)"
+        let store = try #require(UserDefaults(suiteName: suite))
+        defer { store.removePersistentDomain(forName: suite) }
+        let legacy = Data(#"""
+            {"version":1,"days":[{"day":"2026-11-16","input":100,"output":20}],
+             "seen":{"legacy":{"input":100,"output":20,"atMs":1794787200000}}}
+            """#.utf8)
+        store.set(legacy, forKey: TokenLedger.key)
+
+        let ledger = TokenLedger(defaults: store, calendar: calendar)
+        #expect(ledger.total(on: date) == 120)
+        ledger.record(reading("legacy", request: 7, at: start + 1))
+        #expect(ledger.total(on: date) == 120)
+
+        let restored = TokenLedger(defaults: store, calendar: calendar)
+        restored.record(reading("legacy", request: 7, at: start + 2))
+        #expect(restored.total(on: date) == 120)
+        restored.record(reading("legacy", request: 8, at: start + 3))
+        restored.record(reading("new", request: 7, at: start + 4))
+        #expect(restored.total(on: date) == 360)
     }
 }

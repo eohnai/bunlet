@@ -9,6 +9,10 @@ How quota readings reach `UsageStore`, and the rules for sources, freshness and 
 - Each observation is a complete source snapshot. Independently absent windows are removed, not
   merged with earlier readings. Empty/malformed/failed readings cannot refresh old percentages.
   Receipt time is stamped by the app; Claude has no provider measurement timestamp/account ID.
+- A Claude observation can include `tokens` with `input` (fresh input plus cache reads and writes), `output`, and
+  `requestCount` (a positive main-conversation request counter). Older helpers can omit the counter. Statistics
+  require it, while quota uses the windows independently. The app forwards accepted observations to the token
+  ledger even when the quota windows are empty ([0039](../decisions/0039-count-observed-claude-responses.md)).
 - Sources expire from storage after 24 hours at the next intake. At 128 sources, refuse a new source
   and expose capacity loss; never merge anonymous accounts or silently evict a recent source.
   A source's empty or failed reading keeps its last reading with windows and records the failure for the popup.

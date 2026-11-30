@@ -5,9 +5,12 @@
 Since `v0.1.8`, the open island fits two full quota badges beside the notch on the development
 MacBook Air ([session island](specs/notch/session-island.md#decisions)).
 
-Bunlet checks delayed resumes against the end event, keeps token baselines through Reset, and counts
-accepted Claude token readings without quota windows. Quota hover names the first failure, and switch-session
+Bunlet checks delayed resumes against the end event. Quota hover names the first failure, and switch-session
 registration follows the visible row count while the island is open.
+
+With quota forwarding connected, Claude Code token statistics count observed main-conversation responses once
+per request counter, including readings with no quota windows. Reset keeps the tracked counters
+([statistics](specs/telemetry/statistics.md)).
 
 The user reports that session tracking works for Codex in ChatGPT and Claude Code in Claude Desktop.
 
@@ -20,16 +23,14 @@ is locked, is proposed and not accepted.
 ## Next
 
 1. Check on screen that clicks just outside the open island's edges reach the app underneath.
-2. Decide how to count Claude tokens without transcripts, then fix the undercount ([statistics](specs/telemetry/statistics.md)).
-3. Check on screen: interrupt a turn with an open approval and send a new prompt (the row turns blue), leave
+2. Check on screen: interrupt a turn with an open approval and send a new prompt (the row turns blue), leave
    Claude quiet for over 5 minutes (the badge keeps its color), click outside the island with hover-to-open off (it
    closes), and restart Bunlet with a quiet Codex session open (the Codex badge shows).
-4. Check on screen: the token chip, short badge labels, the switch-session shortcut as rows come and go, and desktop
+3. Check on screen: the token chip, short badge labels, the switch-session shortcut as rows come and go, and desktop
    alerts and return navigation.
 
 ## Known problems
 
-- Claude token totals undercount ([statistics](specs/telemetry/statistics.md)). Codex has no token totals.
 - A usage observation can expire another provider's last quota reading after 24 hours
   ([quota badge retention proposal](specs/notch/allowance-strip.md#open-work)).
 - Three tests fail intermittently when the full suite runs in parallel on a busy machine

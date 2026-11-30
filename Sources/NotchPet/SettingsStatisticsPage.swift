@@ -1,7 +1,7 @@
 import SwiftUI
 import Usage
 
-/// Statistics (decision 0025): Claude token totals per day from the status line. Codex reports none.
+/// Daily totals from observed Claude responses (decisions 0025 and 0039).
 struct StatisticsSettingsPage: View {
     let ledger: TokenLedger?
     @State private var confirmReset = false
@@ -20,7 +20,11 @@ struct StatisticsSettingsPage: View {
                 SettingsGroup(title: "Last 14 days") {
                     SettingsBlock(last: true) { chart(ledger.recent(14, endingAt: now)) }
                 }
-                SettingsFootnote("Counted from the totals Claude Code reports to its status line, so Bunlet's quota forwarding must be connected. Input and output tokens are added together. Codex sends no token counts to Bunlet. Totals are kept on this Mac for 90 days.")
+                SettingsFootnote("""
+                    Counts observed main-conversation responses, including input, output, cache reads, and cache writes. \
+                    Requires Claude Code 2.1.251 or later and connected quota forwarding. \
+                    A dash means Bunlet received no counts for that period. Totals stay on this Mac for 90 days.
+                    """)
                 Button("Reset statistics…") { confirmReset = true }
                     .alert("Reset token statistics?", isPresented: $confirmReset) {
                         Button("Cancel", role: .cancel) {}
@@ -35,13 +39,17 @@ struct StatisticsSettingsPage: View {
     }
 
     private func value(_ tokens: Int64) -> some View {
-        Text(Self.format(tokens)).monospacedDigit().foregroundStyle(SettingsStyle.subtitle)
+        Text(tokens > 0 ? Self.format(tokens) : "—")
+            .monospacedDigit()
+            .foregroundStyle(SettingsStyle.subtitle)
+            .accessibilityLabel(tokens > 0 ? Self.format(tokens) : "No token observations")
     }
 
     private func chart(_ days: [TokenLedger.Day]) -> some View {
         let peak = max(1, days.map(\.total).max() ?? 1)
         return HStack(alignment: .bottom, spacing: 6) {
             ForEach(days) { day in
+                let description = day.total > 0 ? "\(Self.format(day.total)) tokens" : "No token observations"
                 VStack(spacing: 4) {
                     RoundedRectangle(cornerRadius: 3)
                         .fill(Color.accentColor.opacity(day.total > 0 ? 0.85 : 0.2))
@@ -49,9 +57,9 @@ struct StatisticsSettingsPage: View {
                     Text(String(day.day.suffix(2))).font(.system(size: 10)).foregroundStyle(SettingsStyle.subtitle)
                 }
                 .frame(maxWidth: .infinity)
-                .help("\(day.day): \(Self.format(day.total)) tokens")
+                .help("\(day.day), \(description)")
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel("\(day.day), \(Self.format(day.total)) tokens")
+                .accessibilityLabel("\(day.day), \(description)")
             }
         }
         .frame(height: 120, alignment: .bottom)

@@ -28,6 +28,29 @@ struct ClaudeUsageProviderTests {
         }
     }
 
+    @Test func missingOrMalformedTokenFieldsDoNotDiscardQuota() throws {
+        let usage = #"{"input_tokens":10,"cache_creation_input_tokens":20,"cache_read_input_tokens":30,"output_tokens":40}"#
+        let context = #""context_window":{"current_usage":\#(usage)}"#
+        let cache = #""prompt_cache":{"requests":1}"#
+        let missingOrInvalid = [
+            context,
+            cache,
+            #"\#(context),"prompt_cache":{"requests":0}"#,
+            #"\#(context),"prompt_cache":{"requests":1.5}"#,
+            #"\#(context),"prompt_cache":{"requests":"1"}"#,
+            #""context_window":true,\#(cache)"#,
+            #""context_window":{"current_usage":{"input_tokens":10}},\#(cache)"#,
+            #""context_window":{"current_usage":\#(usage.replacingOccurrences(of: "10", with: "-1"))},\#(cache)"#,
+            #""context_window":{"current_usage":\#(usage.replacingOccurrences(of: "10", with: "1000000000000"))},\#(cache)"#
+        ]
+        for fields in missingOrInvalid {
+            let input = Data(#"{"rate_limits":{"five_hour":{"used_percentage":23}},\#(fields)}"#.utf8)
+            let result = try ClaudeUsageProvider.parse(input, sourceID: "fixture", receivedAtMs: 0)
+            #expect(result.windows.map(\.usedPercent) == [23])
+            #expect(result.tokens == nil)
+        }
+    }
+
     @Test func malformedAndOutOfRangeValuesProduceBoundedErrors() {
         for input in ["[]", "{", #"{"rate_limits":{"five_hour":{"used_percentage":true}}}"#,
                       #"{"rate_limits":{"five_hour":{"used_percentage":101}}}"#,

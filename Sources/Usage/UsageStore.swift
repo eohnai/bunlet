@@ -13,18 +13,24 @@ public struct UsageWindow: Codable, Equatable, Sendable {
     public let resetsAtMs: Int64?
 }
 
-/// A session's cumulative token totals as its agent reports them (decision 0025). Never an allowance.
+/// Input and output tokens from the latest Claude response (decision 0039).
 public struct TokenTotals: Codable, Equatable, Sendable {
     public let input: Int64
     public let output: Int64
+    /// The main-conversation request counter. Older forwarding helpers omit it.
+    public let requestCount: Int64?
 
-    public init(input: Int64, output: Int64) {
+    public init(input: Int64, output: Int64, requestCount: Int64? = nil) {
         self.input = input
         self.output = output
+        self.requestCount = requestCount
     }
 
     public static let limit: Int64 = 1_000_000_000_000
-    var isValid: Bool { (0...Self.limit).contains(input) && (0...Self.limit).contains(output) }
+    var isValid: Bool {
+        (0...Self.limit).contains(input) && (0...Self.limit).contains(output) &&
+        (requestCount.map { $0 > 0 } ?? true)
+    }
 }
 
 /// Source identity distinguishes anonymous observations; it never asserts account identity.
@@ -36,7 +42,7 @@ public struct UsageObservation: Codable, Equatable, Sendable {
     public let measuredAtMs: Int64?
     public let windows: [UsageWindow]
     public let failure: UsageFailure?
-    /// Claude status-line session totals only. Absent for Codex, which reports none to Bunlet.
+    /// Optional Claude status-line token counts. Codex reports none to Bunlet.
     public var tokens: TokenTotals? = nil
 }
 

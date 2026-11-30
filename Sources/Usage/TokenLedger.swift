@@ -1,9 +1,8 @@
 import Foundation
 import Observation
 
-/// Daily token totals from Claude status-line readings (decision 0025).
-/// Each reading carries a session's running totals, so only the growth since the last reading of that
-/// session is added to the day it was received. Kept in preferences for 90 days; no transcripts are read.
+/// Daily token totals from observed Claude responses (decisions 0025 and 0039).
+/// Each session's request counter identifies the latest response across status-line redraws.
 @MainActor
 @Observable
 public final class TokenLedger {
@@ -17,9 +16,9 @@ public final class TokenLedger {
     }
 
     private struct Seen: Codable, Equatable {
-        var input: Int64
-        var output: Int64
-        var atMs: Int64
+        // Missing for sessions tracked before request counters were stored.
+        let requestCount: Int64?
+        let atMs: Int64
     }
 
     private struct Stored: Codable {
@@ -30,8 +29,7 @@ public final class TokenLedger {
 
     public static let retentionDays = 90
     public static let sourceLimit = 256
-    /// A session not heard from for this long is forgotten; its totals cannot be told apart from a new session's.
-    static let sourceRetentionMs: Int64 = 3 * 86_400_000
+    static let sourceRetentionMs = Int64(retentionDays) * 86_400_000
     static let key = "statistics.tokens.v1"
 
     /// Ascending by day.
@@ -44,29 +42,37 @@ public final class TokenLedger {
         self.defaults = defaults
         self.calendar = calendar
         if let data = defaults.data(forKey: Self.key), data.count <= 262_144,
-           let stored = try? JSONDecoder().decode(Stored.self, from: data), stored.version == 1 {
-            days = stored.days.filter { $0.input >= 0 && $0.output >= 0 }.sorted { $0.day < $1.day }
+           let stored = try? JSONDecoder().decode(Stored.self, from: data),
+           (1...2).contains(stored.version) {
+            days = stored.days.filter {
+                (0...TokenTotals.limit).contains($0.input) && (0...TokenTotals.limit).contains($0.output)
+            }.sorted { $0.day < $1.day }
             seen = stored.seen
         }
     }
 
-    /// Adds the growth in one reading. Readings without totals, or from other providers, change nothing.
+    /// Counts one observed response per increasing request counter.
     public func record(_ observation: UsageObservation) {
-        guard observation.provider == "claude", let totals = observation.tokens, totals.isValid else { return }
+        guard observation.provider == "claude", let totals = observation.tokens, totals.isValid,
+              let requestCount = totals.requestCount, totals.input > 0 || totals.output > 0 else { return }
+
         let source = observation.sourceID
         let previous = seen[source]
-        guard previous.map({ observation.receivedAtMs >= $0.atMs }) ?? true else { return }
-        // A first reading counts in full. A total that shrinks starts a new baseline instead of a negative day.
-        let input = max(0, totals.input - (previous.map { totals.input >= $0.input ? $0.input : totals.input } ?? 0))
-        let output = max(0, totals.output - (previous.map { totals.output >= $0.output ? $0.output : totals.output } ?? 0))
-        seen[source] = Seen(input: totals.input, output: totals.output, atMs: observation.receivedAtMs)
-        if input > 0 || output > 0 {
-            let day = Self.dayString(Date(timeIntervalSince1970: Double(observation.receivedAtMs) / 1000), calendar: calendar)
+        if let previous {
+            guard observation.receivedAtMs >= previous.atMs else { return }
+            if let lastRequest = previous.requestCount, requestCount <= lastRequest { return }
+        }
+        seen[source] = Seen(requestCount: requestCount, atMs: observation.receivedAtMs)
+
+        // Seed a legacy session's first counter because its latest response may already be in the daily totals.
+        if previous == nil || previous?.requestCount != nil {
+            let date = Date(timeIntervalSince1970: Double(observation.receivedAtMs) / 1000)
+            let day = Self.dayString(date, calendar: calendar)
             if let index = days.firstIndex(where: { $0.day == day }) {
-                days[index].input = min(TokenTotals.limit, days[index].input + input)
-                days[index].output = min(TokenTotals.limit, days[index].output + output)
+                days[index].input = min(TokenTotals.limit, days[index].input + totals.input)
+                days[index].output = min(TokenTotals.limit, days[index].output + totals.output)
             } else {
-                days.append(Day(day: day, input: input, output: output))
+                days.append(Day(day: day, input: totals.input, output: totals.output))
                 days.sort { $0.day < $1.day }
             }
         }
@@ -90,7 +96,7 @@ public final class TokenLedger {
 
     public func reset() {
         days = []
-        // Keep the baselines so existing sessions contribute only growth after the reset.
+        // Keep the request counters so redraws of previously counted responses stay excluded.
         save()
     }
 
@@ -113,7 +119,7 @@ public final class TokenLedger {
     }
 
     private func save() {
-        guard let data = try? JSONEncoder().encode(Stored(version: 1, days: days, seen: seen)) else { return }
+        guard let data = try? JSONEncoder().encode(Stored(version: 2, days: days, seen: seen)) else { return }
         defaults.set(data, forKey: Self.key)
     }
 }

@@ -51,8 +51,8 @@ fits together.
   Server while a Codex session is active.
 - [Claude allowance](usage/claude-allowance.md): Claude Code's status line forwards its 5-hour and weekly limits to
   Bunlet through a wrapper that keeps the original output.
-- [Token statistics](telemetry/statistics.md): Settings → Statistics shows daily Claude Code token totals from the
-  status line. The counting is known to undercount.
+- [Token statistics](telemetry/statistics.md): Settings → Statistics shows daily token totals from Claude Code
+  main-conversation responses observed through the status line.
 
 ## Actions
 
