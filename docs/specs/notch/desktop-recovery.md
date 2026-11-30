@@ -10,7 +10,8 @@ summary: The island keeps its state across displays, Spaces, fullscreen and slee
 so selection, field focus and drafts survive. The header height, cutout width and frame update for the current display
 without replacing the view. Bunlet prefers a display with a physical notch, then the previous display if it is still
 connected, then the main display. The panel joins all Spaces and shows beside fullscreen apps unless **Hide in
-fullscreen** is on. Sleep hides the panel and wake restores it. While the pet is out, the island stays hidden until the
+fullscreen** is on. Then the closed island hides until the pointer rests on its spot
+([session island](session-island.md#how-it-works)). Sleep hides the panel and wake restores it. While the pet is out, the island stays hidden until the
 pet returns.
 
 **Focus and keyboard.** The island, pet and Settings use native SwiftUI controls, so Tab, Space and Return work as

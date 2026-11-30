@@ -14,6 +14,12 @@ The user checked the countdowns on screen. The branch is not committed.
 
 The user reports that session tracking works for Codex in ChatGPT and Claude Code in Claude Desktop.
 
+Pull request #49 (`feat/settings-revamp`) builds [0037](decisions/0037-revamp-settings-to-match-reference-0-1-49.md):
+Settings in the reference island 0.1.49's look and page layout, Hover or Click opening with a hover delay, hover reveal
+for hidden islands, auto-hide at idle, panel and notch width, and a Quit row. None of it has been checked on screen.
+[0038](decisions/0038-reply-through-telegram-when-the-screen-is-locked.md), replying through Telegram while the screen
+is locked, is proposed and not accepted.
+
 ## Next
 
 1. Commit `fix/island-width-for-countdown`, open its pull request, and check on screen that clicks just outside the
