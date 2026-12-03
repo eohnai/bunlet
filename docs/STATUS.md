@@ -15,8 +15,7 @@ the listed rows, so a removed row's request is never answered by a shortcut. Cla
 the usage socket. Each trimmed answer blocks Submit on its own, and a typed reply cannot be cancelled midway.
 
 The user reports that session tracking works for Codex in ChatGPT, Claude Code in Claude Desktop, and sessions
-started in the Cursor Agents window. Bunlet labels the Cursor row “Cursor CLI” and shows the project name,
-submitted prompt preview and elapsed timer.
+started in the Cursor Agents window. A Cursor row shows the project name, submitted prompt preview and elapsed timer.
 
 Pull request #49 (`feat/settings-revamp`) builds [0037](decisions/0037-revamp-settings-to-match-reference-0-1-49.md):
 Settings in the reference island 0.1.49's look and page layout, Hover or Click opening with a hover delay, hover reveal

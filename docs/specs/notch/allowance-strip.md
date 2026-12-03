@@ -10,7 +10,7 @@ When the island is open, the top row shows one badge per agent left of the notch
 `[logo] 5h 96% 3h45m | [logo] 7d 87% 3h37m`. A badge appears while that agent has a listed session that has not
 ended, or while Bunlet keeps a reading for it, and only if its switch in Settings is on
 ([0036](../../decisions/0036-keep-the-last-quota-reading.md)). So a badge stays after its sessions leave the list.
-Cursor CLI reports no limits.
+Cursor reports no limits.
 
 - **Window:** the 5-hour window, or the weekly window (`7d`) when there is no 5-hour window.
 - **Value:** percent left by default (`100 − used`, rounded down) or percent used, per Settings. Colors by percent
