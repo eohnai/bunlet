@@ -122,7 +122,8 @@ struct ContractAndSocketTests {
         try writeAll(sender, data: Data(frame.prefix(17)), until: deadline(after: 2000))
         let separate = OSAllocatedUnfairLock(initialState: false)
         let finished = DispatchSemaphore(value: 0)
-        DispatchQueue.global().async {
+        // Its own thread, because other tests can fill the shared queue for many seconds on a CI machine.
+        Thread.detachNewThread {
             defer { finished.signal() }
             // Send the rest only after the reader has consumed the prefix, so the frame needs two reads.
             var queued: Int32 = 1
@@ -135,7 +136,8 @@ struct ContractAndSocketTests {
             separate.withLock { $0 = consumed }
             try? writeAll(sender, data: Data(frame.dropFirst(17)), until: deadline(after: 2000))
         }
-        let read = try readBounded(receiver, limit: HookEnvelopeV1.frameLimit, until: deadline(after: 5000), framed: true)
+        // This only bounds a real hang. The read returns as soon as the frame is complete.
+        let read = try readBounded(receiver, limit: HookEnvelopeV1.frameLimit, until: deadline(after: 60_000), framed: true)
         finished.wait()
         #expect(separate.withLock { $0 }, "the prefix must arrive in its own read")
         #expect(read == frame)
