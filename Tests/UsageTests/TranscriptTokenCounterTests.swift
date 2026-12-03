@@ -79,6 +79,7 @@ struct TranscriptTokenCounterTests {
         let expected = [TokenDay(day: "2026-12-03", agent: .claude,
                                  usage: TokenUsage(input: 2, cacheWrite: 20, cacheRead: 200, output: 10))]
         #expect(await first.read([two], agent: .claude, root: folder.root, nowMs: now).days == expected)
+        await first.save()
 
         let restarted = counter(folder)
         #expect(await restarted.catchUp(agent: .claude, root: folder.root, nowMs: now).days == expected)
@@ -122,6 +123,7 @@ struct TranscriptTokenCounterTests {
         // The first record inherits a parent's total, and only its own response counts.
         try folder.append(codex(total: 9000, last: 100, at: now), to: file)
         await first.read([file], agent: .codex, root: folder.root, nowMs: now)
+        await first.save()
         try folder.append(codex(total: 9000, last: 100, at: now + 1) + codex(total: 9050, last: 50, at: now + 2), to: file)
         let days = await counter(folder).catchUp(agent: .codex, root: folder.root, nowMs: now).days
         #expect(days == [TokenDay(day: "2026-12-03", agent: .codex, usage: TokenUsage(input: 150))])
@@ -191,6 +193,7 @@ struct TranscriptTokenCounterTests {
         await counter.start(nowMs: now)
         try folder.append(claude("private-id", output: 5, at: now), to: file)
         await counter.read([file], agent: .claude, root: folder.root, nowMs: now)
+        await counter.save()
         let saved = try String(contentsOf: folder.store, encoding: .utf8)
         #expect(saved.contains("2026-12-03") && !saved.contains("private") && !saved.contains(folder.base.lastPathComponent))
         let permissions = try FileManager.default.attributesOfItem(atPath: folder.store.path)[.posixPermissions] as? Int
@@ -205,6 +208,27 @@ struct TranscriptTokenCounterTests {
         let later = now + 95 * day
         try folder.append(claude("b", output: 2, at: later), to: file)
         #expect(await counter.read([file], agent: .claude, root: folder.root, nowMs: later).days.map(\.usage.output) == [2])
+    }
+
+    /// Totals and read positions are saved together, so losing the last save loses no tokens.
+    @Test func countsThatWereNotSavedAreReadAgain() async throws {
+        let folder = try Folder(), file = folder.file("one")
+        let first = counter(folder)
+        await first.start(nowMs: now)
+        try folder.append(claude("a", output: 5, at: now), to: file)
+        await first.read([file], agent: .claude, root: folder.root, nowMs: now)
+        await first.save()
+        try folder.append(claude("b", output: 2, at: now), to: file)
+        #expect(await first.read([file], agent: .claude, root: folder.root, nowMs: now).days.map(\.usage.output) == [7])
+        #expect(await counter(folder).catchUp(agent: .claude, root: folder.root, nowMs: now).days.map(\.usage.output) == [7])
+    }
+
+    @Test func earlierStatusLineTotalsStaySeparateFromNewAndCached() async throws {
+        let folder = try Folder(), counter = counter(folder)
+        await counter.addEarlier(["2026-12-02": 120, "2026-12-01": 0])
+        #expect(await counter.snapshot.days == [TokenDay(day: "2026-12-02", agent: .claude, usage: TokenUsage(), unsplit: 120)])
+        #expect(await counter.snapshot.days.map(\.total) == [120])
+        #expect(await !counter.isStarted)
     }
 
     @Test func aDamagedStoreStartsEmptyAndOff() async throws {

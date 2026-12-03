@@ -6,6 +6,17 @@ public struct TokenDay: Codable, Equatable, Sendable {
     public let day: String
     public let agent: Agent
     public internal(set) var usage: TokenUsage
+    /// Tokens counted from the status line before decision 0040. They cannot be split into new and cached.
+    public internal(set) var unsplit: Int64
+
+    public var total: Int64 { usage.total + unsplit }
+
+    public init(day: String, agent: Agent, usage: TokenUsage, unsplit: Int64 = 0) {
+        self.day = day
+        self.agent = agent
+        self.usage = usage
+        self.unsplit = unsplit
+    }
 }
 
 public struct TokenSnapshot: Equatable, Sendable {
@@ -13,6 +24,11 @@ public struct TokenSnapshot: Equatable, Sendable {
     public let days: [TokenDay]
     /// Agents whose newest counts could not be read, so a missing total must not look like zero.
     public let unreadable: Set<Agent>
+
+    public init(days: [TokenDay] = [], unreadable: Set<Agent> = []) {
+        self.days = days
+        self.unreadable = unreadable
+    }
 }
 
 /// Adds up tokens from local transcripts (decision 0040). Saves daily totals, read positions and hashed response IDs.
@@ -32,7 +48,8 @@ public actor TranscriptTokenCounter {
         var unreadable: Set<Agent> = []
     }
 
-    static let retentionMs = Int64(TokenLedger.retentionDays) * 86_400_000
+    public static let retentionDays = 90
+    static let retentionMs = Int64(retentionDays) * 86_400_000
     static let responseLimit = 50_000
     static let fileLimit = 4_096
     private static let storeLimit = 16 * 1024 * 1024
@@ -40,6 +57,7 @@ public actor TranscriptTokenCounter {
     private let storeURL: URL
     private let calendar: Calendar
     private var stored: Stored
+    private var needsSave = false
 
     public init(storeURL: URL, calendar: Calendar = .current) {
         self.storeURL = storeURL
@@ -58,10 +76,10 @@ public actor TranscriptTokenCounter {
     public func start(nowMs: Int64) {
         guard stored.startMs == nil else { return }
         let now = Date(timeIntervalSince1970: Double(nowMs) / 1000)
-        let today = TokenLedger.dayString(now, calendar: calendar)
+        let today = Self.dayString(now, calendar: calendar)
         let midnight = Int64(calendar.startOfDay(for: now).timeIntervalSince1970 * 1000)
         stored.startMs = stored.days.contains { $0.day == today } ? nowMs : midnight
-        save()
+        write()
     }
 
     /// Forgets read positions and response IDs. Daily totals stay until `reset`.
@@ -70,13 +88,26 @@ public actor TranscriptTokenCounter {
         stored.responses = [:]
         stored.files = [:]
         stored.unreadable = []
-        save()
+        write()
     }
 
     /// Clears the totals. Response IDs stay, so responses counted before the reset are not added again.
     public func reset() {
         stored.days = []
-        save()
+        write()
+    }
+
+    /// Keeps the daily totals counted from the status line before decision 0040.
+    public func addEarlier(_ totals: [String: Int64]) {
+        for (day, total) in totals where total > 0 {
+            update(day: day, agent: .claude) { $0.unsplit = min(TokenUsage.limit, $0.unsplit + total) }
+        }
+        write()
+    }
+
+    /// Saves counts read since the last save. Until then a restart reads the same lines again, with the same result.
+    public func save() {
+        if needsSave { write() }
     }
 
     /// Reads every transcript under `root` that changed since counting started, such as after Bunlet was closed.
@@ -86,13 +117,13 @@ public actor TranscriptTokenCounter {
         return read(TranscriptFile.find(in: root, modifiedSinceMs: startMs), agent: agent, root: root, nowMs: nowMs)
     }
 
-    /// Reads what was added to these transcripts since the last time.
+    /// Reads what was added to these transcripts since the last time. Call `save` later to keep the result.
     @discardableResult
     public func read(_ files: [URL], agent: Agent, root: URL, nowMs: Int64) -> TokenSnapshot {
         guard let startMs = stored.startMs else { return snapshot }
         var changed = false
         for file in files {
-            let key = TranscriptParser.hash("\(agent.rawValue):\(file.path)")
+            let key = TranscriptParser.hash("\(agent.rawValue):\(TranscriptFile.realPath(file.path) ?? file.path)")
             let saved = stored.files[key]
             guard let position = TranscriptFile.read(file, root: root, agent: agent, from: saved, onLine: { line in
                 switch line {
@@ -108,7 +139,7 @@ public actor TranscriptTokenCounter {
         }
         if changed {
             prune(nowMs: nowMs)
-            save()
+            needsSave = true
         }
         return snapshot
     }
@@ -122,11 +153,19 @@ public actor TranscriptTokenCounter {
         guard growth.total > 0 else { return }
         let timestampMs = previous?.timestampMs ?? response.timestampMs
         stored.responses[response.id] = Counted(usage: highest, timestampMs: timestampMs)
-        let day = TokenLedger.dayString(Date(timeIntervalSince1970: Double(timestampMs) / 1000), calendar: calendar)
+        let day = Self.dayString(Date(timeIntervalSince1970: Double(timestampMs) / 1000), calendar: calendar)
+        update(day: day, agent: agent) { entry in
+            entry.usage = entry.usage.merging(growth) { min(TokenUsage.limit, $0 + $1) }
+        }
+    }
+
+    private func update(day: String, agent: Agent, _ change: (inout TokenDay) -> Void) {
         if let index = stored.days.firstIndex(where: { $0.day == day && $0.agent == agent }) {
-            stored.days[index].usage = stored.days[index].usage.merging(growth) { min(TokenTotals.limit, $0 + $1) }
+            change(&stored.days[index])
         } else {
-            stored.days.append(TokenDay(day: day, agent: agent, usage: growth))
+            var entry = TokenDay(day: day, agent: agent, usage: TokenUsage())
+            change(&entry)
+            stored.days.append(entry)
             stored.days.sort { ($0.day, $0.agent.rawValue) < ($1.day, $1.agent.rawValue) }
         }
     }
@@ -143,8 +182,13 @@ public actor TranscriptTokenCounter {
             let kept = stored.files.sorted { $0.value.modifiedMs > $1.value.modifiedMs }.prefix(Self.fileLimit)
             stored.files = Dictionary(uniqueKeysWithValues: kept.map { ($0.key, $0.value) })
         }
-        let first = TokenLedger.dayString(Date(timeIntervalSince1970: Double(oldest) / 1000), calendar: calendar)
+        let first = Self.dayString(Date(timeIntervalSince1970: Double(oldest) / 1000), calendar: calendar)
         stored.days.removeAll { $0.day <= first }
+    }
+
+    public static func dayString(_ date: Date, calendar: Calendar) -> String {
+        let parts = calendar.dateComponents([.year, .month, .day], from: date)
+        return String(format: "%04d-%02d-%02d", parts.year ?? 0, parts.month ?? 0, parts.day ?? 0)
     }
 
     // MARK: Storage
@@ -152,17 +196,18 @@ public actor TranscriptTokenCounter {
     private static func load(_ url: URL) -> Stored? {
         guard let size = try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize, size <= storeLimit,
               let data = try? Data(contentsOf: url), let stored = try? JSONDecoder().decode(Stored.self, from: data),
-              stored.version == 1, stored.days.allSatisfy({ $0.usage.isValid }),
+              stored.version == 1, stored.days.allSatisfy({ $0.usage.isValid && (0...TokenUsage.limit).contains($0.unsplit) }),
               stored.responses.values.allSatisfy({ $0.usage.isValid }) else { return nil }
         return stored
     }
 
-    private func save() {
+    private func write() {
         guard let data = try? JSONEncoder().encode(stored) else { return }
         let folder = storeURL.deletingLastPathComponent()
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true,
                                                  attributes: [.posixPermissions: 0o700])
         guard (try? data.write(to: storeURL, options: .atomic)) != nil else { return }
+        needsSave = false
         try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: storeURL.path)
     }
 }
