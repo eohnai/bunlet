@@ -7,7 +7,8 @@ summary: Each session row shows its agent, folder, prompt timer and previews. A 
 ## How it works
 
 A row has a 32-point phase icon, the agent badge in its color (Codex, Claude Code or Cursor), the project folder name,
-a short session ID chip when two sessions share a folder, and a timer chip. Below it are "You: {prompt preview}", then
+a short session ID chip when two sessions share a folder, and a timer chip. Codex and Claude Code show their logo before
+the badge. Cursor has no bundled logo, so its badge is text only. Below the headline are "You: {prompt preview}", then
 "Using {tool}" while working or the reply preview when done ([0019](../../decisions/0019-show-prompt-and-reply-previews.md)). Paths inside the session
 folder are shown relative to it. A failed Claude turn shows **Failed**.
 

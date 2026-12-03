@@ -162,7 +162,7 @@ All cards use the card border/fill from the palette. Headers are 5×8 padding wi
 | Reference element | Bunlet |
 | --- | --- |
 | Window, shape, sizes, timings, colors, type | Same values, drawn with SwiftUI/AppKit |
-| Phase icons, app logo, provider logos | Bunlet's own icons at the same sizes; the idle logo and menu bar icon are the SF Symbols hare |
+| Phase icons, app logo, provider logos | Bunlet's own icons at the same sizes. Row badges show the bundled Codex and Claude logos, and Cursor's is text only; the idle logo and menu bar icon are the SF Symbols hare |
 | Pill label and count | Same, with Bunlet's app name |
 | Usage percentage | Percent **left** ([D6](../DECISIONS.md#d6-show-allowance-as-percent-left-not-percent-used)); color levels mirror the reference's (≤20% left red, ≤50% yellow) |
 | Usage hover popup | Same, per [0018](../decisions/0018-restore-usage-hover-details.md) |

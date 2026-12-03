@@ -1,3 +1,4 @@
+import AppKit
 import EventBridge
 import SessionState
 import SwiftUI
@@ -151,9 +152,19 @@ struct NotchSessionCard: View {
     }
 }
 
-/// Provider name in its color on a 16% fill.
+/// The provider's logo, when one is bundled, beside its name in its color on a 16% fill.
 struct ProviderBadge: View {
     let agent: Agent
+    let logo: NSImage?
+
+    init(agent: Agent) {
+        self.init(agent: agent, logo: ProviderLogo.bundled[agent])
+    }
+
+    init(agent: Agent, logo: NSImage?) {
+        self.agent = agent
+        self.logo = logo
+    }
 
     var body: some View {
         let color = switch agent {
@@ -161,12 +172,21 @@ struct ProviderBadge: View {
         case .claude: IslandPalette.claude
         case .cursor: IslandPalette.cursor
         }
-        Text(agent.displayName)
-            .font(.system(size: 12))
-            .foregroundStyle(color)
-            .padding(.horizontal, 4)
-            .background(color.opacity(0.16), in: RoundedRectangle(cornerRadius: 4))
-            .fixedSize()
+        HStack(spacing: 5) {
+            if let logo {
+                Image(nsImage: logo)
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 14, height: 14)
+                    .accessibilityHidden(true)
+            }
+            Text(agent.displayName)
+                .font(.system(size: 12))
+                .foregroundStyle(color)
+                .padding(.horizontal, 4)
+                .background(color.opacity(0.16), in: RoundedRectangle(cornerRadius: 4))
+        }
+        .fixedSize()
     }
 }
 
