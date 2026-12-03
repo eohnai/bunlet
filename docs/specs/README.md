@@ -4,6 +4,8 @@ Use this index to find the behavior, decisions and open work for the feature you
 current implementation. When code and prose disagree, check the code. For earlier designs, see Git history and the
 [documentation policy](../decisions/0033-docs-describe-the-present.md).
 
+Feature specs use checked tasks for delivered work. Unchecked tasks under **Open work** cover remaining implementation and verification.
+
 For build instructions, see the [contributor guide](../../CONTRIBUTING.md). The [project status](../STATUS.md) lists
 known issues and current priorities. The [architecture guide](../ARCHITECTURE.md) maps features to modules.
 

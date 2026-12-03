@@ -28,7 +28,7 @@ be installed, signed in or updated, and offers to remove the old status-line wra
 The user reports that session tracking works for Codex in ChatGPT, Claude Code in Claude Desktop, and sessions
 started in the Cursor Agents window. A Cursor row shows the project name, submitted prompt preview and elapsed timer.
 
-Pull request #49 (`feat/settings-revamp`) builds [0037](decisions/0037-revamp-settings-to-match-reference-0-1-49.md):
+Pull request #49, merged on 2026-11-30, built [0037](decisions/0037-revamp-settings-to-match-reference-0-1-49.md):
 Settings in the reference island 0.1.49's look and page layout, Hover or Click opening with a hover delay, hover reveal
 for hidden islands, auto-hide at idle, panel and notch width, and a Quit row. None of it has been checked on screen.
 
@@ -41,15 +41,14 @@ is locked, is proposed and not accepted.
 
 ## Next
 
-1. Check on screen that clicks just outside the open island's edges reach the app underneath.
-2. Check on screen: turn on **Count tokens from local sessions**, see the island's count rise after a reply, and turn it
+1. Check on screen: turn on **Count tokens from local sessions**, see the island's count rise after a reply, and turn it
    off again.
-3. Check on screen: interrupt a turn with an open approval and send a new prompt (the row turns blue), leave
+2. Check on screen: interrupt a turn with an open approval and send a new prompt (the row turns blue), leave
    Claude quiet for over 5 minutes (the badge keeps its color), click outside the island with hover-to-open off (it
    closes), and restart Bunlet with a quiet Codex session open (the Codex badge shows).
-4. Check on screen: the Claude badge next to the Codex one, **Check** under **Usage Limits**, and removing the old
+3. Check on screen: the Claude badge next to the Codex one, **Check** under **Usage Limits**, and removing the old
    status line.
-5. Check on screen: the token chip, short badge labels, the switch-session shortcut as rows come and go, and desktop
+4. Check on screen: the token chip, short badge labels, the switch-session shortcut as rows come and go, and desktop
    alerts and return navigation.
 
 ## Known problems
@@ -67,8 +66,6 @@ is locked, is proposed and not accepted.
   by the Swift 6.2.3 compiler`.
 - Tests leave `bunlet-agent-defaults-<UUID>` preference domains on the development Mac. They are not removed after the
   run.
-- Stale: `specs/sessions/session-state.md:10` is a wrapped prose line that starts with `status:`, so the progress board
-  reads it as the spec's status.
 - Hook payloads for Claude `StopFailure` and subagents and Codex `PermissionRequest` replies still need real-run checks.
   Tracking a Cursor session launched from a terminal and receiving assistant reply text through
   `afterAgentResponse` remain unverified.

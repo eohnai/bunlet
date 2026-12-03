@@ -45,9 +45,15 @@ app is not ([0041](../../decisions/0041-read-claude-limits-through-claude-code.m
 - Removing the status-line wrapper from earlier versions: [claude-setup](../sessions/claude-setup.md).
 - Limits for a single model, and extra usage in money.
 
+## Delivered
+
+- [x] Read account limits through the installed Claude CLI at startup, on demand and during active Claude sessions.
+
 ## Open work
 
-- Check older Claude Code versions, other plan types, and a Claude Code that is signed out in normal use.
+- [ ] Check the Usage Limits result on older Claude Code versions.
+- [ ] Compare both quota windows with Claude’s own usage display on other plan types.
+- [ ] Run Check with the CLI signed out in normal use and confirm Settings gives sign-in guidance.
 - A proxy set only in Claude's own settings is not applied, so reads can fail on a network that needs it.
 
 ## Decisions

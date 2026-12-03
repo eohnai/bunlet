@@ -4,6 +4,8 @@ summary: Settings → About → Check for Updates installs signed releases throu
 
 # Software updates
 
+Status: done
+
 ## How it works
 
 Bunlet uses Sparkle for manual updates ([0028](../../decisions/0028-use-sparkle-for-app-updates.md)). **Settings →
@@ -33,7 +35,11 @@ protected file outside the repository.
 - Publish the ZIP and the appcast together. Mark a release Latest only when it has both.
 - Release builds have an ad-hoc code signature and are not notarized.
 
-## Open work
+## Delivered
+
+- [x] Package signed Sparkle releases and offer manual updates from Settings → About.
+
+## Known limitation
 
 - Version 0.1.2 crashes at launch, so its users must download a newer release by hand.
 

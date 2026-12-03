@@ -38,15 +38,27 @@ coverage, read test results and compute the Required result. Build archives are 
 - Signing, notarization and publishing, apart from the release workflow.
 - Branch protection and merge rules in repository settings.
 
+## Delivered
+
+- [x] Run workflow validation, Swift tests, packaging, helper and contract checks behind the Required job.
+
 ## Open work
 
-- Approved as directions in [0014](../../decisions/0014-use-comprehensive-github-actions-ci.md) but not built:
-  formatting and selected SwiftLint rules ([0015](../../decisions/0015-adopt-swift-format-and-selected-swiftlint-rules.md)),
-  coverage thresholds, an Intel and multi-version matrix, sanitizers and repeated tests, secret and dependency scanning,
-  automated app startup checks, and merge gates.
-- Two tests fail intermittently when the suite runs in parallel on a busy machine, and pass alone:
-  `versionProbeBoundsItsProcessAndOutput(agent: .codex)` and
-  `connectsAndRemovesHooksFromCleanDesktopConfiguration(agent: .claude)`.
+The remaining CI directions are recorded in [decision 0014](../../decisions/0014-use-comprehensive-github-actions-ci.md).
+
+- [ ] Add formatting and selected SwiftLint checks ([0015](../../decisions/0015-adopt-swift-format-and-selected-swiftlint-rules.md)).
+- [ ] Enforce coverage thresholds.
+- [ ] Exercise Intel and multiple supported toolchain versions in the build matrix.
+- [ ] Run sanitizer checks and repeated tests.
+- [ ] Add secret and dependency scanning.
+- [ ] Check app startup in CI.
+- [ ] Implement the merge gates described in decision 0014.
+
+Two tests pass in isolation but fail intermittently during parallel runs on a busy machine.
+
+- [ ] Stabilize `versionProbeBoundsItsProcessAndOutput(agent: .codex)` in the parallel suite.
+- [ ] Stabilize `connectsAndRemovesHooksFromCleanDesktopConfiguration(agent: .claude)` in the parallel suite.
+
 - The Settings page renders hold the main actor for 10 to 15 seconds on a CI machine. A test that waits for main-actor
   work needs a limit well above that, such as 60 seconds. It returns as soon as the work is done.
 

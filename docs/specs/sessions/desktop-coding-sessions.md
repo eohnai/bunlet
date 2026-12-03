@@ -21,9 +21,15 @@ the ChatGPT app when macOS rejects the URL. A Claude desktop session brings the 
 - Bunlet runs from /Applications on Apple silicon, macOS 14 or later. Release builds have an ad-hoc code signature and
   are not notarized.
 
+## Delivered
+
+- [x] Track Codex sessions in ChatGPT and Claude Code sessions in Claude Desktop.
+
 ## Open work
 
-- Check on screen: permission notifications, completion alerts and return navigation for both desktop apps.
+- [ ] Trigger a permission request in each desktop app and check its notification.
+- [ ] Finish a turn in each desktop app and check its completion alert.
+- [ ] Select each session and confirm return to the Codex thread when available or to the Claude app.
 
 ## Decisions
 

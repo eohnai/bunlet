@@ -32,11 +32,15 @@ durations keep their own labels.
 - Showing the badges: [allowance-strip](../notch/allowance-strip.md).
 - Private endpoints, credentials and token-based estimates ([0007](../../decisions/0007-read-supported-usage-data.md)).
 
+## Delivered
+
+- [x] Read limits from the Codex App Server at startup and refresh them while a Codex session is active.
+
 ## Open work
 
-- Handle rate-limit update notifications by rereading the full snapshot, and handle account changes without showing
-  another account's numbers.
-- Check reconnect, sparse updates and account changes against a live Codex.
+- [ ] Reread the full snapshot when the App Server sends a rate-limit update notification.
+- [ ] Handle account changes without displaying the previous account’s quota.
+- [ ] Check reconnects, sparse updates and account changes against a live Codex App Server.
 
 ## Decisions
 

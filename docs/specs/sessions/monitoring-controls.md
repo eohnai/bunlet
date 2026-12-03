@@ -23,11 +23,16 @@ monitoring.
 - A saved choice per agent wins over the default. A failed or malformed preference write fails closed.
 - A quota read that is still running when its agent is turned off is cancelled, and its result is dropped.
 
+## Delivered
+
+- [x] Pause and resume monitoring per agent and discard events queued before the pause.
+
 ## Open work
 
-- Check per-agent pause and resume with concurrent sessions, and that stale evidence cannot come back.
-- Check cancellation, queued delivery, sleep and clock boundaries, and failed preference writes.
-- Check Disconnect with a missing CLI, partial removal, conflicts and journal recovery.
+- [ ] Pause one of two active agents and confirm the other keeps updating. Resume monitoring and check stale sessions stay hidden.
+- [ ] Check cancellation and queued delivery across pause, sleep and clock changes.
+- [ ] Simulate a failed preference write and check monitoring fails closed.
+- [ ] Check Disconnect with a missing CLI, partial removal, conflicts and journal recovery.
 
 ## Decisions
 

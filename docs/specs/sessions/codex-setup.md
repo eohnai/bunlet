@@ -38,10 +38,16 @@ show as untested ([0026](../../decisions/0026-any-agent-version-and-any-terminal
 - Editing `config.toml` to enable hooks, or bypassing Codex's trust review.
 - Coordinating with editors that change `hooks.json` at the same moment. The app lock covers only Bunlet's own writes.
 
+## Delivered
+
+- [x] Install and remove Bunlet’s owned Codex hook entries while preserving unrelated configuration.
+
 ## Open work
 
-- Run Connect, repeat Connect, Check, a visible session in the island, Remove and a conflict case against a disposable
-  real Codex installation.
+- [ ] Connect twice in a disposable Codex installation and run Check to confirm the owned hooks are installed once.
+- [ ] Complete Codex hook review and confirm a fresh session appears in the island.
+- [ ] Remove Bunlet’s hooks and confirm unrelated entries survive.
+- [ ] Repeat removal with a conflicting edit and check how Bunlet reports it.
 
 ## Decisions
 

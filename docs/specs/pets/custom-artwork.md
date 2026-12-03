@@ -31,10 +31,15 @@ validation, an exclusive rename, then a saved selection. One import runs at a ti
 - Imported files stay in Application Support, outside the repository.
 - No AI generation, prompts, accounts or network requests.
 
+## Delivered
+
+- [x] Import a pet pack, transparent PNG or seven-row sprite sheet through the same validated pet library.
+
 ## Open work
 
-- Check on screen: each import with real artwork, including frame bounds, transparent edges and timing.
-- Check invalid, opaque, empty and oversized input, cancellation, and restart with a saved selection.
+- [ ] Import real artwork in each of the three formats and check frame bounds, transparent edges and timing.
+- [ ] Reject invalid, opaque, empty and oversized inputs while preserving the selected pet.
+- [ ] Cancel an import and confirm the previous selection survives relaunch.
 
 ## Decisions
 

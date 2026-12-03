@@ -1,0 +1,84 @@
+{
+    "configurations": [
+        {
+            "type": "swift",
+            "request": "launch",
+            "args": [],
+            "cwd": "${workspaceFolder:bunlet}",
+            "name": "Debug NotchPet",
+            "target": "NotchPet",
+            "configuration": "debug",
+            "preLaunchTask": "swift: Build Debug NotchPet"
+        },
+        {
+            "type": "swift",
+            "request": "launch",
+            "args": [],
+            "cwd": "${workspaceFolder:bunlet}",
+            "name": "Release NotchPet",
+            "target": "NotchPet",
+            "configuration": "release",
+            "preLaunchTask": "swift: Build Release NotchPet"
+        },
+        {
+            "type": "swift",
+            "request": "launch",
+            "args": [],
+            "cwd": "${workspaceFolder:bunlet}",
+            "name": "Debug NotchPetHook",
+            "target": "NotchPetHook",
+            "configuration": "debug",
+            "preLaunchTask": "swift: Build Debug NotchPetHook"
+        },
+        {
+            "type": "swift",
+            "request": "launch",
+            "args": [],
+            "cwd": "${workspaceFolder:bunlet}",
+            "name": "Release NotchPetHook",
+            "target": "NotchPetHook",
+            "configuration": "release",
+            "preLaunchTask": "swift: Build Release NotchPetHook"
+        },
+        {
+            "type": "swift",
+            "request": "launch",
+            "args": [],
+            "cwd": "${workspaceFolder:bunlet}",
+            "name": "Debug NotchPetStatusLine",
+            "target": "NotchPetStatusLine",
+            "configuration": "debug",
+            "preLaunchTask": "swift: Build Debug NotchPetStatusLine"
+        },
+        {
+            "type": "swift",
+            "request": "launch",
+            "args": [],
+            "cwd": "${workspaceFolder:bunlet}",
+            "name": "Release NotchPetStatusLine",
+            "target": "NotchPetStatusLine",
+            "configuration": "release",
+            "preLaunchTask": "swift: Build Release NotchPetStatusLine"
+        },
+        {
+            "type": "swift",
+            "request": "launch",
+            "args": [],
+            "cwd": "${workspaceFolder:bunlet}",
+            "name": "Debug NotchPetActionHook",
+            "target": "NotchPetActionHook",
+            "configuration": "debug",
+            "preLaunchTask": "swift: Build Debug NotchPetActionHook"
+        },
+        {
+            "type": "swift",
+            "request": "launch",
+            "args": [],
+            "cwd": "${workspaceFolder:bunlet}",
+            "name": "Release NotchPetActionHook",
+            "target": "NotchPetActionHook",
+            "configuration": "release",
+            "preLaunchTask": "swift: Build Release NotchPetActionHook"
+        }
+    ]
+}

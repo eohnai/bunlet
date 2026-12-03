@@ -6,8 +6,8 @@ summary: One in-memory store turns events into per-session state. The latest eve
 
 ## How it works
 
-`SessionStore` receives events from the inbox and keeps one record per agent and session ID. Each session has a
-status: idle, working, question needed, approval needed, response ready or ended. Turns are correlated by turn ID, and
+`SessionStore` receives events from the inbox and keeps one record per agent and session ID. Each session’s status is
+idle, working, question needed, approval needed, response ready or ended. Turns are correlated by turn ID, and
 pending requests are tracked by request identity. Previews, the current tool, running subagents, the reported terminal
 and a failed-turn flag are display-only extras. State lives in memory only, so after a restart sessions need fresh
 events.
@@ -47,10 +47,14 @@ event and turn IDs instead of refusing events. Turning tracking off for a provid
 - Delivery health: [integration-health](integration-health.md).
 - Transcript parsing and process-liveness guesses.
 
+## Delivered
+
+- [x] Track concurrent sessions by agent and session ID and clear earlier requests when a new prompt starts.
+
 ## Open work
 
 - Codex reports no interrupt event, so an approval stays listed after the user interrupts until the next prompt.
-- Check on screen that a session interrupted with an open approval returns to working at its next prompt.
+- [ ] Check on screen that a session interrupted with an open approval returns to working at its next prompt.
 
 ## Decisions
 
