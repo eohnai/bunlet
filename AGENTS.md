@@ -1,7 +1,7 @@
 # Project instructions
 
 - Read `docs/STATUS.md` before working on this project.
-- Find the relevant spec in `docs/specs/README.md` and read it with its decision records before changing code.
+- Find the relevant spec in `docs/specs/README.md` before changing code. Read the rationale in that spec and any decisions it links to.
 - Docs describe the present (decision 0033). When behavior changes, update the spec, `docs/STATUS.md` and `docs/ARCHITECTURE.md` in place. Keep plans, verification logs and run details in commits and pull request descriptions, not in docs.
 - Read `docs/SWIFT-PRACTICES.md` before writing or reviewing Swift code.
 - Keep proposed decisions distinct from accepted decisions.

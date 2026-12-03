@@ -165,8 +165,8 @@ All cards use the card border/fill from the palette. Headers are 5×8 padding wi
 | Window, shape, sizes, timings, colors, type | Same values, drawn with SwiftUI/AppKit |
 | Phase icons, app logo, provider logos | Bunlet's own icons at the same sizes. Row badges show the bundled Codex and Claude logos, and Cursor's is text only; the idle logo and menu bar icon are the SF Symbols hare |
 | Pill label and count | Same, with Bunlet's app name |
-| Usage percentage | Percent **left** ([D6](../DECISIONS.md#d6-show-allowance-as-percent-left-not-percent-used)); color levels mirror the reference's (≤20% left red, ≤50% yellow) |
-| Usage hover popup | Same, per [0018](../decisions/0018-restore-usage-hover-details.md) |
+| Usage percentage | Bunlet defaults to [percent remaining](../specs/notch/allowance-strip.md#reading-a-badge). |
+| Usage hover popup | Hover opens [quota details](../specs/notch/allowance-strip.md#last-reading-and-hover-details) immediately. |
 | Prompt and activity lines | Short previews per [0019](../decisions/0019-show-prompt-and-reply-previews.md); activity shows the last reply |
 | Terminal app chip | Names the terminal or installed app, or tmux. Unknown hosts show no chip |
 | Elapsed chip | Bunlet times the current prompt turn, from `UserPromptSubmit` to `Stop` |

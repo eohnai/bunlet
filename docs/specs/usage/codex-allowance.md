@@ -23,8 +23,7 @@ durations keep their own labels.
 - The App Server process has a bounded lifetime, output size and frame size. Cancelling stops only the process Bunlet
   started.
 - Either window can be missing on its own. A missing window shows unavailable, never a made-up number.
-- A failed read keeps a good reading while it is in the [quota cache](../notch/allowance-strip.md). A passed reset time
-  shows the window as 100% left ([0036](../../decisions/0036-keep-the-last-quota-reading.md)).
+- A failed read keeps the last good reading in the [quota cache](../notch/allowance-strip.md#last-reading-and-hover-details).
 - Several sessions never duplicate an allowance.
 - Quota has its own store and transport. It never adds account data to session events.
 
@@ -41,9 +40,7 @@ durations keep their own labels.
 
 ## Decisions
 
-[0007](../../decisions/0007-read-supported-usage-data.md) supported sources only,
-[0015](../../decisions/0015-show-limits-only-for-active-providers.md) active agents only,
-[0036](../../decisions/0036-keep-the-last-quota-reading.md) keep the last reading.
+[Supported quota sources](../../decisions/0007-read-supported-usage-data.md).
 
 - **Read Codex limits once at start, without a session.** A Codex session that is open and quiet sends no event after
   Bunlet starts, so its badge stayed hidden. Keeping the last reading on disk across restarts, for every agent, was

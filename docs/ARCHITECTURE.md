@@ -74,7 +74,7 @@ watermark, and a later start or prompt passes the ordering and turn checks befor
 seconds while a Codex session is active. For Claude,
 `NotchPetStatusLine` sends each reading over a separate private datagram socket to `UsageInbox`
 ([quota intake](contracts/usage-intake.md)). Both feed `UsageStore`. The badge shows the last cached reading with
-windows and reports failed reads in its details ([0036](decisions/0036-keep-the-last-quota-reading.md)).
+windows and reports failed reads in its [hover details](specs/notch/allowance-strip.md#last-reading-and-hover-details).
 
 **Tokens.** `TokenStatistics` owns the switch in Settings → Statistics. While it is on, `TranscriptWatcher` reports
 changed session files, and `TranscriptTokenCounter` reads only what was added to them, off the main actor. One loop runs

@@ -12,7 +12,7 @@ How quota readings reach `UsageStore`, and the rules for sources, freshness and 
 - Sources expire from storage after 24 hours at the next intake. At 128 sources, refuse a new source
   and expose capacity loss; never merge anonymous accounts or silently evict a recent source.
   A source's empty or failed reading keeps its last reading with windows and records the failure for the popup.
-  The badge has no stale state. A passed reset shows the window as 100% left (decision 0036).
+  The [quota badge spec](../specs/notch/allowance-strip.md#last-reading-and-hover-details) covers failed reads and resets.
 - The endpoint is private (directory 0700/socket 0600), nonblocking and bounded to 8192 bytes.
   Per-socket send/receive buffers support that bound; global OS settings are untouched.
   A private persistent lock serializes participating receivers. Under that lock, only an owned socket

@@ -3,7 +3,7 @@
 - Status: accepted
 - Date: 2026-11-12
 - Supersedes: the 2026-11-02 "use both references as inspiration, do not copy either app's complete UI" choice in
-  [companion UI direction](../notes/companion-ui-direction.md#accepted-product-choices)
+  [companion UI direction](https://github.com/eohnai/bunlet/blob/9eda5eba3a6d6ae574e036aa07cfcf51bf52a58b/docs/notes/companion-ui-direction.md#accepted-product-choices)
 
 ## Context
 
@@ -46,5 +46,5 @@ and the accepted storage, pet and integration decisions intact.
 The reference's artwork, agent logo images, ByteSans font and sounds are internal ByteDance assets and are not copied into this repository.
 Bunlet uses SF Symbols, the system font and its own artwork, so the result matches layout and behavior rather than pixels.
 Prompt/reply text in rows is decided separately in [0019](0019-show-prompt-and-reply-previews.md);
-usage hover details in [0018](0018-restore-usage-hover-details.md).
+usage hover details in the [quota badge spec](../specs/notch/allowance-strip.md#last-reading-and-hover-details).
 Screen captures remain prohibited, so visual comparison is done by the user.

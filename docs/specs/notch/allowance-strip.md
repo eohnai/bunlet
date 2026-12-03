@@ -1,59 +1,45 @@
 ---
-summary: Quota badges left of the notch show each active agent's 5-hour or weekly allowance, with details on hover.
+summary: The open island shows remaining quota for Codex and Claude Code. Hover over a badge for all reported limits.
 ---
 
 # Quota badges
 
-## How it works
+The open island shows one badge for Codex and one for Claude Code when their limits are enabled in Display settings.
+Each appears while the agent has a listed, non-ended session or a cached reading. Sessions share their agent's badge.
+Cursor reports no quota. See how Bunlet reads [Codex limits](../usage/codex-allowance.md) and
+[Claude limits](../usage/claude-allowance.md).
 
-When the island is open, the top row shows one badge per agent left of the notch:
-`[logo] 5h 96% 3h45m | [logo] 7d 87% 3h37m`. A badge appears while that agent has a listed session that has not
-ended, or while Bunlet keeps a reading for it, and only if its switch in Settings is on
-([0036](../../decisions/0036-keep-the-last-quota-reading.md)). So a badge stays after its sessions leave the list.
-Cursor reports no limits.
+## Reading a badge
 
-- **Window:** the 5-hour window, or the weekly window (`7d`) when there is no 5-hour window.
-- **Value:** percent left by default (`100 − used`, rounded down) or percent used, per Settings. Colors by percent
-  left: green above 50, yellow from 20 to 50, red below 20.
-- **Countdown:** `3h45m` or `4d22h`, updated every 30 seconds while the panel is open.
-- **Last reading:** the badge shows the newest cached reading that has windows in its level color. A source with no
-  windows, such as a new Claude session before its first reply, leaves the earlier reading visible while it remains
-  cached. Any incoming usage observation can expire a reading after 24 hours.
-- **Reset:** when a window's reset time passes, the badge shows `5h 100%` with no countdown until the next reading.
-- **Missing:** with no reading that has windows, the badge shows `5h unavailable` in gray. An unverified account shows a
-  marker.
-- **Hover:** a popup with every reported window and its reset time, how old the reading is ("Updated 12 min ago"), the
-  cause of a failed read with or without a previous successful reading, and receiver problems for Claude
-  ([0018](../../decisions/0018-restore-usage-hover-details.md)).
+A badge such as `5h 96% 3h45m` shows the 5-hour allowance and time until reset. It uses the weekly window if the
+5-hour window is missing. For Codex, a single matching `codex/` bucket takes precedence. If the choice is ambiguous
+or neither window exists, the badge shows `5h unavailable` in gray.
 
-Each side of the notch gets a fixed width. Two full badges fit beside a 179-point notch on a 1470-point screen
-([session island](session-island.md#decisions)). When the full badges do not fit, they switch to a short form without the
-countdown, and with "—" for missing data. Hover still shows everything. Today's token count sits on
-the right with the panel buttons.
+Bunlet stores the reported percentage used. By default the badge shows how much remains, rounding down to avoid
+overstating the allowance. Settings can show percent used instead. The color follows percent remaining. It is green above 50%, yellow from 20% through 50%, and red below 20%.
 
-## Requirements
+The countdown updates every 30 seconds while the panel is open. Two full badges fit beside a 179-point notch on a
+1470-point screen. As space narrows, the badges drop the countdown first, then the window label. A dash marks missing
+data in either compact layout. Today's token count sits on the other side of the notch with the panel buttons.
+[Island dimensions](session-island.md#decisions) and [logo sources](../../../Sources/NotchPet/Resources/Logos/SOURCES.md).
 
-- The store keeps the reported used value. Percent left exists only in presentation ([D6](../../DECISIONS.md#d6-show-allowance-as-percent-left-not-percent-used)).
-- Several sessions never duplicate an allowance, and agents are never added together.
-- For Codex, the matching `codex/` bucket wins. With several other matches the badge shows unavailable.
-- Missing data never reads as zero remaining. A passed reset reads as 100% left, because the window is new.
+## Last reading and hover details
 
-## Out of scope
+Claude reports quota when its status line redraws, so a quiet conversation can go minutes without a reading.
+Bunlet keeps the newest reading with quota windows and its usual color after an empty or failed refresh.
+At reset, the badge assumes 100% remains and drops the countdown until the next reading. Usage elsewhere can make
+that figure too high. The cache lives in memory. An incoming reading can expire any agent's entries after 24 hours.
 
-- Reading quota: [Codex](../usage/codex-allowance.md), [Claude](../usage/claude-allowance.md).
+Hover opens a custom popover immediately without taking keyboard focus. The native tooltip delay made it hard to
+tell whether hovering worked. The popover shows every reported window, its remaining allowance and reset time,
+the age of the reading, and any reported failure, including a failed first read. It also identifies unverified
+accounts and Claude receiver problems.
 
 ## Open work
 
-- Proposed quota retention policy. Keep the newest successful reading per provider for the app run and expire
-  other source entries after 24 hours.
-- If even the short form does not fit, the row still overflows, because nothing shortens it further.
-- Check on screen: the short form, the token chip in its new place, a badge after its sessions leave the list, and a
-  passed reset.
+- A proposal would keep each provider's newest successful reading until Bunlet quits. Other entries would still expire after 24 hours.
+- The row can overflow if even the percentage-only layout is too wide.
+- Check the compact layouts, token count, badge after its last session leaves, and a passed reset on screen.
 
-## Decisions
-
-[D6](../../DECISIONS.md#d6-show-allowance-as-percent-left-not-percent-used),
-[0015](../../decisions/0015-show-limits-only-for-active-providers.md),
-[0018](../../decisions/0018-restore-usage-hover-details.md),
-[0036](../../decisions/0036-keep-the-last-quota-reading.md).
-Logos are the user-supplied LobeHub variants of the Claude and Codex marks.
+<!-- Earlier quota decisions: D6 (percent left), 0014 (omit tooltips), 0015 (active providers),
+     0018 (immediate hover details), 0036 (keep the last reading). -->
