@@ -48,8 +48,8 @@ shown. A closed island can be hidden in two ways:
 **Which sessions are listed** ([0032](../../decisions/0032-list-sessions-like-the-reference.md)). A session waiting for
 an approval or answer is always listed. Otherwise an ended session leaves at once, an idle session stays out until its
 first accepted prompt, and any session quiet longer than **Clear quiet sessions after** (7 days by default)
-leaves. Hovering a row shows **✕**. Removed rows stay hidden until the session reports new activity.
-A removed row's request stays open, but the approve, always allow and deny shortcuts answer only the first permission
+leaves. Hovering a row shows a bin icon that removes it from the list. Removed rows stay hidden until the session
+reports new activity. A removed row's request stays open, but the approve, always allow and deny shortcuts answer only the first permission
 card on a listed row. Hiding and the selected row follow the same list. The pet panel,
 the pet's mood and the switch-session shortcut use the same list. While the island is open, adding or removing a row
 can enable or disable the configured shortcut as the list crosses two visible sessions.

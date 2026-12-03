@@ -121,7 +121,11 @@ struct NotchSessionCard: View {
                 .accessibilityLabel(detailsOpen ? "Hide session details" : "Show session details")
                 if let onRemove {
                     Button(action: onRemove) {
-                        IslandChip(text: "✕", color: IslandPalette.mutedText, fill: .white.opacity(0.06))
+                        Image(systemName: "trash")
+                            .font(.system(size: 11, weight: .medium))
+                            .foregroundStyle(IslandPalette.mutedText)
+                            .frame(width: 18, height: 16)
+                            .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                     // Shown with the pointer or selection, like the reference; the row action keeps it reachable otherwise.
