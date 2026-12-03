@@ -41,21 +41,32 @@ struct SettingsRow<Trailing: View>: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            HStack(alignment: .center, spacing: 14) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(title).font(.system(size: 13)).foregroundStyle(SettingsStyle.text)
-                    if let subtitle {
-                        Text(subtitle).font(.system(size: 11)).foregroundStyle(SettingsStyle.subtitle)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 14) {
+                    label
+                        .frame(minWidth: 150, idealWidth: 150, maxWidth: .infinity, alignment: .leading)
+                    trailing.fixedSize(horizontal: true, vertical: false)
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                trailing
+                VStack(alignment: .leading, spacing: 8) {
+                    label
+                    trailing.frame(maxWidth: .infinity, alignment: .trailing)
+                }
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, SettingsStyle.rowInset)
             .padding(.vertical, 12)
             .frame(minHeight: 52)
             if !last { Rectangle().fill(SettingsStyle.divider).frame(height: 1).padding(.horizontal, SettingsStyle.rowInset) }
+        }
+    }
+
+    private var label: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(title).font(.system(size: 13)).foregroundStyle(SettingsStyle.text)
+            if let subtitle {
+                Text(subtitle).font(.system(size: 11)).foregroundStyle(SettingsStyle.subtitle)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
     }
 }
@@ -105,11 +116,13 @@ struct SettingsMenuRow<Value: Hashable>: View {
                 ForEach(options, id: \.value) { Text($0.label).tag($0.value) }
             }
             .labelsHidden()
-            .frame(width: width)
             if options.count == 2 {
                 picker.pickerStyle(.segmented)
+                    .fixedSize(horizontal: true, vertical: false)
+                    .frame(minWidth: width, alignment: .trailing)
             } else {
                 picker.pickerStyle(.menu)
+                    .frame(width: width)
             }
         }
     }

@@ -11,7 +11,7 @@ final class BunletSettings {
     enum IslandDisplay: String, CaseIterable, Identifiable {
         case main, automatic
         var id: String { rawValue }
-        var title: String { self == .main ? "Main display" : "Automatic (follow the active app)" }
+        var title: String { self == .main ? "Main display" : "Automatic" }
     }
 
     enum OpenMode: String, CaseIterable {

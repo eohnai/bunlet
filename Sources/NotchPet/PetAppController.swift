@@ -115,6 +115,7 @@ final class PetAppController: NSObject, NSApplicationDelegate {
             readQuota: { [weak self] in self?.usage },
             readLocalActions: { [weak self] in self?.localActions },
             onReturnPet: { [weak self] in self?.returnPet() },
+            readDesktopPetMode: { [weak self] in self?.pet?.desktopPetMode },
             readPetLibrary: { [weak self] in self?.petLibrary },
             readNavigation: { [weak self] in self?.navigation },
             readTokens: { [weak self] in self?.tokens })

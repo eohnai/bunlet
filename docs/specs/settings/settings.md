@@ -6,8 +6,9 @@ summary: One native Settings window with General, Agents, Notifications, Display
 
 ## How it works
 
-**Settings** in the menu bar menu opens one native window with a sidebar. Opening it takes focus, as an explicit
-request. It never runs Check, changes hooks or starts monitoring.
+**Settings** in the menu bar menu opens one native window with a sidebar. It opens at 840 × 600 points and can resize
+down to 680 × 520 points. Rows keep controls inside the card by moving them below their labels when space is tight.
+Opening Settings takes focus. It never runs Check, changes hooks or starts monitoring.
 
 The sidebar lists General, Agents, Notifications, Display, Pets and Icons and Sound; then Shortcuts and Statistics under
 "Advanced"; then About under "Bunlet". Each page keeps the raw value it had before 0037, so the last page opened still
@@ -22,9 +23,10 @@ reopens.
   - Terminal: the preferred terminal app.
   - Hooks: **Remove all hook configuration**.
   - **Quit Bunlet**, which quits as the menu bar's Quit does.
-- **Agents:** one switch per agent, with setup status. Advanced holds Connect, Check, Remove, quota forwarding,
-  local responses, **Approve in** for Codex and the evidence described in
-  [integration health](../sessions/integration-health.md).
+- **Agents:** one row per agent shows its status and a monitoring switch. **Connection Settings** opens the setup view
+  with an agent selector, evidence and lifecycle actions. **Check** runs a read-only probe for the selected agent.
+  Claude Code also shows usage forwarding and local response controls. Codex shows its approval location.
+  **All agents** returns to the list. [Integration health](../sessions/integration-health.md) describes the evidence.
 - **Notifications:**
   - Behavior: expand when a session ends or when action is needed, focus-aware suppression, haptic feedback, collapse
     when the pointer leaves, and reminder duration (3, 5, 10 or 30 seconds).
@@ -35,7 +37,9 @@ reopens.
     724), with **Reset** for both.
   - Notch Size: **Notch width**, 0 to 30 points added to the closed pill.
   - Top Info Items: Claude Code and Codex usage limits, today's tokens, and whether usage shows percent left or used.
-- **Pets and Icons:** pet size from 50% to 150%, Show Pet and Return Pet, and pet artwork imports.
+- **Pets and Icons:** a **Show pet on desktop** switch, pet size from 50% to 150%, and a **Custom Pet** section.
+  It shows the current artwork and offers a pet chooser when imports are available. **Import** opens the three formats.
+  [Custom pet artwork](../pets/custom-artwork.md) describes the formats.
 - **Sound:** sound on or off, volume, and one switch per event: app launch, session start, task complete, task fails
   and action needed. Sounds are macOS system sounds.
 - **Shortcuts:** seven rebindable shortcuts: toggle the island, collapse, approve, always allow, deny, jump and switch

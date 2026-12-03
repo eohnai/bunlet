@@ -44,7 +44,9 @@ generation are dropped. `ProviderSetupController` runs Connect, Check, Remove an
 
 `NotchPanelController` owns the island window, its geometry, focus, hit testing and shortcut registration. The
 switch-session shortcut follows whether the open island has at least two visible sessions. `PetPanelController` owns
-the pet window. `PetSettingsController` hosts the Settings window. Views observe stores and render their snapshots
+the pet window. Its observable surface state also supplies the desktop-pet switch, so a drag and a Settings action read
+the same docking state. `PetSettingsController` hosts the resizable Settings window. The Agents page owns the selected
+connection view and delegates checks and changes to the provider controllers. Views observe stores and render their snapshots
 through pure functions such as `NotchPresentation`, `NotchAllowancePresentation`, `IslandGeometry` and
 `PetPresentation`. A view model exists only where a view owns state, such as drafts and pending actions
 ([D3](DECISIONS.md#d3-add-view-models-only-where-a-view-owns-state)). Controllers observe stores through

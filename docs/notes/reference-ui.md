@@ -235,6 +235,10 @@ Source: the 0.1.49 settings renderer and stylesheet, and the user's screenshot o
   Codex subscription, token count, sound icon, SSH status, login alerts, skills updates, update icon).
 - **Pets and icons:** Pet size 50–150%; show or hide pet shortcut; custom pet folder; pet market; Dynamic Island Icon
   (custom idle, running, attention and completed icons, square PNG or SVG up to 512 KB, Reset All).
+  A later Pets and icons screenshot shows the desktop pet switch above the size slider. An illustrated guide explains
+  dragging the icon onto the desktop, clicking the pet three times to dock it, and dragging the pet back to the island.
+  The Custom pet row below it offers Open folder and the pet market. Bunlet’s comparable controls use a switch,
+  a description of its drag gestures, and local artwork imports.
 - **Sound:** Enable sound effects; volume; per-event switches; custom sound effects folder.
 - **Lark:** "notification settings" with one switch, "Reply via Lark when the screen is locked", subtitle "When the
   screen is locked, the Agent's approval requests and questions are forwarded through the Lark bot, and you can respond

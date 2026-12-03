@@ -10,13 +10,15 @@ private final class PetSurfaceState {
     var mood: PetMood = .idle
     var cue = false
     var dragging = false
+    var detached: Bool
     var size: Double
     /// The built-in rabbit unless the user chose their own pet. Nil only if no artwork could be loaded.
     var presentation: PetPresentation?
 
-    init(size: Double, presentation: PetPresentation?) {
+    init(size: Double, presentation: PetPresentation?, detached: Bool) {
         self.size = size
         self.presentation = presentation
+        self.detached = detached
     }
 
     var pose: PetPose {
@@ -155,11 +157,13 @@ final class PetPanelController: AppFeatureService {
     private var cueTask: Task<Void, Never>?
     private var sleeping = false
     private var running = false
-    private var detached: Bool
     private var globalMouseMonitor: Any?
     private var localMouseMonitor: Any?
     private var followTimer: Timer?
-    var isDetached: Bool { detached }
+    var desktopPetMode: Bool? {
+        guard hasArtwork, returnTarget() != nil else { return nil }
+        return state.detached
+    }
 
     init(size: Double, defaults: UserDefaults = .standard, presentation: PetPresentation? = nil,
           onDragBegan: @escaping () -> Void = {},
@@ -167,11 +171,11 @@ final class PetPanelController: AppFeatureService {
           onBadgeClick: @escaping () -> Void = {}, onHide: @escaping () -> Void = {}) {
         self.onHide = onHide
         preferences = PetPreferences(defaults: defaults)
-        detached = preferences.placement?.detached ?? false
         self.onDragBegan = onDragBegan
         self.returnTarget = returnTarget
         self.onReturn = onReturn
-        state = PetSurfaceState(size: size, presentation: presentation ?? PetArtwork.presentation())
+        state = PetSurfaceState(size: size, presentation: presentation ?? PetArtwork.presentation(),
+                                detached: preferences.placement?.detached ?? false)
         let title = state.presentation?.name ?? "Bunlet Pet"
         panel = NSPanel(contentRect: NSRect(x: 0, y: 0, width: size, height: size + 30),
                         styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
@@ -196,7 +200,7 @@ final class PetPanelController: AppFeatureService {
         panel.contentView = dragView
         dragView.onBegin = { [weak self] in
             guard let self else { return }
-            self.detached = true
+            self.state.detached = true
             self.state.dragging = true
             self.onDragBegan()
         }
@@ -208,7 +212,7 @@ final class PetPanelController: AppFeatureService {
 
     /// A returned pet lives inside the island and has no window of its own until it is pulled out again.
     /// Without an island (Notch not installed or no usable display) it always stays on the desktop.
-    private var docked: Bool { !detached && returnTarget() != nil }
+    private var docked: Bool { !state.detached && returnTarget() != nil }
     /// Without any artwork there is no pet to show or drag out.
     private var hasArtwork: Bool { state.presentation != nil }
 
@@ -228,7 +232,7 @@ final class PetPanelController: AppFeatureService {
     func reveal() {
         guard running && !sleeping && hasArtwork else { return }
         if docked {
-            detached = true
+            state.detached = true
             restorePlacement()
             savePlacement()
             onDragBegan()
@@ -279,7 +283,7 @@ final class PetPanelController: AppFeatureService {
                     }
                 }
             }.store(in: &subscriptions)
-        if detached { onDragBegan() }
+        if state.detached { onDragBegan() }
         show()
     }
 
@@ -300,7 +304,7 @@ final class PetPanelController: AppFeatureService {
     /// The island hides mid-drag, so release is read from the button state rather than from events it would own.
     func beginPointerDrag() -> Bool {
         guard running, !sleeping, hasArtwork, followTimer == nil else { return false }
-        detached = true
+        state.detached = true
         state.dragging = true
         onDragBegan()
         // Place the pet under the pointer before it appears, so a docked pet does not flash at an old spot.
@@ -371,7 +375,7 @@ final class PetPanelController: AppFeatureService {
 
     func returnPet() {
         state.dragging = false
-        detached = false
+        state.detached = false
         if returnTarget() != nil {
             // Keep the last desktop spot so the pet comes back there when it is pulled out with Show Pet.
             if let saved = preferences.placement {
@@ -429,7 +433,7 @@ final class PetPanelController: AppFeatureService {
         let visible = display.visibleFrame
         preferences.placement = PetSavedPlacement(displayID: displayID(display),
             x: max(0, min(1, (panel.frame.minX - visible.minX) / max(1, visible.width - panel.frame.width))),
-            y: max(0, min(1, (panel.frame.minY - visible.minY) / max(1, visible.height - panel.frame.height))), detached: detached)
+            y: max(0, min(1, (panel.frame.minY - visible.minY) / max(1, visible.height - panel.frame.height))), detached: state.detached)
     }
 
     static func desktopFrame(screen: CGRect, size: Double) -> CGRect {
