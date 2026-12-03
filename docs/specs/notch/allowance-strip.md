@@ -25,15 +25,19 @@ data in either compact layout. Today's token count sits on the other side of the
 
 ## Last reading and hover details
 
-Claude reports quota when its status line redraws, so a quiet conversation can go minutes without a reading.
-Bunlet keeps the newest reading with quota windows and its usual color after an empty or failed refresh.
-At reset, the badge assumes 100% remains and drops the countdown until the next reading. Usage elsewhere can make
-that figure too high. The cache lives in memory. An incoming reading can expire any agent's entries after 24 hours.
+Bunlet keeps the newest reading with quota windows and its usual color after an empty or failed refresh. For Claude it
+does so only after a timeout or a failed start. Any other failure clears the number, so a reading that Claude can no
+longer confirm does not look current.
+
+When a Codex limit resets, the badge assumes 100% remains and drops the countdown until the next reading. Usage elsewhere
+can make that figure too high. When a Claude limit resets, the badge drops it and shows the weekly limit, or
+`5h unavailable` if that has passed too ([0041](../../decisions/0041-read-claude-limits-through-claude-code.md)).
+The cache lives in memory. An incoming reading can expire any agent's entries after 24 hours.
 
 Hover opens a custom popover immediately without taking keyboard focus. The native tooltip delay made it hard to
 tell whether hovering worked. The popover shows every reported window, its remaining allowance and reset time,
 the age of the reading, and any reported failure, including a failed first read. It also identifies unverified
-accounts and Claude receiver problems.
+accounts. An agent that is not installed shows a badge only while it has a listed session.
 
 ## Open work
 

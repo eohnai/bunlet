@@ -30,9 +30,9 @@ public enum Agent: String, Codable, CaseIterable, Sendable {
         }
     }
 
-    /// An npm-installed Codex launcher requires Node on PATH even when run by absolute path.
+    /// An npm-installed Codex or Claude launcher can require Node on PATH even when run by absolute path.
     public func launchEnvironment(for executable: URL, inheriting environment: [String: String] = ProcessInfo.processInfo.environment) -> [String: String] {
-        guard self == .codex, executable.isFileURL else { return environment }
+        guard self != .cursor, executable.isFileURL else { return environment }
         let bin = executable.deletingLastPathComponent()
         guard !bin.path.contains(":"), FileManager.default.isExecutableFile(atPath: bin.appendingPathComponent("node").path) else {
             return environment

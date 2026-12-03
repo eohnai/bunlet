@@ -4,6 +4,7 @@ Checked on 2026-10-22. The [Codex](../specs/usage/codex-allowance.md) and [Claud
 
 Codex returned account usage through its installed App Server without starting a thread or turn.
 Claude Code supports the documented status-line fields, but this investigation did not obtain a live quota payload.
+Bunlet now asks Claude Code directly instead ([below](#claude-get_usage-request)).
 The installed Claude account is eligible according to documentation; runtime forwarding still needs verification.
 
 This investigation adds no application code and accepts no architecture proposal.
@@ -142,6 +143,22 @@ These are constraints for later work, not a tested wrapper implementation.
 No supported standalone quota-refresh command was established for this Claude source.
 This investigation did not run `/usage`, `/statusline`, a print-mode prompt, or an interactive turn.
 Live fields, output preservation, cancellation, and app-unavailable behavior remain checks for the forwarding task.
+
+## Claude `get_usage` request
+
+Checked on 2026-12-03 with Claude Code 2.1.332. Bunlet uses this source
+([0041](../decisions/0041-read-claude-limits-through-claude-code.md)).
+
+`claude --print` with `--input-format stream-json` and `--output-format stream-json` accepts a `control_request` whose
+`request` is `{"subtype":"get_usage","skip_behaviors":true}`. The matching `control_response` holds:
+
+- `rate_limits_available`, which is false for a signed-out configuration
+- `rate_limits.five_hour` and `rate_limits.seven_day`, each with `utilization` (percent used) and `resets_at` (ISO 8601 text)
+- Other fields that Bunlet ignores, such as limits for one model
+
+No `initialize` request was needed first. That request also returns the account's email address, so Bunlet does not send it.
+The request was found in the installed program, not in public documentation.
+Vorssaint's tests show that older versions answer `Unsupported control request subtype: get_usage`.
 
 ## Freshness and account identity
 

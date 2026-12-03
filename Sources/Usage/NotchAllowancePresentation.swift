@@ -64,6 +64,7 @@ public enum NotchAllowancePresentation {
             guard let resetMs = window.resetsAtMs else {
                 return "\(label(for: window)) \(window.allowancePercentLeft)% left, reset time unknown"
             }
+            if resetMs <= nowMs, entry.provider == .claude { return "\(label(for: window)) reset since the last reading" }
             if resetMs <= nowMs { return "\(label(for: window)) 100% left, reset since the last reading" }
             return "\(label(for: window)) \(window.allowancePercentLeft)% left, resets in \(countdownText(for: window, at: nowMs))"
         }
@@ -91,6 +92,25 @@ public enum NotchAllowancePresentation {
         case .sourceUnavailable: "source unavailable"
         case .malformed: "unreadable reply"
         case .timedOut: "timed out"
+        case .notInstalled: "command-line program not found"
+        case .outdated: "agent needs an update"
+        }
+    }
+
+    /// What Settings says about Claude's limits, with the step that fixes a problem only the user can fix.
+    public static func claudeStatus(_ snapshot: UsageSnapshot?, at nowMs: Int64) -> String {
+        guard let snapshot else { return "Not read yet." }
+        let age = ageText(receivedAtMs: snapshot.observation.receivedAtMs, at: nowMs)
+        switch snapshot.failure {
+        case nil: return "\(age)."
+        case .notInstalled:
+            return "Install Claude Code for the terminal and sign in. The Claude app's own copy can't report limits."
+        case .signedOut:
+            return "Run claude in a terminal and sign in with a plan that has usage limits."
+        case .outdated: return "Update Claude Code, then check again."
+        case let failure?:
+            let last = snapshot.observation.windows.isEmpty ? "" : " \(age)."
+            return "The last read failed: \(failureText(failure)).\(last)"
         }
     }
 
@@ -118,7 +138,10 @@ public enum NotchAllowancePresentation {
                 }
                 return left.observation.sourceID.utf8.lexicographicallyPrecedes(right.observation.sourceID.utf8)
             }.first
-            let window = selectedWindow(source?.observation.windows ?? [], provider: provider)
+            var windows = source?.observation.windows ?? []
+            // Claude use elsewhere may already count toward the new window, so a passed limit is not shown (decision 0041).
+            if provider == .claude { windows.removeAll { $0.resetsAtMs.map { $0 <= nowMs } ?? false } }
+            let window = selectedWindow(windows, provider: provider)
             return NotchAllowanceEntry(provider: provider, source: source, window: window,
                                        isReset: window?.resetsAtMs.map { $0 <= nowMs } ?? false)
         }

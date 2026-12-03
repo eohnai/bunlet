@@ -1,5 +1,5 @@
 ---
-summary: Bunlet installs, repairs and removes its Claude Code lifecycle hooks and, separately, its quota status-line wrapper.
+summary: Bunlet installs, repairs and removes its Claude Code lifecycle hooks, and removes the status-line wrapper of earlier versions.
 ---
 
 # Connect Claude Code
@@ -16,14 +16,15 @@ are present, repaired when its owned entries drift, and picked up when the Claud
 place. Other settings, other apps' hooks, trust and permissions are untouched. Bunlet never sets `disableAllHooks` or
 `allowManagedHooksOnly`.
 
-**Quota forwarding.** A separate operation wraps the existing `statusLine` command with `NotchPetStatusLine`, which
-forwards quota readings and still runs the original command with its output. Bunlet stores the original value
-privately and restores it on removal. If another app replaces the wrapper, Settings shows **Replaced outside Bunlet**.
-Connect wraps the new value and Remove clears only Bunlet's record
-([0031](../../decisions/0031-recover-a-replaced-claude-status-line.md)).
+**Old status line.** Bunlet used to wrap the `statusLine` command to read limits. It no longer installs or repairs that
+wrapper ([0041](../../decisions/0041-read-claude-limits-through-claude-code.md)). After the launch check and after
+**Check**, Settings shows **Old Status Line** if a wrapper or its record is left. **Remove** restores the original command,
+even if the copy of Bunlet it names is gone. If another app has replaced the wrapper, it clears only Bunlet's record.
+Until then `NotchPetStatusLine` becomes the original command with its input, output and signals unchanged. It marks the
+environment, and stops if it is called again from inside that command, so two apps that wrap each other cannot loop.
 
-Lifecycle hooks, quota forwarding and local-response hooks share one writer lock and recover pending journals before
-any change. Disconnect pauses intake first, then removes response hooks, quota wrapping and lifecycle hooks. A partial
+Lifecycle hooks, the old wrapper and local-response hooks share one writer lock and recover pending journals before
+any change. Disconnect pauses intake first, then removes response hooks, the old wrapper and lifecycle hooks. A partial
 failure stays paused and says what already happened.
 
 ## Requirements
@@ -37,11 +38,12 @@ failure stays paused and says what already happened.
 
 - Check install, repeat install, interruption recovery and conflicts against a disposable real Claude Code setup.
 - Check workspace trust and event coverage, including `StopFailure` and subagent payloads, in a real session.
-- Check status-line output, cancellation and restoration in a disposable setup.
+- Check removing an old status-line wrapper in a disposable setup.
 
 ## Decisions
 
 [Provider setup contract](../../contracts/provider-setup.md),
 [0024](../../decisions/0024-repair-hooks-and-connect-quota-at-launch.md),
 [0029](../../decisions/0029-automate-desktop-agent-setup.md),
-[0031](../../decisions/0031-recover-a-replaced-claude-status-line.md).
+[0031](../../decisions/0031-recover-a-replaced-claude-status-line.md),
+[0041](../../decisions/0041-read-claude-limits-through-claude-code.md).

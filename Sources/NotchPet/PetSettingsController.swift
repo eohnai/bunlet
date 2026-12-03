@@ -21,6 +21,7 @@ final class PetSettingsController {
     private let readClaude: () -> ProviderSetupController?
     private let readMonitoring: () -> ProviderMonitoringModel?
     private let readQuota: () -> UsageStore?
+    private let onCheckClaudeLimits: () -> Void
     private var subscriptions: Set<AnyCancellable> = []
     private let readNavigation: () -> TerminalNavigation?
     private let readPetLibrary: () -> PetLibraryModel?
@@ -39,6 +40,7 @@ final class PetSettingsController {
          readCursor: @escaping () -> ProviderSetupController? = { nil },
          readMonitoring: @escaping () -> ProviderMonitoringModel? = { nil },
          readQuota: @escaping () -> UsageStore? = { nil },
+         onCheckClaudeLimits: @escaping () -> Void = {},
          readLocalActions: @escaping () -> LocalActionController? = { nil },
          onReturnPet: @escaping () -> Void = {},
          readDesktopPetMode: @escaping () -> Bool? = { nil },
@@ -60,6 +62,7 @@ final class PetSettingsController {
         self.readClaude = readClaude
         self.readMonitoring = readMonitoring
         self.readQuota = readQuota
+        self.onCheckClaudeLimits = onCheckClaudeLimits
         self.readLocalActions = readLocalActions
         self.onReturnPet = onReturnPet
         self.readDesktopPetMode = readDesktopPetMode
@@ -101,7 +104,7 @@ final class PetSettingsController {
                 removeAllHooks: onRemoveAllHooks, quit: PetAppController.quit, updater: updater,
                 desktopPetMode: readDesktopPetMode, codex: readCodex, claude: readClaude,
                 cursor: readCursor, monitoring: readMonitoring,
-                quota: readQuota, localActions: readLocalActions, petLibrary: readPetLibrary, navigation: readNavigation,
+                quota: readQuota, checkClaudeLimits: onCheckClaudeLimits, localActions: readLocalActions, petLibrary: readPetLibrary, navigation: readNavigation,
                 tokens: readTokens)
             window.contentView = NSHostingView(rootView: PetWindowPlayback(window: window) { [features, settings, defaults] visible, sleeping in
                 AppSettingsView(features: features, settings: settings, defaults: defaults, actions: actions, page: page,

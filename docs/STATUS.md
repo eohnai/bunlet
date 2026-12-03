@@ -21,6 +21,10 @@ Settings → Statistics can count Claude Code and Codex tokens from their local 
 by default ([0040](decisions/0040-count-tokens-from-local-transcripts.md)). On 2026-12-03 its totals matched a separate
 count of the development Mac's files. It has not been used in the running app.
 
+Claude's limits come from the installed `claude` command instead of its status line, so they also cover the desktop app
+([0041](decisions/0041-read-claude-limits-through-claude-code.md)). **Connection Settings** says when Claude Code needs to
+be installed, signed in or updated, and offers to remove the old status-line wrapper.
+
 The user reports that session tracking works for Codex in ChatGPT, Claude Code in Claude Desktop, and sessions
 started in the Cursor Agents window. A Cursor row shows the project name, submitted prompt preview and elapsed timer.
 
@@ -43,7 +47,9 @@ is locked, is proposed and not accepted.
 3. Check on screen: interrupt a turn with an open approval and send a new prompt (the row turns blue), leave
    Claude quiet for over 5 minutes (the badge keeps its color), click outside the island with hover-to-open off (it
    closes), and restart Bunlet with a quiet Codex session open (the Codex badge shows).
-4. Check on screen: the token chip, short badge labels, the switch-session shortcut as rows come and go, and desktop
+4. Check on screen: the Claude badge next to the Codex one, **Check** under **Usage Limits**, and removing the old
+   status line.
+5. Check on screen: the token chip, short badge labels, the switch-session shortcut as rows come and go, and desktop
    alerts and return navigation.
 
 ## Known problems

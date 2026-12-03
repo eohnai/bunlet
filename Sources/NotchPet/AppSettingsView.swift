@@ -57,6 +57,7 @@ struct AppSettingsActions {
     var cursor: () -> ProviderSetupController? = { nil }
     var monitoring: () -> ProviderMonitoringModel? = { nil }
     var quota: () -> UsageStore? = { nil }
+    var checkClaudeLimits: () -> Void = {}
     var localActions: () -> LocalActionController? = { nil }
     var petLibrary: () -> PetLibraryModel? = { nil }
     var navigation: () -> TerminalNavigation? = { nil }

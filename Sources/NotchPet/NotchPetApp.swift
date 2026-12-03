@@ -114,7 +114,6 @@ final class AgentServices: NSObject, AppAgentService {
     private let bridge: EventBridgeServer
     private let usage: any AppFeatureService
     private let actions: LocalActionController?
-    private let usageReceiver = UsageReceiver()
     private let startObserving: ReceiverStart?
     private let readWall: () -> Int64
     private let readMonotonic: () -> UInt64
@@ -122,8 +121,6 @@ final class AgentServices: NSObject, AppAgentService {
     private var generation: UUID?
     private var observers: [(NotificationCenter, NSObjectProtocol)] = []
     private var inbox: SessionEventInbox?
-    private var usageInbox: UsageInbox?
-    private var quotaGeneration: UUID?
     private var enabledProviders: Set<Agent>
     private var providerCutoffs: [Agent: (monotonic: UInt64, wall: Int64)] = [:]
     private var eventReceiverState: IntegrationReceiverState = .notStarted
@@ -164,10 +161,12 @@ final class AgentServices: NSObject, AppAgentService {
         enabledProviders = providers
         actions?.setEnabledProviders(providers)
         (usage as? AgentUsageController)?.setEnabledProviders(providers)
-        guard let current = generation else { return }
+        guard generation != nil else { return }
         updateReceiverEvidence()
-        if providers.contains(.claude) { startClaudeQuota(current: current) }
-        else { stopClaudeQuota() }
+    }
+
+    func readClaudeLimits() {
+        (usage as? AgentUsageController)?.readClaudeNow()
     }
 
     func start() {
@@ -207,7 +206,6 @@ final class AgentServices: NSObject, AppAgentService {
         }
         updateReceiverEvidence()
         (usage as? AgentUsageController)?.setEnabledProviders(enabledProviders)
-        if enabledProviders.contains(.claude) { startClaudeQuota(current: current) }
         usage.start()
         actions?.setEnabledProviders(enabledProviders)
         actions?.start()
@@ -233,7 +231,6 @@ final class AgentServices: NSObject, AppAgentService {
         inbox = nil
         usage.stop()
         actions?.stop()
-        stopClaudeQuota()
         sessionStore.suspendMonitoring()
         integrationHealth.setReceiver(.stopped)
         eventReceiverState = .stopped
@@ -252,31 +249,6 @@ final class AgentServices: NSObject, AppAgentService {
         for agent in Agent.allCases {
             integrationHealth.setReceiver(enabledProviders.contains(agent) ? eventReceiverState : .stopped, agents: [agent])
         }
-    }
-
-    private func startClaudeQuota(current: UUID) {
-        guard quotaGeneration == nil else { return }
-        let quotaID = UUID()
-        quotaGeneration = quotaID
-        let quotaInbox = UsageInbox { [weak self] batch, lost, rejected in
-            guard let self, self.generation == current, self.quotaGeneration == quotaID,
-                  self.enabledProviders.contains(.claude) else { return }
-            self.usageStore.receiveClaudeBatch(batch, lost: lost, rejected: rejected)
-        }
-        usageInbox = quotaInbox
-        do {
-            try usageReceiver.start(onRejected: { quotaInbox.reject() }) { quotaInbox.receive($0) }
-            usageStore.setReceiverState(.listening)
-        } catch {
-            usageStore.setReceiverState(.unavailable)
-        }
-    }
-
-    private func stopClaudeQuota() {
-        quotaGeneration = nil
-        usageReceiver.stop()
-        usageInbox = nil
-        usageStore.setReceiverState(.stopped)
     }
 
     private func wallMs() -> Int64 { readWall() }

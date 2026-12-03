@@ -138,6 +138,31 @@ struct NotchAllowancePresentationTests {
         #expect(entry.source?.observation.windows.first?.usedPercent == 90)
     }
 
+    /// Claude use elsewhere may already count toward the new window, so a passed limit is not shown as full.
+    @Test func aPassedClaudeLimitGivesWayToTheWeeklyOne() throws {
+        let source = snapshot(.claude, windows: [window(used: 90, reset: 5_000),
+                                                 window("seven_day", used: 40, minutes: 10_080, reset: 60_000)])
+        let weekly = try entry(source, provider: .claude, now: 5_000)
+        #expect(weekly.windowLabel == "7d" && weekly.percentLeft == 60 && !weekly.isReset)
+        #expect(NotchAllowancePresentation.detailLines(for: weekly, at: 5_000).first == "5h reset since the last reading")
+        let none = try entry(source, provider: .claude, now: 60_000)
+        #expect(none.percentLeft == nil && none.color == .gray)
+    }
+
+    @Test func settingsNameTheStepThatFixesClaudesLimits() {
+        let status = { (failure: UsageFailure?, windows: [UsageWindow]) in
+            NotchAllowancePresentation.claudeStatus(
+                self.snapshot(.claude, windows: windows, laterFailure: failure), at: 121_000)
+        }
+        #expect(NotchAllowancePresentation.claudeStatus(nil, at: 0) == "Not read yet.")
+        #expect(status(nil, [window()]) == "Updated 2 min ago.")
+        #expect(status(.signedOut, []).contains("sign in"))
+        #expect(status(.outdated, []).contains("Update Claude Code"))
+        #expect(status(.notInstalled, []).contains("Install Claude Code"))
+        #expect(status(.timedOut, [window()]) == "The last read failed: timed out. Updated 2 min ago.")
+        #expect(status(.timedOut, []) == "The last read failed: timed out.")
+    }
+
     @Test(arguments: [Agent.codex, .claude])
     func accountMarkerReflectsOnlyTheSelectedSourcesAccountEvidence(provider: Agent) throws {
         for account: String? in [nil, "fictional-account"] {

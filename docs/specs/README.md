@@ -16,7 +16,7 @@ reversible entries and never reads credentials. [Token counting policy](../decis
 - [Session state](sessions/session-state.md) describes how accepted events change a session's status.
 - [Integration health](sessions/integration-health.md) explains what each connection check measures.
 - [Codex setup](sessions/codex-setup.md) covers hook installation, repair and removal.
-- [Claude Code setup](sessions/claude-setup.md) also covers the status-line wrapper for quota.
+- [Claude Code setup](sessions/claude-setup.md) also covers removing the status-line wrapper of earlier versions.
 - [Monitoring controls](sessions/monitoring-controls.md) describes what happens when you pause or resume an agent.
 - [Pane navigation](sessions/pane-navigation.md) explains how Bunlet finds the terminal pane or app for a session.
 - [Desktop coding sessions](sessions/desktop-coding-sessions.md) covers setup and return navigation for ChatGPT and Claude Desktop.
@@ -32,7 +32,7 @@ reversible entries and never reads credentials. [Token counting policy](../decis
 ## Usage
 
 - [Codex allowance](usage/codex-allowance.md) covers the startup check and polling through the Codex App Server.
-- [Claude allowance](usage/claude-allowance.md) describes how the status-line wrapper forwards quota and preserves the original output.
+- [Claude allowance](usage/claude-allowance.md) describes how Bunlet asks Claude Code for the account's limits, and when.
 - [Token statistics](telemetry/statistics.md) describes opt-in counting from local Claude Code and Codex session files.
 
 ## Actions
@@ -55,6 +55,6 @@ reversible entries and never reads credentials. [Token counting policy](../decis
 - [Agent events v1](../contracts/agent-events-v1.md) defines the messages the hook helper sends to the app.
 - [Codex hook setup](../contracts/codex-hook-setup.md) and [provider setup](../contracts/provider-setup.md) define which configuration entries Bunlet can change or remove.
 - [Local actions v1](../contracts/local-actions-v1.md) defines how Bunlet matches replies to requests and handles delivery failures.
-- [Quota intake](../contracts/usage-intake.md) defines the socket messages for Claude quota readings.
+- [Quota intake](../contracts/usage-intake.md) defines the quota sources and how long their readings last.
 - [Pet workflows](../contracts/pet-workflows.md) specifies artwork limits and what happens when an import fails.
 - [Reference adoption](../notes/reference-adoption.md) records which behaviors Bunlet adopted. [Reference UI](../notes/reference-ui.md) records layout measurements and interactions.

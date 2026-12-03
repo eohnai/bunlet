@@ -75,9 +75,6 @@ struct NotchAllowanceStrip: View {
             .kerning(-0.2)
             .monospacedDigit()
             .foregroundStyle(.white.opacity(0.7))
-            if needsWarning(entry) {
-                Circle().fill(Color(red: 1, green: 0x8C / 255, blue: 0)).frame(width: 6, height: 6)
-            }
         }
         .lineLimit(1)
         .fixedSize()
@@ -87,7 +84,7 @@ struct NotchAllowanceStrip: View {
         }
         .overlay(alignment: .topLeading) {
             if hovered == entry.provider {
-                popup(lines(entry, nowMs: nowMs))
+                popup(NotchAllowancePresentation.detailLines(for: entry, at: nowMs))
                     .alignmentGuide(.top) { $0[.top] - 22 }
                     .allowsHitTesting(false)
             }
@@ -120,25 +117,6 @@ struct NotchAllowanceStrip: View {
         .padding(.vertical, 6)
         .padding(.horizontal, 10)
         .background(Color(white: 40 / 255).opacity(0.96), in: RoundedRectangle(cornerRadius: 6))
-    }
-
-    private func lines(_ entry: NotchAllowanceEntry, nowMs: Int64) -> [String] {
-        var lines = NotchAllowancePresentation.detailLines(for: entry, at: nowMs)
-        if entry.provider == .claude {
-            switch store.receiverState {
-            case .listening: break
-            case .unavailable: lines.append("Quota receiver unavailable. Pause and resume Agents to retry.")
-            case .stopped: lines.append("Quota receiver stopped.")
-            }
-            if store.invalidIntake { lines.append("Invalid quota input was rejected.") }
-        }
-        if store.intakeLost { lines.append("Quota intake overflowed. A later reading is needed.") }
-        if store.capacityReached { lines.append("Quota source capacity reached; new sources were refused.") }
-        return lines
-    }
-
-    private func needsWarning(_ entry: NotchAllowanceEntry) -> Bool {
-        (entry.provider == .claude && store.receiverState == .unavailable) || store.intakeLost || store.capacityReached
     }
 
     /// Level colors applied to percent left (D6): above 50 green, 20–50 yellow, below 20 red.

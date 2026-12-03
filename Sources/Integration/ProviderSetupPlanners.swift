@@ -6,7 +6,8 @@ enum ProviderSetupPlanners {
     static func plan(_ input: HookSetupInput, scope: ProviderSetupScope) -> HookSetupPlan {
         guard scope.applies(to: input.agent) else { return .unavailable(.unsupportedProvider) }
         switch (input.agent, scope) {
-        case (_, .claudeQuota): return ClaudeStatusLinePlanner.plan(input)
+        // Removal only since decision 0041.
+        case (_, .claudeQuota): return .unavailable(.unsupportedProvider)
         case (.cursor, _): return CursorHookPlanner.plan(input)
         default: return HookSetupPlanner.plan(input, interactive: scope == .claudeActions)
         }

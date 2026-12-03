@@ -2,8 +2,6 @@ import EventBridge
 import Foundation
 
 enum UsageValidation {
-    static let claudeSourcePrefix = "claude-status-v1:"
-
     static func accepts(_ observation: UsageObservation) -> Bool {
         Agent(rawValue: observation.provider) != nil &&
         !observation.sourceID.isEmpty && observation.sourceID.utf8.count <= 256 &&
@@ -17,12 +15,5 @@ enum UsageValidation {
             (window.durationMinutes.map { $0 > 0 } ?? true) &&
             (window.resetsAtMs.map { $0 >= 0 } ?? true)
         }
-    }
-
-    static func acceptsClaudeIngress(_ observation: UsageObservation) -> Bool {
-        let suffix = observation.sourceID.dropFirst(claudeSourcePrefix.count)
-        return observation.provider == "claude" && observation.accountID == nil && observation.measuredAtMs == nil &&
-            observation.sourceID.hasPrefix(claudeSourcePrefix) && suffix.utf8.count == 64 &&
-            suffix.utf8.allSatisfy { (48...57).contains($0) || (97...102).contains($0) } && accepts(observation)
     }
 }

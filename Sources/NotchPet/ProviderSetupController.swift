@@ -8,19 +8,20 @@ import Observation
 
 enum ProviderSetupAction: Equatable {
     case connect, repair, check, remove, disconnect
-    case connectQuota, checkQuota, removeQuota
+    /// The status-line wrapper from before decision 0041. Bunlet only finds and removes it.
+    case checkStatusLine, removeStatusLine
     case connectActions, checkActions, removeActions
 
     var scope: ProviderSetupScope {
         switch self {
-        case .connectQuota, .checkQuota, .removeQuota: .claudeQuota
+        case .checkStatusLine, .removeStatusLine: .claudeQuota
         case .connectActions, .checkActions, .removeActions: .claudeActions
         default: .lifecycle
         }
     }
 
-    var isCheck: Bool { self == .check || self == .checkQuota || self == .checkActions }
-    var removes: Bool { self == .remove || self == .disconnect || self == .removeQuota || self == .removeActions }
+    var isCheck: Bool { self == .check || self == .checkStatusLine || self == .checkActions }
+    var removes: Bool { self == .remove || self == .disconnect || self == .removeStatusLine || self == .removeActions }
 }
 
 /// View-owned action state, separate from configuration, delivery and live session truth.
@@ -31,7 +32,7 @@ final class ProviderSetupController {
     var providerName: String { agent.displayName }
     private(set) var operation: ProviderSetupAction?
     private(set) var inspection: ProviderSetupInspection?
-    private(set) var quotaInspection: ProviderSetupInspection?
+    private(set) var statusLineInspection: ProviderSetupInspection?
     private(set) var actionInspection: ProviderSetupInspection?
     private(set) var confirmation: ProviderSetupAction?
     private(set) var message = "Check a provider to inspect setup. Connecting is optional."
@@ -46,22 +47,17 @@ final class ProviderSetupController {
     @ObservationIgnored private let onConnected: () -> Void
     @ObservationIgnored private let onPaused: () -> Void
     @ObservationIgnored private let onActionsConsent: (Bool) -> Void
-    @ObservationIgnored private let onQuotaChoice: (Bool) -> Void
-    @ObservationIgnored private let quotaAutomatic: () -> Bool
     @ObservationIgnored private let onInspection: (IntegrationHealthEvidence) -> Void
 
     init(agent: Agent = .codex, service: ProviderSetupService = ProviderSetupService(),
          onConnected: @escaping () -> Void, onPaused: @escaping () -> Void = {},
          onActionsConsent: @escaping (Bool) -> Void = { _ in },
-         onQuotaChoice: @escaping (Bool) -> Void = { _ in }, quotaAutomatic: @escaping () -> Bool = { false },
          onInspection: @escaping (IntegrationHealthEvidence) -> Void,
          desktopCheckInterval: Duration = .seconds(3),
          contextOverride: ((Bool, ProviderSetupScope) throws -> ProviderSetupContext)? = nil) {
         self.agent = agent
         self.onPaused = onPaused
         self.onActionsConsent = onActionsConsent
-        self.onQuotaChoice = onQuotaChoice
-        self.quotaAutomatic = quotaAutomatic
         self.service = service
         self.onConnected = onConnected
         self.onInspection = onInspection
@@ -81,6 +77,11 @@ final class ProviderSetupController {
         }
     }
 
+    /// Settings → Check. For Claude it also looks for a leftover status-line wrapper.
+    func check() {
+        start(.check) { [weak self] in self?.start(.checkStatusLine) }
+    }
+
     private func connectAutomatically() {
         start(.check, automatically: true) { [weak self] in
             guard let self, let inspection = self.inspection else { return }
@@ -93,8 +94,7 @@ final class ProviderSetupController {
                   Self.canConnectAutomatically(inspection.ownership) else { return }
             // Connecting an owned setup repairs drift and leaves matching entries alone.
             self.start(.connect, automatically: true) { [weak self] in
-                guard let self, case .owned = self.inspection?.ownership else { return }
-                self.connectQuotaAutomatically()
+                self?.start(.checkStatusLine, automatically: true)
             }
         }
     }
@@ -120,16 +120,6 @@ final class ProviderSetupController {
         desktopDiscovery = nil
     }
 
-    private func connectQuotaAutomatically() {
-        guard agent == .claude, quotaAutomatic() else { return }
-        start(.checkQuota, automatically: true) { [weak self] in
-            guard let self, let inspection = self.quotaInspection, inspection.installationUnavailable == nil,
-                  Self.canConnectAutomatically(inspection.ownership) else { return }
-            self.start(.connectQuota, automatically: true)
-        }
-    }
-
-    /// A replacement outside Bunlet counts as a removal by hand, which launch repair must not undo (decision 0024).
     static func canConnectAutomatically(_ ownership: OwnedProviderHooks) -> Bool {
         switch ownership {
         case .notOwned, .owned: true
@@ -146,13 +136,11 @@ final class ProviderSetupController {
         let removing = action.removes
         // Removing the hooks is a choice to stop, so the next launch must not add them back.
         if action == .disconnect || action == .remove { onPaused() }
-        // Removing quota forwarding is a choice to stop, so the next launch must not add it back.
-        if action == .removeQuota { onQuotaChoice(false) }
-        if action == .connectQuota { onQuotaChoice(true) }
         if action == .removeActions || action == .disconnect { onActionsConsent(false) }
         let actionsName = agent == .codex ? "approval hook" : "interactive hooks"
-        let targetName = action.scope == .claudeQuota ? "quota forwarding" : (action.scope == .claudeActions ? actionsName : "lifecycle hooks")
-        message = action.isCheck ? "Checking \(providerName) \(targetName)…" : "Updating owned \(providerName) \(targetName)…"
+        let targetName = action.scope == .claudeQuota ? "status-line wrapper" : (action.scope == .claudeActions ? actionsName : "lifecycle hooks")
+        // Looking for an old wrapper must not replace the lifecycle result that Settings shows.
+        if action != .checkStatusLine { message = action.isCheck ? "Checking \(providerName) \(targetName)…" : "Updating owned \(providerName) \(targetName)…" }
         task = Task { @MainActor [weak self] in
             guard let self else { return }
             defer {
@@ -165,7 +153,7 @@ final class ProviderSetupController {
             }
             var disconnectedScopes: [String] = []
             do {
-                let context = try self.context(needsExecutable: !removing, scope: action.scope)
+                let context = try self.context(needsExecutable: !removing && action != .checkStatusLine, scope: action.scope)
                 ServiceStartLedger.record(.configurationProbe)
                 if action.isCheck {
                     let result = await self.service.check(context)
@@ -173,10 +161,10 @@ final class ProviderSetupController {
                     guard self.generation == current else { return }
                     self.record(result, scope: action.scope)
                     if action.scope == .lifecycle { self.onInspection(result.health) }
-                    self.message = Self.summary(result)
+                    if action != .checkStatusLine { self.message = Self.summary(result) }
                 } else {
                     if action.scope == .lifecycle { self.inspection = nil }
-                    else if action.scope == .claudeQuota { self.quotaInspection = nil }
+                    else if action.scope == .claudeQuota { self.statusLineInspection = nil }
                     else { self.actionInspection = nil }
                     if action == .disconnect, ProviderSetupScope.claudeActions.applies(to: self.agent) {
                         self.actionInspection = nil
@@ -188,12 +176,12 @@ final class ProviderSetupController {
                         try Task.checkCancellation()
                     }
                     if action == .disconnect, self.agent == .claude {
-                        self.quotaInspection = nil
+                        self.statusLineInspection = nil
                         let quotaContext = try self.context(needsExecutable: false, scope: .claudeQuota)
                         let removedQuota = try await self.service.executeAndInspect(.remove, context: quotaContext)
-                        disconnectedScopes.append("quota forwarding")
+                        disconnectedScopes.append("old status-line wrapper")
                         try Task.checkCancellation()
-                        self.quotaInspection = removedQuota.inspection
+                        self.statusLineInspection = removedQuota.inspection
                         try Task.checkCancellation()
                     }
                     let result = try await self.service.executeAndInspect(removing ? .remove : .connect, context: context) { [weak self] stage in
@@ -210,7 +198,9 @@ final class ProviderSetupController {
                     case .installed:
                         self.message = "Owned \(targetName) installed. Complete \(self.providerName)’s normal hook/workspace review. Runtime support and provider delivery remain unverified."
                     case .removed:
-                        self.message = "Owned \(targetName) removed. The original status line is restored when removing quota forwarding."
+                        self.message = action == .removeStatusLine
+                            ? "Bunlet's status-line wrapper removed. A status line that another app wrote was left as it is."
+                            : "Owned \(targetName) removed."
                     case .unchanged:
                         self.message = !removing ? "Owned \(targetName) unchanged. Provider delivery is separate from installation."
                             : "No owned \(targetName) needed removal."
@@ -266,7 +256,7 @@ final class ProviderSetupController {
 
     private func record(_ result: ProviderSetupInspection, scope: ProviderSetupScope) {
         if scope == .lifecycle { inspection = result }
-        else if scope == .claudeQuota { quotaInspection = result }
+        else if scope == .claudeQuota { statusLineInspection = result }
         else { actionInspection = result }
     }
 
@@ -312,7 +302,7 @@ final class ProviderSetupController {
         case .conflict:
             return "Hook ownership or configuration conflicts with the saved record. Leave the files in place for manual reconciliation."
         case .replacedOutside:
-            return "Another app or an edit replaced Bunlet's status-line forwarding. Connect wraps the current status line again and keeps its output; Remove clears Bunlet's record and leaves the status line as it is."
+            return "Another app or an edit replaced Bunlet's old status-line wrapper."
         case .owned:
             return "Owned entries match. Trust, receiver readiness and actual delivery remain separate evidence."
         case .notOwned:

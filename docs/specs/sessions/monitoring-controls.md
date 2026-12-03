@@ -21,7 +21,7 @@ monitoring.
 ## Requirements
 
 - A saved choice per agent wins over the default. A failed or malformed preference write fails closed.
-- Quota intake has its own generation, so a stopped receiver's queued readings cannot leak through.
+- A quota read that is still running when its agent is turned off is cancelled, and its result is dropped.
 
 ## Open work
 
