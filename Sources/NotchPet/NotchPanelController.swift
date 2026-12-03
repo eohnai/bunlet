@@ -479,7 +479,7 @@ final class NotchPanelController: NSObject, AppFeatureService, NSWindowDelegate 
             let permission = answerablePermission(actions?.store.snapshots ?? [], visible: visible)
             let configuration = enabled + modifier + keys + [permission?.id.uuidString ?? ""]
             let canSwitch = windowState.expanded && visible.count > 1
-            return configuration + [String(canSwitch)]
+            return configuration + [String(canSwitch), String(visible.isEmpty)]
         }) { _ in onChange() }
     }
 
@@ -499,8 +499,8 @@ final class NotchPanelController: NSObject, AppFeatureService, NSWindowDelegate 
         bind(.allowAlways, when: answerable && availablePermission?.offer.canAllowAlways == true) { [weak self] in
             self?.answerPermission(.allowAlways)
         }
-        bind(.jump, when: open && navigation != nil) { [weak self] in self?.jumpToFocusedSession() }
-        bind(.switchSession, when: open && visibleSessions.count > 1) { [weak self] in self?.focusNextSession() }
+        bind(.jump, when: open && navigation != nil && !panelRows.isEmpty) { [weak self] in self?.jumpToFocusedSession() }
+        bind(.switchSession, when: open && panelRows.count > 1) { [weak self] in self?.focusNextSession() }
     }
 
     private func bind(_ shortcut: BunletSettings.Shortcut, when active: Bool, action: @escaping () -> Void) {
@@ -511,10 +511,8 @@ final class NotchPanelController: NSObject, AppFeatureService, NSWindowDelegate 
     }
 
     private func focusNextSession() {
-        let order = panelRows.map(\.key)
-        guard !order.isEmpty else { return }
-        let current = state.focusedSession.flatMap { order.firstIndex(of: $0) } ?? -1
-        state.focusedSession = order[(current + 1) % order.count]
+        let list = state.sessionList(visibleSessions, settings: settings)
+        state.selectedSession = list.next(after: state.selectedSession)
     }
 
     private func toggleIsland() {
@@ -544,9 +542,7 @@ final class NotchPanelController: NSObject, AppFeatureService, NSWindowDelegate 
 
     private func jumpToFocusedSession() {
         guard let navigation else { return }
-        let listed = panelRows
-        let key = state.focusedSession.flatMap { key in listed.contains { $0.key == key } ? key : nil }
-            ?? listed.first?.key
+        let key = state.sessionList(visibleSessions, settings: settings).selection(state.selectedSession)
         guard let key, navigation.jump(to: key) else { return }
         setExpanded(false)
     }
@@ -625,7 +621,7 @@ final class NotchPanelController: NSObject, AppFeatureService, NSWindowDelegate 
                                         frontmostBundleID: NSWorkspace.shared.frontmostApplication?.bundleIdentifier)
         else { return }
         let wasExpanded = state.expanded
-        state.focusedSession = notification.key
+        if panelRows.contains(where: { $0.key == notification.key }) { state.selectedSession = notification.key }
         setExpanded(true)
         guard !wasExpanded || autoCloseTask == nil else { return }
         if case .attention(let key) = notification, hasLocalResponse(for: key) { return }

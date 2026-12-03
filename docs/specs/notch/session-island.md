@@ -52,15 +52,19 @@ an approval or answer is always listed. Otherwise an ended session leaves at onc
 first accepted prompt, and any session quiet longer than **Clear quiet sessions after** (7 days by default)
 leaves. Hovering a row shows a bin icon that removes it from the list. Removed rows stay hidden until the session
 reports new activity. A removed row's request stays open, but the approve, always allow and deny shortcuts answer only the first permission
-card on a listed row. Hiding and the selected row follow the same list. The pet panel,
-the pet's mood and the switch-session shortcut use the same list. While the island is open, adding or removing a row
+card on an expanded row. Hiding, the pet panel and the pet's mood use the complete listed set. While the island is open, adding or removing a row
 can enable or disable the configured shortcut as the list crosses two visible sessions.
 
 **Project groups.** The open island groups rows by their reported working directory across agents. Headers show the folder name and session count. Hovering the header shows the path. Sessions without a directory share **Project not observed**. The list button switches to a flat list and remembers the choice across launches. Groups appear in the order of their highest-priority session. Within each project, and across the flat list, sessions follow the order below.
 
+Click a project header to collapse or expand it. The group keeps its count when collapsed. The closed pill count,
+**Hide when no sessions** and **Clear all sessions** include collapsed sessions. Selection, return, switch-session and
+permission shortcuts use only rows shown in the current layout. Switching to flat mode shows every listed row.
+Returning to grouped mode restores the collapsed projects for this run.
+
 **Order.** Sessions waiting for an approval or answer come first, then response ready, working, idle, and ended last.
 There is no unknown state ([0035](../../decisions/0035-remove-the-unknown-session-state.md)). The selected session stays selected while updates arrive. When its row leaves, the first
-listed row is selected.
+row shown in the panel is selected. With every group collapsed, there is no selection.
 
 ## Requirements
 

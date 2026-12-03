@@ -21,11 +21,15 @@ final class NotchWindowState {
     var panelMaxWidth: CGFloat = IslandMetrics.panelMaxWidth
     var notchWidthExtra: CGFloat = 0
     var hasKeyboardFocus = false
-    /// The session a notification opened the island for; the view makes it the active row.
-    var focusedSession: SessionKey?
+    var selectedSession: SessionKey?
+    private(set) var collapsedProjects: Set<IslandSessionList.SectionID> = []
+
+    func toggleProject(_ id: IslandSessionList.SectionID) {
+        if !collapsedProjects.insert(id).inserted { collapsedProjects.remove(id) }
+    }
 
     func sessionList(_ listed: [SessionSnapshot], settings: BunletSettings?) -> IslandSessionList {
-        IslandSessionList(listed: listed, grouped: settings?.groupSessionsByProject ?? true)
+        IslandSessionList(listed: listed, grouped: settings?.groupSessionsByProject ?? true, collapsed: collapsedProjects)
     }
 
     func pillWidth(sessions: [SessionSnapshot]) -> CGFloat {

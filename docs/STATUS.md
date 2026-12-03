@@ -5,7 +5,7 @@
 Since `v0.1.8`, the open island fits two full quota badges beside the notch on the development
 MacBook Air ([session island](specs/notch/session-island.md#decisions)).
 
-The open island groups sessions by project. Its list button switches to a flat list and remembers the choice.
+The open island groups sessions by project. Its list button switches to a flat list and remembers the choice. Collapsed projects still count toward the closed pill, while shortcuts target the rows on display.
 
 The closed island is 56 points wider than the notch, like the reference island 0.1.50: 241 points on a MacBook Pro with a
 185-point notch. **Notch width** adjusts it, and saved values are kept.

@@ -18,12 +18,26 @@ struct IslandSessionList {
     struct Section: Identifiable {
         let id: SectionID
         let sessions: [SessionSnapshot]
+        var isCollapsed = false
+
+        var rows: [SessionSnapshot] { isCollapsed ? [] : sessions }
     }
 
     let sections: [Section]
-    var rows: [SessionSnapshot] { sections.flatMap(\.sessions) }
+    var rows: [SessionSnapshot] { sections.flatMap(\.rows) }
 
-    init(listed: [SessionSnapshot], grouped: Bool) {
+    func selection(_ key: SessionKey?) -> SessionKey? {
+        if let key, rows.contains(where: { $0.key == key }) { return key }
+        return rows.first?.key
+    }
+
+    func next(after selection: SessionKey?) -> SessionKey? {
+        let keys = rows.map(\.key)
+        guard let selection, let index = keys.firstIndex(of: selection) else { return keys.first }
+        return keys[(index + 1) % keys.count]
+    }
+
+    init(listed: [SessionSnapshot], grouped: Bool, collapsed: Set<SectionID>) {
         let ordered = NotchPresentation.ordered(listed)
         guard grouped else {
             sections = [Section(id: .flat, sessions: ordered)]
@@ -37,6 +51,6 @@ struct IslandSessionList {
             if members[id] == nil { order.append(id) }
             members[id, default: []].append(session)
         }
-        sections = order.map { Section(id: $0, sessions: members[$0, default: []]) }
+        sections = order.map { Section(id: $0, sessions: members[$0, default: []], isCollapsed: collapsed.contains($0)) }
     }
 }

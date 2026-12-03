@@ -24,7 +24,6 @@ struct NotchSessionView: View {
     var onOpenSettings: () -> Void = {}
     var onOpenStatistics: () -> Void = {}
     var settings: BunletSettings? = nil
-    @State private var selection: SessionKey?
     @State private var listContentHeight: CGFloat = 0
     @State private var detailsKey: SessionKey?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -67,14 +66,8 @@ struct NotchSessionView: View {
             onExpand(false)
             endInput()
         }
-        .onAppear {
-            selection = NotchPresentation.selection(selection, sessions: sessions)
-        }
-        .onChange(of: sessions.map(\.key)) {
-            selection = NotchPresentation.selection(selection, sessions: sessions)
-        }
-        .onChange(of: windowState.focusedSession) { _, key in
-            if let key { selection = key }
+        .onChange(of: list.rows.map(\.key), initial: true) {
+            windowState.selectedSession = list.selection(windowState.selectedSession)
         }
     }
 
@@ -115,7 +108,7 @@ struct NotchSessionView: View {
                 VStack(alignment: .leading, spacing: 16) {
                     notices
                     if NotchPresentation.shouldTickPromptTimers(expanded: expanded && isVisible && !isSleeping,
-                                                              sessions: sessions) {
+                                                              sessions: list.rows) {
                         TimelineView(.periodic(from: .now, by: 1)) { context in
                             sessionCards(at: Int64(context.date.timeIntervalSince1970 * 1000))
                         }
@@ -239,16 +232,25 @@ struct NotchSessionView: View {
         LazyVStack(alignment: .leading, spacing: 24) {
             ForEach(list.sections) { section in
                 if case .project(let path) = section.id {
-                    HStack(spacing: 6) {
-                        Image(systemName: "folder")
-                        Text(section.id.title).lineLimit(1)
-                        Text(section.sessions.count, format: .number).monospacedDigit()
+                    Button {
+                        windowState.toggleProject(section.id)
+                    } label: {
+                        HStack(spacing: 6) {
+                            Image(systemName: section.isCollapsed ? "chevron.right" : "chevron.down")
+                                .frame(width: 10)
+                            Text(section.id.title).lineLimit(1)
+                            Text(section.sessions.count, format: .number).monospacedDigit()
+                        }
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(IslandPalette.secondaryText)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .contentShape(Rectangle())
                     }
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(IslandPalette.secondaryText)
+                    .buttonStyle(.plain)
+                    .accessibilityValue(section.isCollapsed ? "Collapsed" : "Expanded")
                     .help(path.isEmpty ? section.id.title : path)
                 }
-                ForEach(section.sessions) { snapshot in
+                ForEach(section.rows) { snapshot in
                     sessionCard(snapshot, at: nowMs)
                 }
             }
@@ -259,7 +261,7 @@ struct NotchSessionView: View {
         VStack(alignment: .leading, spacing: 12) {
             NotchSessionCard(snapshot: snapshot,
                              presentation: NotchPresentation.card(for: snapshot, among: sessions),
-                             nowMs: nowMs, isActive: selection == snapshot.key,
+                             nowMs: nowMs, isActive: windowState.selectedSession == snapshot.key,
                              detailsOpen: detailsKey == snapshot.key,
                              animates: expanded && isVisible && !isSleeping,
                              onJump: navigation.map { navigation in { jump(to: snapshot.key, using: navigation) } },
@@ -268,7 +270,7 @@ struct NotchSessionView: View {
                              },
                              onToggleDetails: {
                                  detailsKey = detailsKey == snapshot.key ? nil : snapshot.key
-                                 selection = snapshot.key
+                                 windowState.selectedSession = snapshot.key
                              })
             VStack(alignment: .leading, spacing: 8) {
                 if detailsKey == snapshot.key, let navigation {
@@ -285,7 +287,7 @@ struct NotchSessionView: View {
                     NotchRequestCard(request: request,
                                      onJump: navigation.map { navigation in { jump(to: snapshot.key, using: navigation) } })
                 }
-                if selection == snapshot.key, snapshot.status == .responseReady, snapshot.lastReply != nil {
+                if windowState.selectedSession == snapshot.key, snapshot.status == .responseReady, snapshot.lastReply != nil {
                     CompletionCard(snapshot: snapshot,
                                    onJump: navigation.map { navigation in { jump(to: snapshot.key, using: navigation) } })
                 }
@@ -297,7 +299,7 @@ struct NotchSessionView: View {
                     }
                 }
                 // Claude's own Stop-hook reply wins while it is open (decision 0025).
-                if let replies, selection == snapshot.key, replies.canReply(snapshot), !hasOpenFollowUp(snapshot.key) {
+                if let replies, windowState.selectedSession == snapshot.key, replies.canReply(snapshot), !hasOpenFollowUp(snapshot.key) {
                     TerminalReplyView(session: snapshot, controller: replies, beginInput: beginInput)
                 }
             }
@@ -315,7 +317,7 @@ struct NotchSessionView: View {
     private func jump(to key: SessionKey, using navigation: TerminalNavigation) {
         guard navigation.jump(to: key) else {
             detailsKey = key
-            selection = key
+            windowState.selectedSession = key
             return
         }
         onExpand(false)

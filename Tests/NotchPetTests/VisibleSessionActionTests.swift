@@ -31,6 +31,50 @@ struct VisibleSessionActionTests {
         #expect(flat.rows.map(\.key.sessionID) == ["a", "b", "c", "d"])
     }
 
+    @Test func collapsingChangesKeyboardTargetsButKeepsSessionsListed() async throws {
+        let fixture = try Fixture()
+        defer { fixture.cleanUp() }
+        for id in ["a", "b"] {
+            try fixture.apply("UserPromptSubmit", to: id, path: "/projects/" + id)
+            try fixture.apply("PermissionRequest", to: id, tool: "Bash")
+            try fixture.offerPermission(for: id)
+        }
+
+        let state = NotchWindowState()
+        state.expanded = true
+        let host = fixture.host(state)
+        try await settle(host)
+        let list = { state.sessionList(fixture.visible, settings: fixture.settings) }
+        let controller = LocalActionController(store: fixture.actions, sessions: fixture.sessions)
+        var targets: [String?] = []
+        let loop = NotchPanelController.observeShortcutInputs(settings: fixture.settings, actions: controller,
+                                                              sessions: fixture.sessions, windowState: state) {
+            targets.append(NotchPanelController.answerablePermission(fixture.actions.snapshots,
+                                                                     visible: list().rows)?.offer.sessionID)
+        }
+        defer { loop.cancel() }
+        #expect(list().next(after: state.selectedSession)?.sessionID == "b")
+        state.toggleProject(.project("/projects/a"))
+        try await settle(host)
+        #expect(state.selectedSession?.sessionID == "b")
+        #expect(list().next(after: state.selectedSession)?.sessionID == "b")
+        state.toggleProject(.project("/projects/b"))
+        try await settle(host)
+        #expect(state.selectedSession == nil)
+        #expect(list().next(after: nil) == nil)
+        #expect(list().sections.map(\.sessions.count) == [1, 1])
+        #expect(!IslandVisibility.ListState(fixture.visible).isEmpty)
+        #expect(targets == ["a", "b", nil])
+
+        fixture.settings.groupSessionsByProject = false
+        try await settle(host)
+        #expect(targets.last == "a")
+        #expect(list().rows.count == 2)
+        fixture.settings.groupSessionsByProject = true
+        try await settle(host)
+        #expect(list().rows.isEmpty)
+    }
+
     @Test func approveNeverTargetsARemovedRow() async throws {
         let fixture = try Fixture()
         defer { fixture.cleanUp() }
