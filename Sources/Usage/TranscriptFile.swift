@@ -29,7 +29,7 @@ enum TranscriptFile {
     }
 
     /// Returns the new position, or nil if the file is not a readable transcript inside `root`.
-    static func read(_ url: URL, root: URL, agent: Agent, from saved: TranscriptPosition?,
+    static func read(_ url: URL, root: URL, agent: Agent, from saved: TranscriptPosition?, lineLimit: Int = lineLimit,
                      onLine: (TranscriptLine) -> Void) -> TranscriptPosition? {
         guard let marker = TranscriptParser.marker(for: agent), url.pathExtension == "jsonl",
               let folder = realPath(root.path), let path = realPath(url.path), path.hasPrefix(folder + "/") else { return nil }
@@ -53,7 +53,7 @@ enum TranscriptFile {
             next += Int64(count)
             var start = 0
             while start < count {
-                let newline = chunk[start..<count].firstIndex(of: 10)
+                let newline = newline(in: chunk, from: start, to: count)
                 let end = newline ?? count
                 if line.count + end - start > lineLimit {
                     tooLong = true
@@ -71,6 +71,13 @@ enum TranscriptFile {
                 // A line still being written has no newline yet, so it is read again next time.
                 position.offset = next - Int64(count) + Int64(start)
             }
+        }
+    }
+
+    private static func newline(in bytes: [UInt8], from start: Int, to end: Int) -> Int? {
+        bytes.withUnsafeBytes { bytes in
+            guard let first = bytes.baseAddress, let found = memchr(first + start, 10, end - start) else { return nil }
+            return UnsafeRawPointer(found) - first
         }
     }
 

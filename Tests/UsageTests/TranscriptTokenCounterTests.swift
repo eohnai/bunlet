@@ -100,12 +100,19 @@ struct TranscriptTokenCounterTests {
     }
 
     @Test func anOversizedLineIsSkippedAndTheNextOneCounts() async throws {
-        let folder = try Folder(), file = folder.file("one"), counter = counter(folder)
-        await counter.start(nowMs: now)
-        let huge = #"{"type":"assistant","usage":""# + String(repeating: "x", count: TranscriptFile.lineLimit) + "\"}\n"
+        let folder = try Folder(), file = folder.file("one")
+        // Longer than one read and than the limit, so it is dropped across several reads.
+        let huge = claude(String(repeating: "x", count: 600_000), output: 9, at: now)
         try folder.append(huge + claude("a", output: 5, at: now), to: file)
-        let snapshot = await counter.read([file], agent: .claude, root: folder.root, nowMs: now)
-        #expect(snapshot.days.map(\.usage.output) == [5] && snapshot.unreadable.isEmpty)
+        func outputs(lineLimit: Int) -> [Int64] {
+            var outputs: [Int64] = []
+            _ = TranscriptFile.read(file, root: folder.root, agent: .claude, from: nil, lineLimit: lineLimit) { line in
+                if case .response(let response) = line { outputs.append(response.usage.output) }
+            }
+            return outputs
+        }
+        #expect(outputs(lineLimit: 300_000) == [5])
+        #expect(outputs(lineLimit: TranscriptFile.lineLimit) == [9, 5])
     }
 
     @Test func codexKeepsItsRunningTotalBetweenReads() async throws {
