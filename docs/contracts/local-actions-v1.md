@@ -68,7 +68,7 @@ The app owns the optional action receiver/store beside lifecycle/usage services.
 read both stores and submit through the action service. Actions are independently opt-in configuration:
 three separately owned Claude groups invoke the interactive helper for PermissionRequest,
 PreToolUse/AskUserQuestion and Stop. They must use the existing guarded writer, separate ownership/journal
-scope and normal trust flow. Lifecycle and quota installation/removal remain separate. Disconnect must
+scope and normal trust flow. Lifecycle installation/removal remains separate. Disconnect must
 remove all unchanged owned scopes while preserving unrelated settings/Otty configuration.
 
 Source implementation and native controls must be audited before this criterion is called implemented.
@@ -81,11 +81,11 @@ actions-pending-v1.json under the existing private records directory/writer lock
 groups have a 75-second command timeout; PreToolUse matches only AskUserQuestion. Any known pending
 scope recovers before another Claude settings write. Unknown/edited entries remain conflicts.
 
-Connect actions is explicit and separate from lifecycle/quota Connect. Its confirmation explains
+Connect actions is explicit and separate from lifecycle Connect. Its confirmation explains
 that Stop can wait up to 60 seconds for follow-up feedback, including while the user opens Settings.
 Settings offers the same pending response controls when Notch is absent. Installation never opens a
 composer or sends an action. A separate app-owned local-response consent defaults off and persists
 only after explicit Connect/Resume. The receiver starts only with that consent, Claude monitoring and
 the Agents runtime. Pause responses closes pending callbacks while retaining normal monitoring/hooks.
 Remove actions disables consent before owned removal; Claude Disconnect disables it and removes actions,
-quota wrapping and lifecycle hooks in separate guarded operations. Partial removal remains paused.
+any old status-line wrapper and lifecycle hooks in separate guarded operations. Partial removal remains paused.

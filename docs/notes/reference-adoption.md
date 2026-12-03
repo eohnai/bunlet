@@ -131,7 +131,7 @@ an inbox of island notifications.
 | Completion waits behind requests, per-session focus check | Adopted, app-level only | 0030 |
 | Claude failed-turn sound | Adopted | 0030 |
 | Allow once, deny, allow always, answers, follow-ups | Adopted through verified channels | [Local responses](../specs/actions/local-responses.md). Typed follow-ups only for Otty and tmux. |
-| Status-line wrapper for Claude quota | Adopted, as a native helper | Bunlet reads only `used_percentage` and recovers when another app replaces the wrapper ([0031](../decisions/0031-recover-a-replaced-claude-status-line.md)). |
+| Status-line wrapper for Claude quota | Not adopted | Bunlet asks Claude Code for the limits, which also covers the desktop app ([0041](../decisions/0041-read-claude-limits-through-claude-code.md)). |
 | Quota badges | Adopted with differences | Bunlet shows percent left by default, keeps the [last quota reading](../specs/notch/allowance-strip.md#last-reading-and-hover-details), fits each side of the notch, and moved today's tokens to the right. |
 | Token counts from transcripts | Adopted for Claude Code and Codex, off by default | Bunlet reads only token counts and sends nothing ([0040](../decisions/0040-count-tokens-from-local-transcripts.md)). |
 | Pet mode, seven-row sprite sheets | Adopted | [0020](../decisions/0020-one-app-with-pet-mode.md), [custom artwork](../specs/pets/custom-artwork.md) |

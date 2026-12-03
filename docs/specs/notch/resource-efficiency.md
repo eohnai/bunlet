@@ -9,17 +9,18 @@ summary: Bunlet stays cheap at idle on a 16 GB M2 MacBook Air. Its budgets are p
 Low idle energy use is a release requirement ([D1](../../DECISIONS.md#d1-make-low-idle-energy-use-a-release-requirement)).
 The event receiver waits on socket readiness and native notifications rather than polling. The inbox and session store
 have capacity limits. Codex quota is read only while Codex is relevant, with retries after 5, 15, 30, 60 and 120
-seconds and a 120-second loop while active. Hidden or sleeping surfaces stop their animation and countdown timers.
+seconds and a 120-second loop while active. Claude quota follows the same rule with a 5-minute loop, because each read
+starts Claude Code for a moment ([Claude allowance](../usage/claude-allowance.md)). Hidden or sleeping surfaces stop their animation and countdown timers.
 
 ## Requirements
 
-- With no sessions and no user action, nothing wakes up to check for work. The one exception is a single Codex quota
-  read when agent services start ([Codex allowance](../usage/codex-allowance.md)).
+- With no sessions and no user action, nothing wakes up to check for work. The one exception is a single quota read
+  for each of Codex and Claude when agent services start ([Codex allowance](../usage/codex-allowance.md)).
 - A static pet pose schedules no animation tick. Optional animation is capped at 30 fps and stops when not visible.
 - Reduce Motion shows a stable pose. Low Power Mode reduces optional motion.
 - Queues, image resources and buffers have explicit bounds. Artwork is decoded once.
 - Quota reads are shared per agent and account, never repeated per session or surface, and never overlap.
-- A failed refresh keeps the last reading or shows unavailable, never a guess. A passed reset shows a full window
+- A failed refresh keeps the last reading or shows unavailable, never a guess. A passed reset is shown
   as described in [quota badges](allowance-strip.md#last-reading-and-hover-details).
 - Sleep takes no keep-awake assertion. Wake does not replay history or fire a burst of catch-up requests.
 - Hooks do no network upload, database scan or wait for an approval decision.

@@ -11,7 +11,7 @@ and feature behavior is in the [specs](specs/README.md).
 | --- | --- | --- |
 | `NotchPet` (Bunlet.app) | The user opens Bunlet | Receives events and quota, holds all state, shows the island, pet and Settings |
 | `NotchPetHook` | An agent fires a lifecycle hook | Sends one bounded event to the app, then exits silently |
-| `NotchPetStatusLine` | Claude Code refreshes its status line | Forwards quota to the app and runs the user's original status line |
+| `NotchPetStatusLine` | Claude Code refreshes a status line that an earlier Bunlet wrapped | Runs the user's original status line |
 | `NotchPetActionHook` | An agent fires a hook that waits for a reply | Holds the request open and returns the user's one explicit answer |
 
 The helpers live inside the app bundle. Agent configuration points at them by that path, so an in-place update keeps
@@ -23,7 +23,7 @@ working.
 | --- | --- | --- |
 | `EventBridge` | Agent and hook identities, the version-1 envelope, per-agent adapters, terminal detection, lossless JSON scanning and the Unix socket | nothing |
 | `SessionState` | `SessionStore`, its inbox, and pure presentation rules: ordering, listing, geometry and alerts | `EventBridge` |
-| `Usage` | `UsageStore`, the Codex App Server reader, the Claude status-line parser, quota transport, and the transcript watcher, reader and `TranscriptTokenCounter` | `EventBridge` |
+| `Usage` | `UsageStore`, the Codex and Claude Code quota readers, and the transcript watcher, reader and `TranscriptTokenCounter` | `EventBridge` |
 | `Integration` | Health probes, agent path lookup, setup planners, owned transactions and recovery | `EventBridge` |
 | `AgentActions` | Action requests and replies, per-agent reply formats and the interactive transport | `EventBridge`, `SessionState` |
 | `Pet` | Artwork, packs, imports, preferences, placement and playback rules | nothing |
@@ -37,7 +37,7 @@ working.
 `FeatureSettingsModel` starts every runtime and reports any that failed so Settings can offer a retry
 ([0020](decisions/0020-one-app-with-pet-mode.md)). `ProviderMonitoringModel` saves one on or off choice per agent.
 
-`AgentServices` owns the event receiver and inbox, the quota receiver and inbox, `AgentUsageController` for Codex reads,
+`AgentServices` owns the event receiver and inbox, `AgentUsageController` for quota reads,
 and the sleep, wake and clock-change observers. Each start gets a new generation, and queued callbacks from an older
 generation are dropped. `ProviderSetupController` runs Connect, Check, Remove and automatic setup per agent.
 `LocalActionController` owns reply channels.
@@ -71,9 +71,10 @@ watermark, and a later start or prompt passes the ordering and turn checks befor
 ([0035](decisions/0035-remove-the-unknown-session-state.md)). The island, pet and sounds react to the new snapshot.
 
 **Quota.** For Codex, `AgentUsageController` reads the App Server once when agent services start, then every 120
-seconds while a Codex session is active. For Claude,
-`NotchPetStatusLine` sends each reading over a separate private datagram socket to `UsageInbox`
-([quota intake](contracts/usage-intake.md)). Both feed `UsageStore`. The badge shows the last cached reading with
+seconds while a Codex session is active. For Claude it starts the installed `claude` command for one `get_usage` request
+at the same start, then every 5 minutes while a Claude session is active
+([0041](decisions/0041-read-claude-limits-through-claude-code.md)). `UsageProcess` runs both programs within fixed
+limits, and both feed `UsageStore` ([quota intake](contracts/usage-intake.md)). The badge shows the last cached reading with
 windows and reports failed reads in its [hover details](specs/notch/allowance-strip.md#last-reading-and-hover-details).
 
 **Tokens.** `TokenStatistics` owns the switch in Settings → Statistics. While it is on, `TranscriptWatcher` reports

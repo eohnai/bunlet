@@ -1,6 +1,7 @@
 # Provider setup
 
-How Bunlet installs, checks, repairs and removes its hooks and quota wrapper for each agent. Setup never grants hook
+How Bunlet installs, checks, repairs and removes its hooks for each agent, and removes the status-line
+wrapper of earlier versions. Setup never grants hook
 trust or changes permissions.
 
 - Any agent version connects, with a floor of Codex 0.129.0 and none for Claude Code or Cursor CLI. Versions with
@@ -21,15 +22,16 @@ trust or changes permissions.
   a record from another provider/configuration cannot be adopted. Recovery/removal needs no CLI.
   An unchanged owned setup is idempotent. Missing/edited/duplicated owned groups are conflicts;
   Repair runs recovery and reinstalls only after exact ownership validation, never overwriting edits.
-- Hook install/repair/remove and quota wrapping are distinct operations. Claude lifecycle removal
-  never removes or interprets statusLine. Quota setup retains its own exact original field bytes.
+- Hook install/repair/remove and removing the old status-line wrapper are distinct operations. Claude lifecycle
+  removal never removes or interprets statusLine. Nothing installs a wrapper any more
+  ([0041](../decisions/0041-read-claude-limits-through-claude-code.md)).
   `ClaudeStatusLinePlanner` owns that field only: at most 64 KiB, command at most 16 KiB, no NUL.
-  It quotes the original command as a single wrapper argument and preserves other field members.
-  The private quota ownership record/journal may contain that original value for exact restoration;
+  It removes a wrapper only when the field holds the exact value in the record, whichever copy of Bunlet it names.
+  The private quota ownership record/journal may contain the original value for exact restoration;
   it is never printed, logged, uploaded, or expanded into a full configuration backup.
   Lifecycle, quota and interactive-action journals use separate filenames under the same record directory/writer lock.
   A known pending operation in any scope recovers before another settings change. Unknown states
-  stop all scopes. Disconnect pauses and disables responses, removes interactive actions, quota wrapping,
+  stop all scopes. Disconnect pauses and disables responses, removes interactive actions, the old wrapper,
   then lifecycle entries; failure between
   scopes is reported as partial removal, never rolled back over edits or blindly replayed.
 - Monitoring preferences are per-provider, with the existing global Agents monitoring master switch.

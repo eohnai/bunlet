@@ -24,7 +24,7 @@ and helper. Receiver and delivery values come from the running app, so a probe n
 ## Out of scope
 
 - Installing and removing hooks: [codex-setup](codex-setup.md), [claude-setup](claude-setup.md).
-- Quota receiver health: [usage/claude-allowance](../usage/claude-allowance.md).
+- Whether Claude's limits can be read: [usage/claude-allowance](../usage/claude-allowance.md).
 - Whether replies to the agent are possible: lifecycle hooks do not prove it.
 
 ## Open work

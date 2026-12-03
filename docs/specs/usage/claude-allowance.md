@@ -1,47 +1,57 @@
 ---
-summary: Claude Code's status line forwards its 5-hour and weekly limits to Bunlet through a wrapper that keeps the original output.
+summary: Bunlet asks the installed Claude Code for the account's 5-hour and weekly limits while a Claude session is active.
 ---
 
 # Claude allowance
 
 ## How it works
 
-Claude Code passes `rate_limits` to the `statusLine` command on stdin. It does so only for Pro, Max and Ultra
-subscribers, or behind a gateway with a spend limit, and only after the session's first response. Bunlet's
-[setup](../sessions/claude-setup.md) wraps the user's status line with `NotchPetStatusLine`. The wrapper streams the
-original input to the original command, so its output, working directory and environment stay the same.
+`AgentUsageController` starts the user's `claude` command for a moment and sends it one `get_usage` request. Claude Code
+signs itself in and answers with the limits its own `/usage` screen shows. They cover the whole account, so use in the
+desktop app, in a browser and on other Macs counts. Bunlet keeps the 5-hour and weekly limits: percent used and reset
+time.
 
-The wrapper extracts `rate_limits.five_hour` and `rate_limits.seven_day`, each with `used_percentage` and
-`resets_at` in Unix seconds. It sends one reading to the app over a separate private datagram socket. A reading with no
-windows still counts as a receipt, marked as awaiting its source. The app stamps its own receipt time and keeps the
-source's previous quota windows if they are still cached. [Token statistics](../telemetry/statistics.md) do not use the
-status line.
+| When | Next read |
+| --- | --- |
+| Bunlet starts with Claude monitoring on | Once, with or without a session |
+| A Claude session is active | Every 5 minutes, or 5 seconds after a limit resets, but at least 1 minute apart |
+| A read times out or fails to start | After 1, 5, 10, 20, then every 30 minutes while a session is active |
+| Claude Code is missing, signed out or too old | Every 30 minutes while a session is active |
+| A session starts | At once, unless the last good reading is not due yet |
+| **Check** in Settings | At once |
 
-Each Claude session is a separate anonymous source, named by a hash of its session ID. Sources expire after 24 hours,
-and new ones are refused visibly when the store is full. Settings shows the quota receiver's state, forwarding
-ownership and the last receipt.
+**Settings → Agents → Connection Settings → Claude Code → Usage Limits** shows the age of the reading, or the step that
+fixes a problem: install Claude Code, sign in, or update it.
+
+Only the command-line program is used, found in `PATH` and the usual install folders. The copy inside the Claude desktop
+app is not ([0041](../../decisions/0041-read-claude-limits-through-claude-code.md)).
 
 ## Requirements
 
-- The wrapper keeps the original stdin, stdout, cancellation and exit behavior. If the app is not running, the
-  original status line still prints, with no delay beyond a fixed bound.
-- Each message is at most 8,192 bytes. Sending never blocks and never queues to disk.
-- Missing windows and reset times stay missing. A value outside 0 to 100 is rejected.
-- Claude sources are labelled account unverified. Grouping by agent never claims one shared account.
-- Quota uses its own socket and never adds data to session events.
+- No prompt and no model request. Bunlet never reads credentials.
+- The process runs without the user's settings, hooks, plugins, tools or MCP servers. It saves no session and does not
+  update itself. Account and routing variables from an agent that started Bunlet are not passed on. `CLAUDE_CONFIG_DIR` is.
+- A read lasts at most 20 seconds, with 1 MB of output and 256 KB per line. Claude Code then gets 3 seconds to exit by
+  itself before Bunlet stops it. Cancelling stops only the process Bunlet started.
+- Only one read runs at a time. Turning Claude monitoring off stops reads.
+- Missing windows and reset times stay missing. A value over 100 reads as 100, and a negative or unreadable one rejects
+  the reading.
+- A timeout or a failed start keeps the last reading. Any other failure removes it.
+- Quota has its own store and never adds data to session events.
 
 ## Out of scope
 
-- Installing and restoring the wrapper: [claude-setup](../sessions/claude-setup.md).
-- Account identity. No supported source provides it.
+- Showing the badges: [allowance-strip](../notch/allowance-strip.md).
+- Removing the status-line wrapper from earlier versions: [claude-setup](../sessions/claude-setup.md).
+- Limits for a single model, and extra usage in money.
 
 ## Open work
 
-- Check live forwarding, output preservation and cancellation in a disposable setup.
-- Check that a Claude reading reaches the badge after a real reply.
+- Check older Claude Code versions, other plan types, and a Claude Code that is signed out in normal use.
+- A proxy set only in Claude's own settings is not applied, so reads can fail on a network that needs it.
 
 ## Decisions
 
+[0041](../../decisions/0041-read-claude-limits-through-claude-code.md),
 [0007](../../decisions/0007-read-supported-usage-data.md),
-[0031](../../decisions/0031-recover-a-replaced-claude-status-line.md),
 [quota intake contract](../../contracts/usage-intake.md).
