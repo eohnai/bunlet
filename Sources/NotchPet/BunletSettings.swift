@@ -85,8 +85,9 @@ final class BunletSettings {
     static let sessionCleanupChoices: [Int] = [30, 60, 240, 1_440, 10_080]
     static let panelHeightRange: ClosedRange<Double> = 200...700
     static let panelWidthRange: ClosedRange<Double> = 500...800
+    /// Starts at 0 because a narrower pill would hide part of its icon behind the notch.
     static let notchWidthRange: ClosedRange<Double> = 0...30
-    static let defaultNotchWidthExtra: Double = 30
+    static let defaultNotchWidthExtra: Double = 0
     static let hoverDelayRange: ClosedRange<Double> = 0...1
     static let hoverDelayStep = 0.1
     static let defaultHoverDelay = 0.2

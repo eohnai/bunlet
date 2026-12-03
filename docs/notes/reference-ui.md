@@ -64,9 +64,10 @@ Provider badge text/background colors: Claude `#DA7250`, Codex `#8EA1FF`; backgr
   height + 32 for the shadow while open.
 - 0.1.49 adds a maximum panel width (500–800, default 740) and a notch width adjustment that widens the closed pill by
   0–30.
-- Two 2× crops supplied on 2026-12-03 show a straight-sided body of 562 pixels without a session count and 574 pixels
-  with a count visible. Both black bodies are 66 pixels tall. Bunlet targets 281 × 33 and 287 × 33 points for those
-  states on the development MacBook Air. This measurement excludes the curved top flares.
+- 0.1.50 (`0.1.50-hotfix.779b24d`) replaces the pill width on a notched screen with notch width + 56 + the notch width
+  adjustment (-30 to 30, default 0), whether or not a session is visible. While it shows an update icon, the width is at
+  least the notch + 96. On a 185-point notch that is 241 points normally and 281 with the update icon, which is the
+  state in the 562-pixel 2× crop supplied on 2026-12-03.
 
 ### Motion
 

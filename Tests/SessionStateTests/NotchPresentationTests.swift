@@ -99,9 +99,9 @@ struct NotchPresentationTests {
     @Test func pillWidthAddsRoomForStatus() {
         let width = IslandMetrics.windowWidth
         #expect(IslandGeometry.pillBodyWidth(notchWidth: 200, hasNotch: true, visibleCount: 0,
-                                             phase: .idle, windowWidth: width) == 272)
+                                             phase: .idle, windowWidth: width) == 256)
         #expect(IslandGeometry.pillBodyWidth(notchWidth: 200, hasNotch: true, visibleCount: 2,
-                                             phase: .running, windowWidth: width) == 278)
+                                             phase: .running, windowWidth: width) == 256)
         #expect(IslandGeometry.pillBodyWidth(notchWidth: 0, hasNotch: false, visibleCount: 0,
                                              phase: .idle, windowWidth: width) == 198)
         #expect(IslandGeometry.pillBodyWidth(notchWidth: 0, hasNotch: false, visibleCount: 1,
@@ -127,11 +127,16 @@ struct NotchPresentationTests {
         #expect(IslandGeometry.panelBodyWidth(windowWidth: clipped.width, panelMaxWidth: 800) == 592)
     }
 
+    /// The reference's closed width is the notch plus 56. Measured notches: 185 on a MacBook Pro, 179 on a MacBook Air.
+    @Test(arguments: [(CGFloat(185), CGFloat(241)), (179, 235)], [0, 3])
+    func closedPillMatchesTheReferenceOnEachNotch(widths: (notch: CGFloat, pill: CGFloat), sessions: Int) {
+        #expect(IslandGeometry.pillBodyWidth(notchWidth: widths.notch, hasNotch: true, visibleCount: sessions,
+                                             phase: sessions == 0 ? .idle : .running, windowWidth: 760) == widths.pill)
+    }
+
     @Test func notchWidthSettingAddsToTheClosedPill() {
-        #expect(IslandGeometry.pillBodyWidth(notchWidth: 179, hasNotch: true, visibleCount: 1,
-                                             phase: .attention, windowWidth: 760, notchWidthExtra: 30) == 287)
-        #expect(IslandGeometry.pillBodyWidth(notchWidth: 179, hasNotch: true, visibleCount: 0,
-                                             phase: .idle, windowWidth: 760, notchWidthExtra: 30) == 281)
+        #expect(IslandGeometry.pillBodyWidth(notchWidth: 185, hasNotch: true, visibleCount: 1,
+                                             phase: .attention, windowWidth: 760, notchWidthExtra: 30) == 271)
         #expect(IslandGeometry.pillBodyWidth(notchWidth: 0, hasNotch: false, visibleCount: 0,
                                              phase: .idle, windowWidth: 760, notchWidthExtra: 30) == 228)
     }
