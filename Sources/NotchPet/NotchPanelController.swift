@@ -39,6 +39,7 @@ final class NotchPanelController: NSObject, AppFeatureService, NSWindowDelegate 
     private let settings: BunletSettings
     private var settingsObservation: ObservationLoop<[String]>?
     private var shortcutObservation: ObservationLoop<[String]>?
+    private var listObservation: ObservationLoop<IslandVisibility.ListState>?
     private let hotKeys = HotKeyCenter()
     private let navigation: TerminalNavigation?
 
@@ -181,6 +182,10 @@ final class NotchPanelController: NSObject, AppFeatureService, NSWindowDelegate 
                                                          sessions: sessionStore, windowState: state) { [weak self] in
             self?.updateHotKeys()
         }
+        // Removing a row changes the list without changing the store.
+        listObservation = Self.observeList(settings: settings, sessions: sessionStore) { [weak self] in
+            self?.updateVisibility()
+        }
         lastSessions = sessionStore.sessions
         if !playedLaunchSound {
             playedLaunchSound = true
@@ -210,6 +215,8 @@ final class NotchPanelController: NSObject, AppFeatureService, NSWindowDelegate 
         settingsObservation = nil
         shortcutObservation?.cancel()
         shortcutObservation = nil
+        listObservation?.cancel()
+        listObservation = nil
         hotKeys.unregisterAll()
         cancelTimers()
         state.expanded = false
@@ -316,14 +323,13 @@ final class NotchPanelController: NSObject, AppFeatureService, NSWindowDelegate 
 
     private func updateVisibility() {
         if running, !sleeping, !hiddenForPet, let screen = preferredScreen(), windowFrame(on: screen) != nil {
+            let list = IslandVisibility.ListState(visibleSessions)
             visibility = IslandVisibility.evaluate(
                 expanded: state.expanded, alwaysHide: settings.alwaysHide,
                 fullscreenHidden: !state.expanded && settings.hideWhenFullscreen && frontAppIsFullscreen(on: screen),
-                noSessionsHidden: settings.hideWhenNoSessions && sessionStore.sessions.isEmpty,
+                noSessionsHidden: settings.hideWhenNoSessions && list.isEmpty,
                 idle: settings.autoHideAtIdle && idleTimeRemaining == 0,
-                waitingForResponse: sessionStore.sessions.contains {
-                    !$0.pendingRequests.isEmpty || $0.status == .approvalNeeded || $0.status == .questionNeeded
-                }
+                waitingForResponse: list.isWaiting
             )
         } else {
             visibility = .unavailable
@@ -451,6 +457,11 @@ final class NotchPanelController: NSObject, AppFeatureService, NSWindowDelegate 
         updateHotKeys()
     }
 
+    static func observeList(settings: BunletSettings, sessions: SessionStore,
+                            onChange: @escaping @MainActor () -> Void) -> ObservationLoop<IslandVisibility.ListState> {
+        ObservationLoop({ IslandVisibility.ListState(settings.visibleSessions(sessions.sessions)) }) { _ in onChange() }
+    }
+
     // MARK: Shortcuts (decision 0021)
 
     static func observeShortcutInputs(settings: BunletSettings, actions: LocalActionController?,
@@ -461,9 +472,10 @@ final class NotchPanelController: NSObject, AppFeatureService, NSWindowDelegate 
             let enabled: [String] = settings.enabledShortcuts.map(\.rawValue).sorted()
             let modifier: [String] = [settings.shortcutModifier.rawValue]
             let keys: [String] = BunletSettings.Shortcut.allCases.map { settings.key(for: $0)?.rawValue ?? "" }
-            let available: [String] = actions?.store.snapshots.filter { $0.phase == .available }.map(\.id.uuidString) ?? []
-            let configuration = enabled + modifier + keys + available
-            let canSwitch = windowState.expanded && settings.visibleSessions(sessions.sessions).count > 1
+            let visible = settings.visibleSessions(sessions.sessions)
+            let permission = answerablePermission(actions?.store.snapshots ?? [], visible: visible)
+            let configuration = enabled + modifier + keys + [permission?.id.uuidString ?? ""]
+            let canSwitch = windowState.expanded && visible.count > 1
             return configuration + [String(canSwitch)]
         }) { _ in onChange() }
     }
@@ -506,17 +518,20 @@ final class NotchPanelController: NSObject, AppFeatureService, NSWindowDelegate 
         if state.expanded && !hiddenForPet { setExpanded(false) } else { openSessions() }
     }
 
-    /// The first permission request with a verified local channel, in island order.
     private var availablePermission: ActionSnapshot? {
-        guard let actions else { return nil }
-        let order = NotchPresentation.ordered(sessionStore.sessions).map(\.key)
-        return actions.store.snapshots
-            .filter { $0.phase == .available && $0.offer.kind == .permission }
-            .min { left, right in
-                let a = order.firstIndex(of: SessionKey(agent: left.offer.provider, sessionID: left.offer.sessionID)) ?? .max
-                let b = order.firstIndex(of: SessionKey(agent: right.offer.provider, sessionID: right.offer.sessionID)) ?? .max
-                return a < b
-            }
+        Self.answerablePermission(actions?.store.snapshots ?? [], visible: visibleSessions)
+    }
+
+    /// The first permission card on the island. A removed row keeps its request open, but a shortcut must never
+    /// answer a request the user cannot see.
+    static func answerablePermission(_ actions: [ActionSnapshot], visible: [SessionSnapshot]) -> ActionSnapshot? {
+        let available = actions.filter { $0.phase == .available && $0.offer.kind == .permission }
+        for session in NotchPresentation.ordered(visible) {
+            if let match = available.first(where: {
+                SessionKey(agent: $0.offer.provider, sessionID: $0.offer.sessionID) == session.key
+            }) { return match }
+        }
+        return nil
     }
 
     private func answerPermission(_ choice: ActionChoice) {

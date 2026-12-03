@@ -10,9 +10,13 @@ MacBook Air. Saved extra-width values take precedence.
 
 Bunlet checks delayed resumes against the end event, keeps token baselines through Reset, and counts
 accepted Claude token readings without quota windows. Quota hover names the first failure, and switch-session
-registration follows the visible row count while the island is open.
+registration follows the visible row count while the island is open. Permission shortcuts, selection and hiding follow
+the listed rows, so a removed row's request is never answered by a shortcut. Claude token totals reach Statistics through
+the usage socket. Each trimmed answer blocks Submit on its own, and a typed reply cannot be cancelled midway.
 
-The user reports that session tracking works for Codex in ChatGPT and Claude Code in Claude Desktop.
+The user reports that session tracking works for Codex in ChatGPT, Claude Code in Claude Desktop, and sessions
+started in the Cursor Agents window. Bunlet labels the Cursor row “Cursor CLI” and shows the project name,
+submitted prompt preview and elapsed timer.
 
 Pull request #49 (`feat/settings-revamp`) builds [0037](decisions/0037-revamp-settings-to-match-reference-0-1-49.md):
 Settings in the reference island 0.1.49's look and page layout, Hover or Click opening with a hover delay, hover reveal
@@ -37,6 +41,9 @@ is locked, is proposed and not accepted.
 
 ## Known problems
 
+- After 128 sessions in one run, new sessions are refused even if the earlier ones have ended. Restarting Bunlet or
+  turning monitoring off clears them. The [event contract](contracts/agent-events-v1.md) sets this limit, so changing it
+  needs a decision.
 - Claude token totals undercount ([statistics](specs/telemetry/statistics.md)). Codex has no token totals.
 - A usage observation can expire another provider's last quota reading after 24 hours
   ([quota badge retention proposal](specs/notch/allowance-strip.md#open-work)).
@@ -50,6 +57,7 @@ is locked, is proposed and not accepted.
   run.
 - Stale: `specs/sessions/session-state.md:10` is a wrapped prose line that starts with `status:`, so the progress board
   reads it as the spec's status.
-- Hook payloads for Claude `StopFailure` and subagents, Codex `PermissionRequest` replies and Cursor CLI follow the
-  reference app's code and have not been checked against real runs.
+- Hook payloads for Claude `StopFailure` and subagents and Codex `PermissionRequest` replies still need real-run checks.
+  Tracking a Cursor session launched from a terminal and receiving assistant reply text through
+  `afterAgentResponse` remain unverified.
 - Many features have not been checked on screen. Each spec's **Open work** lists what remains.

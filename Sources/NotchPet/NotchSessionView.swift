@@ -68,7 +68,7 @@ struct NotchSessionView: View {
         .onAppear {
             selection = NotchPresentation.selection(selection, sessions: sessions)
         }
-        .onChange(of: sessionStore.sessions) { _, sessions in
+        .onChange(of: sessions.map(\.key)) {
             selection = NotchPresentation.selection(selection, sessions: sessions)
         }
         .onChange(of: windowState.focusedSession) { _, key in

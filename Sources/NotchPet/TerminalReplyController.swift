@@ -62,9 +62,10 @@ final class TerminalReplyController {
         }
     }
 
+    /// A send cannot be recalled: the terminal command keeps typing after its task is cancelled. Discarding then
+    /// would let a second reply mix with the first.
     func discard(_ key: SessionKey) {
-        tasks[key]?.cancel()
-        tasks[key] = nil
+        guard phases[key] != .sending else { return }
         drafts[key] = nil
         phases[key] = nil
     }

@@ -46,6 +46,28 @@ struct UsageReceiverTests {
         #expect((values.first?.receivedAtMs ?? 0) > 0)
     }
 
+    /// Token totals must survive the socket, with and without quota windows beside them.
+    @Test(arguments: [#""rate_limits":{"five_hour":{"used_percentage":25}},"#, ""])
+    @MainActor func tokenTotalsReachTheLedgerThroughTheSocket(limits: String) async throws {
+        let url = try endpoint(), received = OSAllocatedUnfairLock(initialState: [UsageObservation]())
+        let receiver = UsageReceiver(endpointURL: url)
+        defer { receiver.stop(); try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
+        try receiver.start { value in received.withLock { $0.append(value) } }
+        let input = "{\(limits)\"context_window\":{\"total_input_tokens\":1200,\"total_output_tokens\":340}}"
+        let value = try ClaudeUsageProvider.parse(Data(input.utf8),
+            sourceID: UsageValidation.claudeSourcePrefix + String(repeating: "a", count: 64), receivedAtMs: 0)
+        #expect(UsageDelivery.send(value, endpointURL: url))
+        for _ in 0..<200 where received.withLock({ $0.isEmpty }) { try await Task.sleep(for: .milliseconds(10)) }
+
+        let suite = "bunlet-token-socket-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let ledger = TokenLedger(defaults: defaults)
+        UsageStore().receiveClaudeBatch(received.withLock { $0 }, lost: false, rejected: false) { ledger.record($0) }
+        #expect(ledger.days.map(\.input) == [1200])
+        #expect(ledger.days.map(\.output) == [340])
+    }
+
     @Test func malformedAndInvalidQuotaCannotReachCallback() async throws {
         let url = try endpoint(), received = OSAllocatedUnfairLock(initialState: [UsageObservation]())
         let receiver = UsageReceiver(endpointURL: url)
