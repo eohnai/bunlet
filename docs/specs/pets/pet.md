@@ -10,6 +10,8 @@ Bunlet ships an original white lionhead rabbit as its default pet. The pet lives
 pill down more than 50 points, or choosing **Show Pet**, brings it out onto the desktop and hides the island. Dragging
 the pet back over the island, or choosing **Return Pet**, docks it again and shows the island
 ([0020](../../decisions/0020-one-app-with-pet-mode.md)). The pet takes the pointer only where its artwork is opaque.
+The **Show pet on desktop** switch in Settings performs the same actions and follows docking changes made by dragging.
+The switch is disabled if the app has no artwork or no island to dock with.
 
 `PetSessionAdapter` turns session snapshots into a mood: idle, working, attention, response ready, failed or ended.
 Attention wins over working, working over failed, and failed over response ready. Failed shows a red badge.

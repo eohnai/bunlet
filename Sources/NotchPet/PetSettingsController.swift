@@ -24,6 +24,7 @@ final class PetSettingsController {
     private var subscriptions: Set<AnyCancellable> = []
     private let readNavigation: () -> TerminalNavigation?
     private let readPetLibrary: () -> PetLibraryModel?
+    private let readDesktopPetMode: () -> Bool?
     private let onReturnPet: () -> Void
     private let readLocalActions: () -> LocalActionController?
     private let readTokens: () -> TokenLedger?
@@ -40,6 +41,7 @@ final class PetSettingsController {
          readQuota: @escaping () -> UsageStore? = { nil },
          readLocalActions: @escaping () -> LocalActionController? = { nil },
          onReturnPet: @escaping () -> Void = {},
+         readDesktopPetMode: @escaping () -> Bool? = { nil },
          readPetLibrary: @escaping () -> PetLibraryModel? = { nil },
          readNavigation: @escaping () -> TerminalNavigation? = { nil },
          readTokens: @escaping () -> TokenLedger? = { nil }) {
@@ -60,17 +62,18 @@ final class PetSettingsController {
         self.readQuota = readQuota
         self.readLocalActions = readLocalActions
         self.onReturnPet = onReturnPet
+        self.readDesktopPetMode = readDesktopPetMode
         self.readPetLibrary = readPetLibrary
         self.readNavigation = readNavigation
         // The sidebar runs under the traffic-light buttons, as in the reference settings window.
-        window = PetSettingsWindow(contentRect: NSRect(x: 0, y: 0, width: 760, height: 560),
+        window = PetSettingsWindow(contentRect: NSRect(origin: .zero, size: SettingsWindowSize.initial),
                                    styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
                                    backing: .buffered, defer: false)
         window.titlebarAppearsTransparent = true
         window.titleVisibility = .hidden
         window.isMovableByWindowBackground = true
         window.title = "Bunlet Settings"
-        window.contentMinSize = NSSize(width: 680, height: 520)
+        window.contentMinSize = SettingsWindowSize.minimum
         window.isReleasedWhenClosed = false
         window.tabbingMode = .disallowed
         window.appearance = NSAppearance(named: .darkAqua)
@@ -95,7 +98,8 @@ final class PetSettingsController {
             }, close: { [weak self] in self?.close() }, showPet: onShowPet, returnPet: onReturnPet,
                 showNotch: onShowNotch, health: readHealth,
                 selectPage: { [weak self] page in self?.defaults.set(page.rawValue, forKey: "settings.selectedPane") },
-                removeAllHooks: onRemoveAllHooks, quit: PetAppController.quit, updater: updater, codex: readCodex, claude: readClaude,
+                removeAllHooks: onRemoveAllHooks, quit: PetAppController.quit, updater: updater,
+                desktopPetMode: readDesktopPetMode, codex: readCodex, claude: readClaude,
                 cursor: readCursor, monitoring: readMonitoring,
                 quota: readQuota, localActions: readLocalActions, petLibrary: readPetLibrary, navigation: readNavigation,
                 tokens: readTokens)

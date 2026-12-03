@@ -6,7 +6,7 @@ summary: Settings shows version, hook configuration, helper, receiver and last d
 
 ## How it works
 
-For each agent, Settings → Agents → Advanced shows separate values: the agent's version, whether Bunlet's hooks are
+For the selected agent, Settings → Agents → Connection Settings shows separate values: the agent's version, whether Bunlet's hooks are
 installed and match its record, whether the bundled helper is usable, the receiver's state and the time of the last
 delivered event. There is no single connected flag. **Check** runs bounded, read-only probes for version, configuration
 and helper. Receiver and delivery values come from the running app, so a probe never overwrites them.
@@ -19,7 +19,7 @@ and helper. Receiver and delivery values come from the running app, so a probe n
 - Delivery times come from the inbox, so they survive a session ending or leaving the list.
 - Probes never change configuration, run the helper or show file contents. Diagnostics contain no prompts, tool input,
   transcripts or credentials.
-- Probes run only from an explicit Check or a setup operation, never in the background.
+- Opening Connection Settings or selecting an agent does not start a probe. Check runs on request and during setup.
 
 ## Out of scope
 

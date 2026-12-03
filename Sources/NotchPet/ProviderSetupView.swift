@@ -13,48 +13,45 @@ struct ProviderSetupView: View {
     let localActions: LocalActionController?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                if controller.operation != nil {
-                    ProgressView().controlSize(.small)
-                }
-                Text(controller.message)
-                    .font(.callout).foregroundStyle(.secondary)
-                    .textSelection(.enabled)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            if controller.operation != nil {
-                Button("Cancel", action: controller.cancel)
-            } else {
-                HStack {
-                    if readyToConnect {
-                        Button("Connect…") { controller.requestConfirmation(.connect) }
-                    } else {
-                        Button("Check again") { controller.start(.check) }
-                    }
-                    Menu("Manage") {
-                        if !readyToConnect {
-                            Button("Connect…") { controller.requestConfirmation(.connect) }
-                        } else {
-                            Button("Check again") { controller.start(.check) }
+        VStack(alignment: .leading, spacing: 24) {
+            SettingsGroup(title: "Connection") {
+                SettingsRow(title: "Setup status", subtitle: controller.message) {
+                    if controller.operation != nil {
+                        HStack {
+                            ProgressView().controlSize(.small)
+                            Button("Cancel", action: controller.cancel)
                         }
+                    } else {
+                        Button("Check") { controller.start(.check) }
+                    }
+                }
+                SettingsBlock(last: true) { connectionDetails }
+            }
+            SettingsGroup(title: "Lifecycle Hooks") {
+                SettingsRow(title: "Install or repair") {
+                    HStack {
+                        Button("Connect…") { controller.requestConfirmation(.connect) }
                         Button("Repair…") { controller.requestConfirmation(.repair) }
-                        Divider()
+                    }
+                }
+                SettingsRow(title: "Remove or disconnect", last: true) {
+                    HStack {
                         Button("Remove hooks…", role: .destructive) { controller.requestConfirmation(.remove) }
                         Button("Disconnect…", role: .destructive) { controller.requestConfirmation(.disconnect) }
                     }
-                    .fixedSize()
                 }
             }
-            DisclosureGroup("Connection details") { connectionDetails.padding(.top, 6) }
-                .font(.callout)
+            .disabled(controller.operation != nil)
+            if controller.agent == .codex { approvalControls }
             if controller.agent == .claude {
                 if let quota {
-                    DisclosureGroup("Usage forwarding") { quotaControls(quota).padding(.top, 6) }
-                        .font(.callout)
+                    SettingsGroup(title: "Usage Forwarding") {
+                        SettingsBlock(last: true) { quotaControls(quota) }
+                    }
                 }
-                DisclosureGroup("Local responses") { responseControls.padding(.top, 6) }
-                    .font(.callout)
+                SettingsGroup(title: "Local Responses") {
+                    SettingsBlock(last: true) { responseControls }
+                }
             }
         }
         .alert("\(confirmationTitle) \(controller.providerName)?",
@@ -70,9 +67,14 @@ struct ProviderSetupView: View {
         }
     }
 
-    private var readyToConnect: Bool {
-        guard let inspection = controller.inspection else { return false }
-        return inspection.ownership == .notOwned && inspection.installationUnavailable == nil
+    private var approvalControls: some View {
+        SettingsGroup(title: "Approvals") {
+            SettingsMenuRow(title: "Codex approval location", last: true, selection: Binding(
+                get: { monitoring.actionAgents.contains(.codex) },
+                set: { controller.start($0 ? .connectActions : .removeActions) }
+            ), options: [("ChatGPT or terminal", false), ("Bunlet", true)])
+        }
+        .disabled(controller.operation != nil)
     }
 
     private var connectionDetails: some View {
