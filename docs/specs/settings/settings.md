@@ -41,7 +41,7 @@ reopens.
   It shows the current artwork and offers a pet chooser when imports are available. **Import** opens the three formats.
   [Custom pet artwork](../pets/custom-artwork.md) describes the formats.
 - **Sound:** sound on or off, volume, and one switch per event: app launch, session start, task complete, task fails
-  and action needed. Sounds are macOS system sounds.
+  and action needed. Sounds are macOS system sounds. The island's sound button switches sound on or off too.
 - **Shortcuts:** seven rebindable shortcuts: toggle the island, collapse, approve, always allow, deny, jump and switch
   session. Switch session is available while the island is open with at least two visible sessions.
 - **Statistics:** [token statistics](../telemetry/statistics.md).

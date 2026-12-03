@@ -175,7 +175,8 @@ All cards use the card border/fill from the palette. Headers are 5×8 padding wi
 | Always allow | Shown when Claude sends permission suggestions. Plan confirmation is omitted |
 | Follow-up | Claude's Stop-hook reply window first, then typed only into an Otty or tmux pane ([0025](../decisions/0025-adopt-more-reference-behavior.md)) |
 | Subagents, token totals | A subagent count under the session, and today's Claude tokens on the right of the top row |
-| Remote badge, update tag, sound toggle, SSH/cloud status | Omitted |
+| Sound toggle | Between Clear all and Settings |
+| Remote badge, update tag, SSH/cloud status | Omitted |
 | Shortcuts | Seven rebindable shortcuts, and Esc collapses |
 | Drag pill down to detach pet | Same 50-point threshold; the pet follows the pointer and the island hides. Releasing over the pill docks it: the pet window hides and the island returns. Show Pet brings it back to its last desktop spot. Without Notch the pet always stays on the desktop |
 | Warm-up open/close on launch | Omitted |

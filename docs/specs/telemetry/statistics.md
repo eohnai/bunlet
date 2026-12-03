@@ -14,6 +14,7 @@ the local calendar day it was received. Daily totals are kept in preferences for
 **Settings → Statistics** shows Claude Code tokens for today, the last 7 days and the last 30 days, a bar chart of the
 last 14 days, and a Reset button. Reset clears the daily totals and keeps each tracked session's baseline so later
 readings add only new growth. When **Display → Today's tokens** is on, the island's top row shows today's total.
+Clicking it opens this page.
 
 ## Requirements
 
