@@ -150,23 +150,40 @@ struct NotchSessionView: View {
                     .padding(.trailing, windowState.hasNotch ? 6 : 0)
             }
         } trailing: {
-            HStack(spacing: 12) {
+            // At a narrow panel width the token count gives way, so it never slides under the notch.
+            ViewThatFits(in: .horizontal) {
                 // Tokens sit with the panel actions so the left side holds only quota.
                 if expanded && isVisible && !isSleeping, let today = todayTokenLabel {
-                    TodayTokensButton(today: today, action: onOpenStatistics)
-                }
-                if let settings, !sessions.isEmpty {
-                    IslandIconButton(systemImage: "xmark.bin", label: "Clear all sessions") {
-                        settings.removeFromList(sessions, current: sessionStore.sessions)
+                    HStack(spacing: 12) {
+                        TodayTokensButton(today: today, action: onOpenStatistics)
+                        panelActions
                     }
                 }
-                IslandIconButton(systemImage: "gearshape", label: "Settings", action: onOpenSettings)
+                panelActions
             }
         }
         .padding(.horizontal, inset)
         .frame(height: headerHeight)
         // The usage popup extends below the row and must draw over the session list.
         .zIndex(1)
+    }
+
+    private var panelActions: some View {
+        HStack(spacing: 12) {
+            if let settings, !sessions.isEmpty {
+                IslandIconButton(systemImage: "xmark.bin", label: "Clear all sessions") {
+                    settings.removeFromList(sessions, current: sessionStore.sessions)
+                }
+            }
+            if let settings {
+                // The same setting as Sound → Enable sounds.
+                IslandIconButton(systemImage: settings.soundEnabled ? "speaker.wave.2" : "speaker.slash",
+                                 label: settings.soundEnabled ? "Mute sounds" : "Turn on sounds") {
+                    settings.soundEnabled.toggle()
+                }
+            }
+            IslandIconButton(systemImage: "gearshape", label: "Settings", action: onOpenSettings)
+        }
     }
 
     private var todayTokenLabel: String? {

@@ -8,6 +8,8 @@ import Testing
 @testable import Usage
 
 /// The buttons right of the notch in the open island. Fictional data only.
+/// Serialized because there is one mouse: a press in one test's window must not overlap a press in another's.
+@Suite(.serialized)
 @MainActor
 struct HeaderActionTests {
     @Test func clickingTodaysTokensOpensStatistics() async throws {
@@ -19,6 +21,28 @@ struct HeaderActionTests {
 
     @Test func withoutTokensThereIsNothingThatOpensStatistics() async throws {
         let header = try Header(tokensToday: 0)
+        defer { header.cleanUp() }
+        try await header.clickAcrossTheRightSide()
+        #expect(header.log.entries == ["settings"])
+    }
+
+    @Test func theSoundButtonSwitchesTheSavedSoundSetting() async throws {
+        let header = try Header(tokensToday: 0)
+        defer { header.cleanUp() }
+        #expect(!header.settings.soundEnabled)
+        try await header.waitUntilReady()
+        // The button is left of Settings: 12 points apart, 22 wide.
+        for expected in [true, false] {
+            try await header.click(fromRight: 63)
+            for _ in 0..<500 where header.settings.soundEnabled != expected { try await Task.sleep(for: .milliseconds(10)) }
+            #expect(header.settings.soundEnabled == expected)
+            #expect(BunletSettings(defaults: header.defaults).soundEnabled == expected)
+        }
+    }
+
+    /// At the narrowest panel the buttons keep their places and nothing is drawn or clickable under the notch.
+    @Test func theTokenCountGivesWayInANarrowPanel() async throws {
+        let header = try Header(tokensToday: 138_200_000, panelWidth: 500)
         defer { header.cleanUp() }
         try await header.clickAcrossTheRightSide()
         #expect(header.log.entries == ["settings"])
@@ -41,7 +65,7 @@ struct HeaderActionTests {
         let state = NotchWindowState()
         let window: NSWindow
 
-        init(tokensToday: Int64) throws {
+        init(tokensToday: Int64, panelWidth: CGFloat = IslandMetrics.panelMaxWidth) throws {
             let defaults = try #require(UserDefaults(suiteName: suite))
             self.defaults = defaults
             let settings = BunletSettings(defaults: defaults)
@@ -57,6 +81,7 @@ struct HeaderActionTests {
             state.expanded = true
             state.hasNotch = true
             state.notchWidth = 179
+            state.panelMaxWidth = panelWidth
             state.headerHeight = 33
             _ = NSApplication.shared
             let log = self.log
@@ -84,19 +109,24 @@ struct HeaderActionTests {
 
         /// Clicks every 8 points from the right edge to the notch.
         func clickAcrossTheRightSide() async throws {
-            let right = (state.windowWidth + state.panelWidth) / 2
-            let notchEdge = (state.windowWidth + state.notchWidth) / 2
-            // A new window ignores clicks until SwiftUI has drawn it. Settings is always the last button.
-            for _ in 0..<500 where log.entries.isEmpty {
-                try await click(x: right - 29)
+            try await waitUntilReady()
+            for distance in stride(from: 1, to: (state.panelWidth - state.notchWidth) / 2, by: 8) {
+                try await click(fromRight: distance)
             }
-            for x in stride(from: right - 1, to: notchEdge, by: -8) {
-                try await click(x: x)
+            // A button's action can run shortly after its click.
+            try await Task.sleep(for: .milliseconds(200))
+        }
+
+        /// A new window ignores clicks until SwiftUI has drawn it. Settings is always the last button.
+        func waitUntilReady() async throws {
+            for _ in 0..<500 where log.entries.isEmpty {
+                try await click(fromRight: 29)
             }
         }
 
-        private func click(x: CGFloat) async throws {
-            let point = CGPoint(x: x, y: state.windowHeight - state.headerHeight / 2)
+        func click(fromRight distance: CGFloat) async throws {
+            let right = (state.windowWidth + state.panelWidth) / 2
+            let point = CGPoint(x: right - distance, y: state.windowHeight - state.headerHeight / 2)
             for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
                 let event = try #require(NSEvent.mouseEvent(with: type, location: point, modifierFlags: [],
                                                             timestamp: ProcessInfo.processInfo.systemUptime,
