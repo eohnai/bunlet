@@ -106,7 +106,7 @@ public enum IslandGeometry {
                                      phase: IslandPhase, windowWidth: CGFloat, notchWidthExtra: CGFloat = 0) -> CGFloat {
         let extra: CGFloat
         if hasNotch {
-            extra = visibleCount > 0 ? 72 : 62
+            extra = visibleCount > 0 ? 78 : 72
         } else if visibleCount == 0 {
             extra = 72
         } else {

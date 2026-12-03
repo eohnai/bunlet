@@ -99,9 +99,9 @@ struct NotchPresentationTests {
     @Test func pillWidthAddsRoomForStatus() {
         let width = IslandMetrics.windowWidth
         #expect(IslandGeometry.pillBodyWidth(notchWidth: 200, hasNotch: true, visibleCount: 0,
-                                             phase: .idle, windowWidth: width) == 262)
+                                             phase: .idle, windowWidth: width) == 272)
         #expect(IslandGeometry.pillBodyWidth(notchWidth: 200, hasNotch: true, visibleCount: 2,
-                                             phase: .running, windowWidth: width) == 272)
+                                             phase: .running, windowWidth: width) == 278)
         #expect(IslandGeometry.pillBodyWidth(notchWidth: 0, hasNotch: false, visibleCount: 0,
                                              phase: .idle, windowWidth: width) == 198)
         #expect(IslandGeometry.pillBodyWidth(notchWidth: 0, hasNotch: false, visibleCount: 1,
@@ -128,8 +128,10 @@ struct NotchPresentationTests {
     }
 
     @Test func notchWidthSettingAddsToTheClosedPill() {
+        #expect(IslandGeometry.pillBodyWidth(notchWidth: 179, hasNotch: true, visibleCount: 1,
+                                             phase: .attention, windowWidth: 760, notchWidthExtra: 30) == 287)
         #expect(IslandGeometry.pillBodyWidth(notchWidth: 179, hasNotch: true, visibleCount: 0,
-                                             phase: .idle, windowWidth: 760, notchWidthExtra: 30) == 271)
+                                             phase: .idle, windowWidth: 760, notchWidthExtra: 30) == 281)
         #expect(IslandGeometry.pillBodyWidth(notchWidth: 0, hasNotch: false, visibleCount: 0,
                                              phase: .idle, windowWidth: 760, notchWidthExtra: 30) == 228)
     }

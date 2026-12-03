@@ -35,7 +35,7 @@ reopens.
   - Island Location: which display shows the island, and **Show Notch**.
   - Panel Size: **Maximum panel height** (200 to 700 points) and **Maximum panel width** (500 to 800 points, default
     724), with **Reset** for both.
-  - Notch Size: **Notch width**, 0 to 30 points added to the closed pill.
+  - Notch Size: **Notch width**, 0 to 30 points added to the closed pill, with a default of 30. Saved values take precedence.
   - Top Info Items: Claude Code and Codex usage limits, today's tokens, and whether usage shows percent left or used.
 - **Pets and Icons:** a **Show pet on desktop** switch, pet size from 50% to 150%, and a **Custom Pet** section.
   It shows the current artwork and offers a pet chooser when imports are available. **Import** opens the three formats.

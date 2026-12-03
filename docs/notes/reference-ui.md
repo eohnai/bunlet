@@ -64,6 +64,9 @@ Provider badge text/background colors: Claude `#DA7250`, Codex `#8EA1FF`; backgr
   height + 32 for the shadow while open.
 - 0.1.49 adds a maximum panel width (500–800, default 740) and a notch width adjustment that widens the closed pill by
   0–30.
+- Two 2× crops supplied on 2026-12-03 show a straight-sided body of 562 pixels without a session count and 574 pixels
+  with a count visible. Both black bodies are 66 pixels tall. Bunlet targets 281 × 33 and 287 × 33 points for those
+  states on the development MacBook Air. This measurement excludes the curved top flares.
 
 ### Motion
 
