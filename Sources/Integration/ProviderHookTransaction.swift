@@ -251,7 +251,7 @@ struct ProviderHookTransaction {
         guard document.rawValue(at: [.key("version")]) == Data("1".utf8),
               Set(document.members(at: [.key("target")]) ?? []) == Set(["configurationPath", "parentDevice", "parentInode", "helperPath"].map(JSONPathComponent.key)),
               journal.version == 1,
-              journal.target == target(configuration, helper: journal.target.helperPath),
+              journal.target.sameLocation(as: target(configuration, helper: journal.target.helperPath)),
               journal.temporaryName == ".notch-pet-\(journal.transactionID.uuidString).tmp",
               journal.previousOwnership.map(HookFileSnapshot.hash) == journal.previousOwnershipDigest,
               journal.nextOwnership.map(HookFileSnapshot.hash) == journal.nextOwnershipDigest,

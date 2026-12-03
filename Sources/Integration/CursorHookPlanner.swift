@@ -86,7 +86,7 @@ public enum CursorHookPlanner {
         let owner = try JSONDecoder().decode(HookSetupOwnership.self, from: data)
         let groups = try definitions(target.helperPath)
         guard document.rawValue(at: [.key("version")]) == Data("1".utf8), owner.version == 1,
-              owner.agent == .cursor, owner.target == target, owner.groups == groups,
+              owner.agent == .cursor, owner.target.sameLocation(as: target), owner.groups == groups,
               owner.createdEvents.count == Set(owner.createdEvents).count,
               Set(owner.createdEvents).isSubset(of: Set(groups.keys)),
               !owner.createdHooksContainer || Set(owner.createdEvents) == Set(groups.keys),

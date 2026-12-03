@@ -47,6 +47,58 @@ struct ProviderSetupServiceTests {
         #expect(try Data(contentsOf: configFile) == original)
     }
 
+    /// macOS can number a disk differently after a restart. The folder is the same, so its record must still match.
+    @Test(arguments: [Agent.codex, .claude])
+    func aRecordStillMatchesAfterARestartRenumbersTheDisk(agent: Agent) async throws {
+        let root = URL(fileURLWithPath: "/private/tmp/bunlet-renumbered-\(UUID().uuidString)", isDirectory: true)
+        let configuration = root.appendingPathComponent("configuration", isDirectory: true)
+        for folder in [root, configuration] {
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: false,
+                                                   attributes: [.posixPermissions: 0o700])
+        }
+        defer { try? FileManager.default.removeItem(at: root) }
+        let executable = root.appendingPathComponent("agent")
+        let version = agent == .codex ? "codex-cli 0.169.0-alpha.11.1" : "2.1.325 (Claude Code)"
+        try "#!/bin/sh\n[ \"$1\" = --version ] || exit 1\nprintf '%s\\n' '\(version)'\n".write(to: executable, atomically: true, encoding: .utf8)
+        try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: executable.path)
+        let helper = root.appendingPathComponent("NotchPetHook")
+        try FileManager.default.copyItem(at: executable, to: helper)
+        let configFile = configuration.appendingPathComponent(agent.hookConfigurationName)
+        let original = Data(#"{"hooks":{"Stop":[{"hooks":[{"type":"command","command":"/usr/bin/true"}]}]}}"#.utf8)
+        try original.write(to: configFile)
+        let context = ProviderSetupContext(configurationDirectory: configuration,
+            ownershipDirectory: root.appendingPathComponent("ownership"), helperURL: helper,
+            executableURL: executable, agent: agent)
+        let service = ProviderSetupService()
+        _ = try await service.execute(.connect, context: context)
+        let installed = try Data(contentsOf: configFile)
+
+        let record = context.ownershipDirectory.appendingPathComponent(ProviderSetupScope.lifecycle.ownershipName)
+        let saved = try JSONDecoder().decode(HookSetupOwnership.self, from: Data(contentsOf: record))
+        func rewrite(device: UInt64, inode: UInt64) throws {
+            let target = HookSetupTarget(configurationPath: saved.target.configurationPath, parentDevice: device,
+                                         parentInode: inode, helperPath: saved.target.helperPath)
+            try JSONEncoder().encode(HookSetupOwnership(version: saved.version, agent: saved.agent,
+                installationID: saved.installationID, target: target, groups: saved.groups,
+                createdConfiguration: saved.createdConfiguration, createdHooksContainer: saved.createdHooksContainer,
+                createdEvents: saved.createdEvents)).write(to: record)
+        }
+
+        // A different folder at the same path is still not Bunlet's.
+        try rewrite(device: saved.target.parentDevice, inode: saved.target.parentInode + 1)
+        #expect(await service.check(context).ownership == .conflict)
+        await #expect(throws: ProviderSetupFailure.ownershipConflict) {
+            try await service.execute(.remove, context: context)
+        }
+        #expect(try Data(contentsOf: configFile) == installed)
+
+        try rewrite(device: saved.target.parentDevice + 1, inode: saved.target.parentInode)
+        #expect(await service.check(context).ownership == .owned)
+        #expect(try await service.execute(.connect, context: context) == .unchanged)
+        _ = try await service.execute(.remove, context: context)
+        #expect(try Data(contentsOf: configFile) == original)
+    }
+
     /// A configuration folder in the state that Bunlet left before decision 0041, when it still wrapped the status line.
     private struct OldStatusLine {
         static let original = #"{"theme":"dark","statusLine":{"type":"command","command":"fictional-first-line"}}"#

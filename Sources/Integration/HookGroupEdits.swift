@@ -131,7 +131,7 @@ public enum HookSetupPlanner {
         guard Set(document.members(at: []) ?? []) == Set(keys.map(JSONPathComponent.key)),
               Set(document.members(at: [.key("target")]) ?? []) == Set(["configurationPath", "parentDevice", "parentInode", "helperPath"].map(JSONPathComponent.key)),
               document.rawValue(at: [.key("version")]) == Data("1".utf8), owner.version == 1,
-              owner.agent == agent, owner.target == target, acceptedGroups(owner.groups, current: groups),
+              owner.agent == agent, owner.target.sameLocation(as: target), acceptedGroups(owner.groups, current: groups),
               owner.createdEvents.count == Set(owner.createdEvents).count,
               Set(owner.createdEvents).isSubset(of: Set(owner.groups.keys)),
               !owner.createdHooksContainer || Set(owner.createdEvents) == Set(owner.groups.keys),

@@ -31,6 +31,7 @@ failure stays paused and says what already happened.
 
 - Edited, missing or duplicated owned entries conflict and are not rebuilt over the user's edits.
 - Remove works from the ownership record even if the CLI or old helper is gone. A moved app may need Remove, then Connect.
+- A record still matches after a restart renumbers the disk ([0042](../../decisions/0042-match-setup-records-without-the-device-number.md)).
 - Setup never adopts an unowned entry that only looks like Bunlet's.
 - Any Claude Code version connects. Version 2.1.306 is recorded as tested.
 
@@ -46,4 +47,5 @@ failure stays paused and says what already happened.
 [0024](../../decisions/0024-repair-hooks-and-connect-quota-at-launch.md),
 [0029](../../decisions/0029-automate-desktop-agent-setup.md),
 [0031](../../decisions/0031-recover-a-replaced-claude-status-line.md),
-[0041](../../decisions/0041-read-claude-limits-through-claude-code.md).
+[0041](../../decisions/0041-read-claude-limits-through-claude-code.md),
+[0042](../../decisions/0042-match-setup-records-without-the-device-number.md).

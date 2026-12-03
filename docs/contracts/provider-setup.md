@@ -19,7 +19,10 @@ trust or changes permissions.
   byte for byte. No hook command is run during planning or setup.
 - The same descriptor-relative guarded transaction owns locking, candidates, journal, digest and
   identity rechecks, recovery and removal for each provider. Ownership records include the provider;
-  a record from another provider/configuration cannot be adopted. Recovery/removal needs no CLI.
+  a record from another provider/configuration cannot be adopted. A saved record or journal matches by
+  configuration path, folder inode and helper path. Its saved device number is not compared, because macOS can
+  renumber a disk after a restart ([0042](../decisions/0042-match-setup-records-without-the-device-number.md)).
+  Checks within one operation still compare device and inode. Recovery/removal needs no CLI.
   An unchanged owned setup is idempotent. Missing/edited/duplicated owned groups are conflicts;
   Repair runs recovery and reinstalls only after exact ownership validation, never overwriting edits.
 - Hook install/repair/remove and removing the old status-line wrapper are distinct operations. Claude lifecycle

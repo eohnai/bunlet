@@ -48,7 +48,7 @@ enum ClaudeStatusLinePlanner {
         guard required.isSubset(of: actual), actual.isSubset(of: required.union([.key("original")])),
               Set(document.members(at: [.key("target")]) ?? []) == Set(["configurationPath", "parentDevice", "parentInode", "helperPath"].map(JSONPathComponent.key)),
               document.rawValue(at: [.key("version")]) == Data("1".utf8),
-              owner.version == 1, owner.kind == "claudeStatusLine", owner.agent == .claude, owner.target == target,
+              owner.version == 1, owner.kind == "claudeStatusLine", owner.agent == .claude, owner.target.sameLocation(as: target),
               owner.installed == (try installedValue(original: owner.original, target: target)) else {
             throw HookPlanningFailure.ownershipConflict
         }
