@@ -47,7 +47,8 @@ final class NotchPanelController: NSObject, AppFeatureService, NSWindowDelegate 
          features: FeatureSettingsModel, onOpenFeatures: @escaping () -> Void,
          actions: LocalActionController? = nil, navigation: TerminalNavigation? = nil,
          replies: TerminalReplyController? = nil, tokens: TokenLedger? = nil, settings: BunletSettings,
-         onOpenSettings: @escaping () -> Void = {}, onPillDragOut: @escaping () -> Bool = { false }) {
+         onOpenSettings: @escaping () -> Void = {}, onOpenStatistics: @escaping () -> Void = {},
+         onPillDragOut: @escaping () -> Bool = { false }) {
         self.sessionStore = sessionStore
         self.settings = settings
         self.navigation = navigation
@@ -73,7 +74,7 @@ final class NotchPanelController: NSObject, AppFeatureService, NSWindowDelegate 
                 onExpand: { [weak self] expanded in self?.setExpanded(expanded) },
                 isVisible: visible, isSleeping: asleep, navigation: navigation, actions: actions, replies: replies, tokens: tokens,
                 beginInput: { [weak self] in self?.beginInput() }, endInput: { [weak self] in self?.endInput() },
-                onOpenSettings: onOpenSettings, settings: settings)
+                onOpenSettings: onOpenSettings, onOpenStatistics: onOpenStatistics, settings: settings)
         })
         updatePlacement()
     }

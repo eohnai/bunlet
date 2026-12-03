@@ -22,6 +22,7 @@ struct NotchSessionView: View {
     var beginInput: () -> Void = {}
     var endInput: () -> Void = {}
     var onOpenSettings: () -> Void = {}
+    var onOpenStatistics: () -> Void = {}
     var settings: BunletSettings? = nil
     @State private var selection: SessionKey?
     @State private var listContentHeight: CGFloat = 0
@@ -152,9 +153,7 @@ struct NotchSessionView: View {
             HStack(spacing: 12) {
                 // Tokens sit with the panel actions so the left side holds only quota.
                 if expanded && isVisible && !isSleeping, let today = todayTokenLabel {
-                    IslandChip(text: "\(today) today", size: 11, monospaced: true)
-                        .help("Claude Code tokens today")
-                        .accessibilityLabel("\(today) Claude Code tokens today")
+                    TodayTokensButton(today: today, action: onOpenStatistics)
                 }
                 if let settings, !sessions.isEmpty {
                     IslandIconButton(systemImage: "xmark.bin", label: "Clear all sessions") {
@@ -282,6 +281,27 @@ struct NotchSessionView: View {
             return
         }
         onExpand(false)
+    }
+}
+
+/// Today's Claude tokens. Opens the page that shows the other days.
+private struct TodayTokensButton: View {
+    let today: String
+    let action: () -> Void
+    @State private var hovering = false
+
+    var body: some View {
+        Button(action: action) {
+            IslandChip(text: "\(today) today", color: hovering ? IslandPalette.secondaryText : IslandPalette.mutedText,
+                       size: 11, monospaced: true)
+                .frame(height: 22)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onHover { hovering = $0 }
+        .help("Claude Code tokens today. Click for statistics.")
+        .accessibilityLabel("\(today) Claude Code tokens today")
+        .accessibilityHint("Opens Statistics in Settings")
     }
 }
 

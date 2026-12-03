@@ -80,6 +80,7 @@ final class PetAppController: NSObject, NSApplicationDelegate {
             let panel = NotchPanelController(sessionStore: self.sessions, usageStore: self.usage,
                 features: self.features, onOpenFeatures: { [weak self] in self?.showFeatures() }, actions: self.localActions, navigation: self.navigation,
                 replies: self.replies, tokens: self.tokens, settings: self.preferences, onOpenSettings: { [weak self] in self?.showSettings() },
+                onOpenStatistics: { [weak self] in self?.settings?.show(page: .statistics) },
                 onPillDragOut: { [weak self] in self?.pet?.beginPointerDrag() ?? false })
             self.notch = panel
             return panel

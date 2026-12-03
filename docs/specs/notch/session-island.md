@@ -25,8 +25,8 @@ inside it takes the pointer. `IslandGeometry` computes the frame. Exact values a
   collapses it.
 - **Open:** the panel is as wide as **Maximum panel width** (724 points by default, 500 to 800) and grows with its content up to 280 points by
   default. A saved maximum height wins. The top row has the [quota badges](allowance-strip.md) left of the notch, and
-  today's tokens, **Clear all sessions** and **Settings** on the right. Each side keeps its width when it is empty,
-  so the buttons stay at the right edge when no quota badge shows.
+  today's tokens, **Clear all sessions** and **Settings** on the right. Clicking today's tokens opens **Statistics** in
+  Settings. Each side keeps its width when it is empty, so the buttons stay at the right edge when no quota badge shows.
 - **Alerts:** new approvals, questions and completions open the panel without taking focus. Completions, and requests
   with no local reply channel, close after the reminder duration (5 seconds by default) unless the pointer is inside. A completion does not open the panel
   while another listed session waits for an answer. Focus-aware suppression applies only when the session's own app
