@@ -28,7 +28,7 @@ public final class TokenLedger {
         var seen: [String: Seen]
     }
 
-    public static let retentionDays = 90
+    nonisolated public static let retentionDays = 90
     public static let sourceLimit = 256
     /// A session not heard from for this long is forgotten; its totals cannot be told apart from a new session's.
     static let sourceRetentionMs: Int64 = 3 * 86_400_000
@@ -94,7 +94,7 @@ public final class TokenLedger {
         save()
     }
 
-    static func dayString(_ date: Date, calendar: Calendar) -> String {
+    nonisolated static func dayString(_ date: Date, calendar: Calendar) -> String {
         let parts = calendar.dateComponents([.year, .month, .day], from: date)
         return String(format: "%04d-%02d-%02d", parts.year ?? 0, parts.month ?? 0, parts.day ?? 0)
     }
