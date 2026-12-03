@@ -26,7 +26,8 @@ struct AgentsSettingsPage: View {
                     }
                 }
                 ProviderSetupView(controller: setup, health: health(agent), monitoring: monitoring,
-                                  quota: actions.quota(), localActions: actions.localActions())
+                                  quota: actions.quota(), checkClaudeLimits: actions.checkClaudeLimits,
+                                  localActions: actions.localActions())
             } else if let monitoring = actions.monitoring() {
                 let providers = agents.compactMap(controller)
                 SettingsGroup(title: "Session Monitoring") {

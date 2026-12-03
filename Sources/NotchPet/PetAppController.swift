@@ -115,6 +115,7 @@ final class PetAppController: NSObject, NSApplicationDelegate {
             readCursor: { [weak self] in self?.cursorSetup },
             readMonitoring: { [weak self] in self?.providerMonitoring },
             readQuota: { [weak self] in self?.usage },
+            onCheckClaudeLimits: { [weak self] in self?.agents?.readClaudeLimits() },
             readLocalActions: { [weak self] in self?.localActions },
             onReturnPet: { [weak self] in self?.returnPet() },
             readDesktopPetMode: { [weak self] in self?.pet?.desktopPetMode },
@@ -200,10 +201,6 @@ final class PetAppController: NSObject, NSApplicationDelegate {
             self?.providerMonitoring.setEnabled(false, for: agent)
         }, onActionsConsent: { [weak self] enabled in
             self?.providerMonitoring.setActionsEnabled(enabled, for: agent)
-        }, onQuotaChoice: { [weak self] on in
-            self?.providerMonitoring.setQuotaAutoConnect(on)
-        }, quotaAutomatic: { [weak self] in
-            self?.providerMonitoring.quotaAutoConnect ?? false
         }, onInspection: { [weak self] evidence in
             self?.agents?.recordInspection(evidence)
         })

@@ -39,14 +39,6 @@ struct AutoConnectRulesTests {
         #expect(ProviderSetupController.canConnectAutomatically(state) == expected)
     }
 
-    @Test func quotaForwardingIsAutomaticUntilRemovedByHand() {
-        let defaults = UserDefaults(suiteName: "bunlet-quota-auto-\(UUID().uuidString)")!
-        let model = ProviderMonitoringModel(defaults: defaults, onChange: { _ in })
-        #expect(model.quotaAutoConnect)
-        model.setQuotaAutoConnect(false)
-        #expect(!ProviderMonitoringModel(defaults: defaults, onChange: { _ in }).quotaAutoConnect)
-    }
-
     @Test(arguments: [Agent.codex, .claude], [false, true])
     func waitsForDesktopRuntimeAndHonorsPause(agent: Agent, pauseBeforeInstall: Bool) async throws {
         let files = FileManager.default

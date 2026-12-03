@@ -10,6 +10,7 @@ struct ProviderSetupView: View {
     let health: IntegrationHealthSnapshot?
     let monitoring: ProviderMonitoringModel
     let quota: UsageStore?
+    var checkClaudeLimits: () -> Void = {}
     let localActions: LocalActionController?
 
     var body: some View {
@@ -22,7 +23,7 @@ struct ProviderSetupView: View {
                             Button("Cancel", action: controller.cancel)
                         }
                     } else {
-                        Button("Check") { controller.start(.check) }
+                        Button("Check", action: controller.check)
                     }
                 }
                 SettingsBlock(last: true) { connectionDetails }
@@ -44,11 +45,8 @@ struct ProviderSetupView: View {
             .disabled(controller.operation != nil)
             if controller.agent == .codex { approvalControls }
             if controller.agent == .claude {
-                if let quota {
-                    SettingsGroup(title: "Usage Forwarding") {
-                        SettingsBlock(last: true) { quotaControls(quota) }
-                    }
-                }
+                if let quota { claudeLimits(quota) }
+                oldStatusLine
                 SettingsGroup(title: "Local Responses") {
                     SettingsBlock(last: true) { responseControls }
                 }
@@ -95,33 +93,41 @@ struct ProviderSetupView: View {
         .font(.caption)
     }
 
-    private func quotaControls(_ quota: UsageStore) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack {
-                Button("Connect quota…") { controller.requestConfirmation(.connectQuota) }
-                Button("Check quota") { controller.start(.checkQuota) }
-                Button("Remove forwarding…") { controller.requestConfirmation(.removeQuota) }
-            }
-            .disabled(controller.operation != nil)
-            Text("Wraps your existing status line and preserves its output. Lifecycle hooks are separate.")
-                .font(.caption).foregroundStyle(.secondary)
-            if let inspection = controller.quotaInspection {
-                LabeledContent("Owned forwarding", value: ownership(inspection.ownership))
-                LabeledContent("Status-line helper", value: helper(inspection.health.helper))
-                if let reason = inspection.installationUnavailable {
-                    Text(ProviderSetupController.explanation(reason, agent: .claude))
-                        .font(.caption).foregroundStyle(.secondary)
+    @ViewBuilder private func claudeLimits(_ quota: UsageStore) -> some View {
+        let monitored = monitoring.isEnabled(.claude)
+        let reading = quota.reading.contains(.claude)
+        SettingsGroup(title: "Usage Limits") {
+            TimelineView(.periodic(from: .now, by: 30)) { context in
+                let status = NotchAllowancePresentation.claudeStatus(
+                    quota.snapshots(activeProviders: [.claude]).first, at: Int64(context.date.timeIntervalSince1970 * 1_000))
+                SettingsRow(title: "Claude limits", subtitle: monitored ? status : "Paused", last: true) {
+                    HStack {
+                        if reading { ProgressView().controlSize(.small) }
+                        Button("Check", action: checkClaudeLimits).disabled(!monitored || reading)
+                    }
                 }
             }
-            LabeledContent("Quota receiver", value: quota.receiverState == .listening ? "Listening" :
-                (quota.receiverState == .unavailable ? "Unavailable; pause and resume to retry" : "Stopped"))
-            LabeledContent("Last quota receipt", value: quota.lastClaudeReceiptMs.map {
-                Date(timeIntervalSince1970: Double($0) / 1000).formatted(date: .abbreviated, time: .shortened)
-            } ?? "Not observed")
-            if quota.intakeLost || quota.capacityReached || quota.invalidIntake {
-                Text("Quota intake rejected or lost data. A later valid reading is needed.")
-                    .font(.caption).foregroundStyle(.secondary)
+        }
+    }
+
+    /// Shown only while something of the wrapper from before decision 0041 is left.
+    @ViewBuilder private var oldStatusLine: some View {
+        if let ownership = controller.statusLineInspection?.ownership, ownership != .notOwned {
+            SettingsGroup(title: "Old Status Line") {
+                SettingsRow(title: "Bunlet's status-line wrapper", subtitle: oldStatusLineText(ownership), last: true) {
+                    Button("Remove…", role: .destructive) { controller.requestConfirmation(.removeStatusLine) }
+                }
             }
+            .disabled(controller.operation != nil)
+        }
+    }
+
+    private func oldStatusLineText(_ ownership: OwnedProviderHooks) -> String {
+        switch ownership {
+        case .owned: "No longer needed. Removing it puts your original status line back."
+        case .replacedOutside: "Another app replaced it. Removing it clears only Bunlet's record."
+        case .conflict, .recoveryRequired, .notOwned:
+            "It was edited, or a change was interrupted. Bunlet removes it only if it can restore your status line exactly."
         }
     }
 
@@ -132,12 +138,10 @@ struct ProviderSetupView: View {
                  : "Add one owned PermissionRequest hook. Codex then waits for Allow once or Deny in Bunlet instead of asking in the terminal. Normal trust review applies; runtime support is unverified.")
         } else if controller.confirmation?.scope == .claudeActions {
             Text(removing
-                 ? "Disable local responses and remove only unchanged owned interactive hooks. Lifecycle monitoring and quota forwarding stay configured. Pending responses fall back to the terminal."
+                 ? "Disable local responses and remove only unchanged owned interactive hooks. Lifecycle monitoring stays configured. Pending responses fall back to the terminal."
                  : "Add three owned interactive hooks and enable local responses. Each finished response can wait up to 60 seconds for follow-up feedback in the same prompt, including while you open Settings. Nothing is sent without your explicit decision. Normal trust/policy applies; runtime support is unverified.")
         } else if controller.confirmation?.scope == .claudeQuota {
-            Text(removing
-                 ? "Restore the exact original status-line value only if the owned wrapper is unchanged. Lifecycle hooks stay in place."
-                 : "Wrap the existing status-line command while preserving its input and output, or install a silent forwarder if none exists. Creating a status line may hide Claude’s built-in footer hints. Runtime compatibility is unverified.")
+            Text("Restore the exact original status line if the wrapper is unchanged. If another app replaced it, clear only Bunlet's record. Lifecycle hooks and usage limits are not affected.")
         } else if removing {
             Text("Only unchanged, uniquely owned entries can be removed. Finish other configuration edits first. Disconnect pauses this provider before removal, and its sessions leave the list.")
         } else {
@@ -190,8 +194,7 @@ struct ProviderSetupView: View {
         case .remove: "Remove owned hooks for"
         case .disconnect: "Disconnect"
         case .repair: "Repair"
-        case .connectQuota: "Connect quota for"
-        case .removeQuota: "Remove quota forwarding for"
+        case .removeStatusLine: "Remove the old status line for"
         case .connectActions: "Connect local responses for"
         case .removeActions: "Remove local responses for"
         default: "Connect"

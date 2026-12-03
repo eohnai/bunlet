@@ -215,13 +215,14 @@ public struct ProviderSetupService: Sendable {
             let target = HookSetupTarget(configurationPath: context.configurationDirectory.appendingPathComponent(name).path,
                 parentDevice: configuration.device, parentInode: configuration.inode, helperPath: record.target.helperPath)
             guard let hooks = hooks.data else { return .conflict }
-            if context.scope == .claudeQuota, record.target.helperPath == context.helperURL.path,
+            if context.scope == .claudeQuota,
                ClaudeStatusLinePlanner.replacedOutside(configuration: hooks, ownership: owner, target: target) {
                 return .replacedOutside
             }
             try ProviderSetupPlanners.verifyInstalled(hooks, ownership: owner, target: target, agent: context.agent,
                                                       scope: context.scope)
-            guard record.target.helperPath == context.helperURL.path else { return .conflict }
+            // A status-line wrapper is only ever removed, so it may name a copy of Bunlet that has moved or gone.
+            guard context.scope == .claudeQuota || record.target.helperPath == context.helperURL.path else { return .conflict }
             return .owned
         } catch {
             return .conflict

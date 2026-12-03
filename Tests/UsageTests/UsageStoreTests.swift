@@ -1,3 +1,4 @@
+import EventBridge
 import Foundation
 import Testing
 @testable import Usage
@@ -60,16 +61,23 @@ struct UsageStoreTests {
         #expect(snapshot.failure == nil)
     }
 
-    @Test func aClaudeReadingWithoutLimitsKeepsTheLastQuota() throws {
+    /// Decision 0041: a brief failure keeps Claude's number, but one that its source can no longer confirm goes.
+    @Test(arguments: [(UsageFailure.timedOut, true), (.sourceUnavailable, true), (.signedOut, false), (.outdated, false),
+                      (.notInstalled, false), (.malformed, false), (.awaitingSource, false)])
+    func claudeKeepsItsLastNumberOnlyThroughBriefFailures(failure: UsageFailure, keeps: Bool) throws {
         let store = UsageStore()
-        let source = UsageValidation.claudeSourcePrefix + String(repeating: "a", count: 64)
-        let quota = Data(#"{"rate_limits":{"five_hour":{"used_percentage":20}}}"#.utf8)
-        let first = try ClaudeUsageProvider.parse(quota, sourceID: source, receivedAtMs: 1_000)
-        let second = try ClaudeUsageProvider.parse(Data(#"{"context_window":{"total_input_tokens":180}}"#.utf8),
-                                                   sourceID: source, receivedAtMs: 2_000)
-        store.receiveClaudeBatch([first, second], lost: false, rejected: false)
-        #expect(store.lastClaudeReceiptMs == second.receivedAtMs)
-        #expect(store.snapshots(activeProviders: [.claude]).first?.observation == first)
+        let now = Int64(Date().timeIntervalSince1970 * 1000)
+        #expect(store.apply(observation(provider: "claude", receipt: now - 1000)))
+        #expect(store.apply(.failed(.claude, sourceID: "source", failure)))
+        let snapshot = try #require(store.snapshots(activeProviders: [.claude]).first)
+        #expect(snapshot.observation.windows.isEmpty == !keeps && snapshot.failure == failure)
+    }
+
+    @Test func anAgentThatIsNotInstalledGetsNoBadgeOfItsOwn() {
+        let store = UsageStore()
+        #expect(store.apply(.failed(.claude, sourceID: "source", .notInstalled)))
+        #expect(store.providersWithReadings.isEmpty)
+        #expect(store.snapshots(activeProviders: [.claude]).first?.failure == .notInstalled)
     }
 
     @Test func providersWithReadingsIncludeEveryKeptSource() {

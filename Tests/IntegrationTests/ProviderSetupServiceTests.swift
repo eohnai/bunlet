@@ -47,81 +47,111 @@ struct ProviderSetupServiceTests {
         #expect(try Data(contentsOf: configFile) == original)
     }
 
-    /// Decision 0031: a status line replaced outside Bunlet no longer leaves a stale record that blocks every action.
-    @Test func claudeQuotaRecoversWhenTheStatusLineIsReplacedOutsideBunlet() async throws {
-        let root = URL(fileURLWithPath: "/private/tmp/bunlet-quota-\(UUID().uuidString)", isDirectory: true)
-        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: false,
-                                               attributes: [.posixPermissions: 0o700])
-        defer { try? FileManager.default.removeItem(at: root) }
-        let executable = root.appendingPathComponent("claude")
-        try "#!/bin/sh\n[ \"$1\" = --version ] || exit 1\nprintf '%s\\n' '2.1.325 (Claude Code)'\n"
-            .write(to: executable, atomically: true, encoding: .utf8)
-        try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: executable.path)
-        let helper = root.appendingPathComponent("NotchPetStatusLine")
-        try FileManager.default.copyItem(at: executable, to: helper)
-        let configuration = root.appendingPathComponent("configuration", isDirectory: true)
-        try FileManager.default.createDirectory(at: configuration, withIntermediateDirectories: false,
-                                               attributes: [.posixPermissions: 0o700])
-        let settings = configuration.appendingPathComponent(Agent.claude.hookConfigurationName)
-        let statusLine: (String) -> Data = { Data(#"{"theme":"dark","statusLine":{"type":"command","command":"\#($0)"}}"#.utf8) }
-        try statusLine("fictional-first-line").write(to: settings)
-        let context = ProviderSetupContext(configurationDirectory: configuration,
-            ownershipDirectory: root.appendingPathComponent("ownership"), helperURL: helper,
-            executableURL: executable, agent: .claude, scope: .claudeQuota)
+    /// A configuration folder in the state that Bunlet left before decision 0041, when it still wrapped the status line.
+    private struct OldStatusLine {
+        static let original = #"{"theme":"dark","statusLine":{"type":"command","command":"fictional-first-line"}}"#
+        let root: URL
+        let settings: URL
+        let context: ProviderSetupContext
         let service = ProviderSetupService()
-        #expect(try await service.executeAndInspect(.connect, context: context).inspection.ownership == .owned)
 
-        // Another app writes its own wrapper over Bunlet's.
-        let replacement = statusLine("fictional-other-wrapper")
-        try replacement.write(to: settings)
-        #expect(await service.check(context).ownership == .replacedOutside)
-
-        // Connect wraps the replacement and keeps its command.
-        #expect(try await service.executeAndInspect(.connect, context: context).inspection.ownership == .owned)
-        let rewrapped = String(decoding: try Data(contentsOf: settings), as: UTF8.self)
-        #expect(rewrapped.contains("NotchPetStatusLine") && rewrapped.contains("fictional-other-wrapper")
-                && rewrapped.contains(#""theme":"dark""#))
-
-        // Remove after another replacement clears only Bunlet's record.
-        try replacement.write(to: settings)
-        #expect(try await service.execute(.remove, context: context) == .removed)
-        #expect(try Data(contentsOf: settings) == replacement)
-        #expect(await service.check(context).ownership == .notOwned)
+        /// The wrapper names a copy of Bunlet that no longer exists, unlike `context`.
+        init() throws {
+            root = URL(fileURLWithPath: "/private/tmp/bunlet-status-line-\(UUID().uuidString)", isDirectory: true)
+            let configuration = root.appendingPathComponent("configuration", isDirectory: true)
+            let records = root.appendingPathComponent("ownership", isDirectory: true)
+            for folder in [root, configuration, records] {
+                try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: false,
+                                                       attributes: [.posixPermissions: 0o700])
+            }
+            settings = configuration.appendingPathComponent(Agent.claude.hookConfigurationName)
+            context = ProviderSetupContext(configurationDirectory: configuration, ownershipDirectory: records,
+                helperURL: root.appendingPathComponent("NotchPetStatusLine"), executableURL: nil, agent: .claude,
+                scope: .claudeQuota)
+            let directory = try HookFileDirectory(configuration)
+            let target = HookSetupTarget(configurationPath: settings.path, parentDevice: directory.device,
+                                         parentInode: directory.inode, helperPath: "/fictional/gone/NotchPetStatusLine")
+            let document = try HookConfigurationJSON(data: Data(Self.original.utf8))
+            let value = document.rawValue(at: [.key("statusLine")])
+            let installed = try ClaudeStatusLinePlanner.installedValue(original: value, target: target)
+            try HookGroupEdits.setting(.key("statusLine"), value: installed, in: document).write(to: settings)
+            let record = records.appendingPathComponent(ProviderSetupScope.claudeQuota.ownershipName)
+            try JSONEncoder().encode(StatusLineOwnership(version: 1, kind: "claudeStatusLine", agent: .claude,
+                installationID: UUID(), target: target, original: value, installed: installed)).write(to: record)
+            try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: record.path)
+        }
     }
 
-    @Test func claudeQuotaKeepsTreatingALookalikeReplacementAsAConflict() async throws {
-        let root = URL(fileURLWithPath: "/private/tmp/bunlet-quota-\(UUID().uuidString)", isDirectory: true)
-        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: false,
-                                               attributes: [.posixPermissions: 0o700])
-        defer { try? FileManager.default.removeItem(at: root) }
-        let executable = root.appendingPathComponent("claude")
-        try "#!/bin/sh\n[ \"$1\" = --version ] || exit 1\nprintf '%s\\n' '2.1.325 (Claude Code)'\n"
-            .write(to: executable, atomically: true, encoding: .utf8)
-        try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: executable.path)
-        let helper = root.appendingPathComponent("NotchPetStatusLine")
-        try FileManager.default.copyItem(at: executable, to: helper)
-        let configuration = root.appendingPathComponent("configuration", isDirectory: true)
-        try FileManager.default.createDirectory(at: configuration, withIntermediateDirectories: false,
-                                               attributes: [.posixPermissions: 0o700])
-        let settings = configuration.appendingPathComponent(Agent.claude.hookConfigurationName)
-        try Data("{}".utf8).write(to: settings)
-        let context = ProviderSetupContext(configurationDirectory: configuration,
-            ownershipDirectory: root.appendingPathComponent("ownership"), helperURL: helper,
-            executableURL: executable, agent: .claude, scope: .claudeQuota)
-        let service = ProviderSetupService()
-        #expect(try await service.executeAndInspect(.connect, context: context).inspection.ownership == .owned)
+    @Test func anOldStatusLineWrapperIsRemovedEvenWhenItsBunletIsGone() async throws {
+        let old = try OldStatusLine()
+        defer { try? FileManager.default.removeItem(at: old.root) }
+        #expect(await old.service.check(old.context).ownership == .owned)
+        #expect(try await old.service.execute(.remove, context: old.context) == .removed)
+        #expect(try String(contentsOf: old.settings, encoding: .utf8) == OldStatusLine.original)
+        #expect(await old.service.check(old.context).ownership == .notOwned)
+    }
 
-        // An edited copy of Bunlet's own wrapper is not a replacement Bunlet may adopt or discard.
+    @Test func removingAReplacedWrapperClearsOnlyTheRecord() async throws {
+        let old = try OldStatusLine()
+        defer { try? FileManager.default.removeItem(at: old.root) }
+        // The other app's script may itself call Bunlet's helper. Only the value in the settings decides.
+        let replacement = Data(#"{"statusLine":{"type":"command","command":"fictional-other-wrapper"}}"#.utf8)
+        try replacement.write(to: old.settings)
+        #expect(await old.service.check(old.context).ownership == .replacedOutside)
+        #expect(try await old.service.execute(.remove, context: old.context) == .removed)
+        #expect(try Data(contentsOf: old.settings) == replacement)
+        #expect(await old.service.check(old.context).ownership == .notOwned)
+    }
+
+    @Test func anEditedWrapperIsLeftAlone() async throws {
+        let old = try OldStatusLine()
+        defer { try? FileManager.default.removeItem(at: old.root) }
         let edited = Data(#"{"statusLine":{"type":"command","command":"/elsewhere/NotchPetStatusLine --edited"}}"#.utf8)
-        try edited.write(to: settings)
-        #expect(await service.check(context).ownership == .conflict)
+        try edited.write(to: old.settings)
+        #expect(await old.service.check(old.context).ownership == .conflict)
         await #expect(throws: ProviderSetupFailure.ownershipConflict) {
-            try await service.execute(.connect, context: context)
+            try await old.service.execute(.remove, context: old.context)
         }
-        await #expect(throws: ProviderSetupFailure.ownershipConflict) {
-            try await service.execute(.remove, context: context)
+        #expect(try Data(contentsOf: old.settings) == edited)
+    }
+
+    @Test func aStatusLineWrapperIsNeverInstalled() {
+        let target = HookSetupTarget(configurationPath: "/fictional/settings.json", parentDevice: 1, parentInode: 1,
+                                     helperPath: "/fictional/NotchPetStatusLine")
+        let input = HookSetupInput(agent: .claude, configuration: Data("{}".utf8), ownership: nil, target: target,
+                                   support: .documented(version: "2.1.332", helperAvailable: true), installationID: UUID())
+        #expect(ProviderSetupPlanners.plan(input, scope: .claudeQuota) == .unavailable(.unsupportedProvider))
+    }
+
+    /// Older setups still name the helper in Claude's settings, so it must keep running the user's command.
+    @Test func theOldHelperRunsTheOriginalCommandAndStopsALoop() throws {
+        // The helper is built beside this test bundle: Debug/Tests.xctest/Contents/MacOS/Tests.
+        var image = Dl_info()
+        try #require(dladdr(#dsohandle, &image) != 0)
+        var products = URL(fileURLWithPath: String(cString: try #require(image.dli_fname)))
+        for _ in 0..<4 { products.deleteLastPathComponent() }
+        let helper = products.appendingPathComponent("NotchPetStatusLine")
+        try #require(FileManager.default.isExecutableFile(atPath: helper.path))
+        let run = { (arguments: [String]) throws -> (String, Int32) in
+            let process = Process()
+            let input = Pipe()
+            let output = Pipe()
+            process.executableURL = helper
+            process.arguments = arguments
+            process.standardInput = input
+            process.standardOutput = output
+            try process.run()
+            _ = fcntl(input.fileHandleForWriting.fileDescriptor, F_SETNOSIGPIPE, 1)
+            try? input.fileHandleForWriting.write(contentsOf: Data("fictional-input".utf8))
+            try input.fileHandleForWriting.close()
+            let text = String(decoding: output.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
+            process.waitUntilExit()
+            return (text, process.terminationStatus)
         }
-        #expect(try Data(contentsOf: settings) == edited)
+        #expect(try run(["--command", "cat; exit 3"]) == ("fictional-input", 3))
+        #expect(try run([]) == ("", 0))
+        // The other app's script runs the helper again, which would run that script again.
+        #expect(try run(["--command", "echo once; '\(helper.path)' --command 'echo twice'"]) == ("once\n", 0))
     }
 
     @Test func postSaveVerificationReadsChangedFilesWithoutRepeatingCLIOrPolicyProbe() async throws {

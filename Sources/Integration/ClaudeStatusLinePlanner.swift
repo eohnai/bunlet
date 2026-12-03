@@ -11,38 +11,12 @@ struct StatusLineOwnership: Codable {
     let installed: Data
 }
 
+/// Removes the status-line wrapper that Bunlet installed before decision 0041. Nothing installs one any more.
 /// Only the statusLine value is owned. Other settings, including lifecycle hooks, stay untouched.
 enum ClaudeStatusLinePlanner {
     static let commandLimit = 16_384
     static let fieldLimit = 65_536
     private static let field: [JSONPathComponent] = [.key("statusLine")]
-
-    static func plan(_ input: HookSetupInput) -> HookSetupPlan {
-        guard input.agent == .claude else { return .unavailable(.unsupportedProvider) }
-        if let failure = ProviderHookPolicy.installationFailure(input.support, agent: .claude) { return .unavailable(failure) }
-        do {
-            let document = try HookConfigurationJSON(data: input.configuration ?? Data("{}".utf8))
-            if let ownership = input.ownership {
-                let owner = try validatedOwnership(ownership, target: input.target)
-                guard owner.installationID == input.installationID else { throw HookPlanningFailure.ownershipConflict }
-                // A replaced wrapper is installed again around whatever replaced it (decision 0031).
-                if !replacedOutside(configuration: input.configuration, ownership: ownership, target: input.target) {
-                    try verifyInstalled(document.data, ownership: ownership, target: input.target)
-                    return .unchanged
-                }
-            }
-            let original = document.rawValue(at: field)
-            try rejectLookalike(original, helper: input.target.helperPath)
-            let installed = try installedValue(original: original, target: input.target)
-            let candidate = try HookGroupEdits.setting(.key("statusLine"), value: installed, in: document)
-            let owner = StatusLineOwnership(version: 1, kind: "claudeStatusLine", agent: .claude,
-                installationID: input.installationID, target: input.target, original: original, installed: installed)
-            let encoded = try JSONEncoder().encode(owner)
-            guard encoded.count <= HookFileDirectory.byteLimit else { throw HookPlanningFailure.resourceLimit }
-            return .update(configuration: candidate, ownership: encoded)
-        } catch let failure as HookPlanningFailure { return .conflict(failure) }
-        catch { return .conflict(.malformedConfiguration) }
-    }
 
     static func remove(configuration: Data?, ownership: Data?, target: HookSetupTarget) -> HookSetupPlan {
         do {
@@ -82,8 +56,7 @@ enum ClaudeStatusLinePlanner {
     }
 
     /// True when a valid record's wrapper is gone and nothing that looks like Bunlet's helper took its place, which is
-    /// what happens when another app or the user rewrites `statusLine`. Without this, the stale record would block
-    /// Connect, Remove and launch repair alike.
+    /// what happens when another app or the user rewrites `statusLine`. Without this, the stale record would block Remove.
     static func replacedOutside(configuration: Data?, ownership: Data, target: HookSetupTarget) -> Bool {
         guard let configuration, let document = try? HookConfigurationJSON(data: configuration),
               let owner = try? validatedOwnership(ownership, target: target) else { return false }
@@ -98,7 +71,8 @@ enum ClaudeStatusLinePlanner {
         guard document.rawValue(at: field) == owner.installed else { throw HookPlanningFailure.ownershipConflict }
     }
 
-    private static func installedValue(original: Data?, target: HookSetupTarget) throws -> Data {
+    /// The exact value Bunlet used to install. A record is valid only if it names this value.
+    static func installedValue(original: Data?, target: HookSetupTarget) throws -> Data {
         try HookSetupPlanner.validateTarget(target)
         let quote: (String) -> String = { "'" + $0.replacingOccurrences(of: "'", with: "'\"'\"'") + "'" }
         var command = quote(target.helperPath)

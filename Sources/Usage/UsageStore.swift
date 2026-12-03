@@ -2,11 +2,16 @@ import EventBridge
 import Foundation
 import Observation
 
-public enum UsageFailure: String, Codable, Sendable {
+public enum UsageFailure: Error, Sendable {
     case awaitingSource, signedOut, unsupportedAccount, sourceUnavailable, malformed, timedOut
+    /// The agent's command-line program is missing, or too old to report limits.
+    case notInstalled, outdated
+
+    /// Only the user can fix these, so retrying soon does not help.
+    public var needsUser: Bool { self == .signedOut || self == .notInstalled || self == .outdated }
 }
 
-public struct UsageWindow: Codable, Equatable, Sendable {
+public struct UsageWindow: Equatable, Sendable {
     public let id: String
     public let usedPercent: Double
     public let durationMinutes: Int?
@@ -14,14 +19,20 @@ public struct UsageWindow: Codable, Equatable, Sendable {
 }
 
 /// Source identity distinguishes anonymous observations; it never asserts account identity.
-public struct UsageObservation: Codable, Equatable, Sendable {
+public struct UsageObservation: Equatable, Sendable {
     public let provider: String
     public let sourceID: String
     public let accountID: String?
-    public internal(set) var receivedAtMs: Int64
+    public let receivedAtMs: Int64
     public let measuredAtMs: Int64?
     public let windows: [UsageWindow]
     public let failure: UsageFailure?
+
+    public static func failed(_ agent: Agent, sourceID: String, _ failure: UsageFailure) -> UsageObservation {
+        UsageObservation(provider: agent.rawValue, sourceID: sourceID, accountID: nil,
+                         receivedAtMs: Int64(Date().timeIntervalSince1970 * 1000),
+                         measuredAtMs: nil, windows: [], failure: failure)
+    }
 }
 
 /// A source's kept quota reading as the badge shows it (decision 0036).
@@ -36,31 +47,17 @@ public struct UsageSnapshot: Equatable, Sendable {
     }
 }
 
-public enum UsageReceiverState: Equatable, Sendable {
-    case stopped, listening, unavailable
-}
-
 @MainActor
 @Observable
 public final class UsageStore {
     public private(set) var observations: [UsageObservation] = []
     /// A failed or empty refresh after a kept reading, by source. A later reading with windows clears it.
     private var failures: [String: UsageFailure] = [:]
-    public private(set) var receiverState: UsageReceiverState = .stopped
-    public private(set) var lastClaudeReceiptMs: Int64?
-    public private(set) var intakeLost = false
-    public private(set) var invalidIntake = false
-    public private(set) var capacityReached = false
+    /// Agents whose limits are being read now.
+    public private(set) var reading: Set<Agent> = []
 
-    public func setReceiverState(_ state: UsageReceiverState) { receiverState = state }
-
-    public func receiveClaudeBatch(_ batch: [UsageObservation], lost: Bool, rejected: Bool) {
-        intakeLost = intakeLost || lost
-        invalidIntake = invalidIntake || rejected
-        for observation in batch where UsageValidation.acceptsClaudeIngress(observation) {
-            guard apply(observation) else { continue }
-            lastClaudeReceiptMs = observation.receivedAtMs
-        }
+    public func setReading(_ isReading: Bool, for agent: Agent) {
+        if isReading { reading.insert(agent) } else { reading.remove(agent) }
     }
 
     public init() { }
@@ -77,7 +74,7 @@ public final class UsageStore {
         failures = failures.filter { entry in observations.contains { Self.key($0) == entry.key } }
         if let index = observations.firstIndex(where: { Self.key($0) == key }) {
             guard observation.receivedAtMs >= observations[index].receivedAtMs else { return false }
-            if observation.windows.isEmpty, !observations[index].windows.isEmpty {
+            if observation.windows.isEmpty, !observations[index].windows.isEmpty, !Self.endsReading(observation) {
                 // Decision 0036: a failed or empty read never hides the last good reading.
                 failures[key] = observation.failure ?? .awaitingSource
             } else {
@@ -85,14 +82,16 @@ public final class UsageStore {
                 failures[key] = nil
             }
         } else {
-            guard observations.count < 128 else {
-                capacityReached = true
-                return false
-            }
+            guard observations.count < 128 else { return false }
             observations.append(observation)
         }
-        capacityReached = false
         return true
+    }
+
+    /// Claude's last number goes when its source can no longer confirm it. A brief failure keeps it (decision 0041).
+    private static func endsReading(_ observation: UsageObservation) -> Bool {
+        observation.provider == Agent.claude.rawValue
+            && observation.failure != .timedOut && observation.failure != .sourceUnavailable
     }
 
     public func snapshots(activeProviders: Set<Agent>) -> [UsageSnapshot] {
@@ -104,8 +103,9 @@ public final class UsageStore {
     }
 
     /// Agents with any kept reading. Their badges stay after their sessions leave the list (decision 0036).
+    /// An agent that is not installed gets no badge of its own.
     public var providersWithReadings: Set<Agent> {
-        Set(observations.compactMap { Agent(rawValue: $0.provider) })
+        Set(observations.filter { $0.failure != .notInstalled }.compactMap { Agent(rawValue: $0.provider) })
     }
 
     private static func key(_ observation: UsageObservation) -> String {
