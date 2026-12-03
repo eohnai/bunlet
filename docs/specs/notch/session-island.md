@@ -13,9 +13,9 @@ inside it takes the pointer. `IslandGeometry` computes the frame. Exact values a
 
 - **Closed:** a pill as tall as the notch with the phase icon, the session count, and a label on screens without a
   notch. On a notched screen it reaches up to 1 pt below the safe area, to hide the step where the cutout meets the
-  sides. Edges align to display pixels at the screen's backing scale. **Notch width** adds 0 to 30 points and defaults
-  to 30. On a 179-point notch with a 33-point menu bar, the default body is 281 × 33 points without a listed session
-  and 287 × 33 with a listed session. The top flares sit outside the body. Saved width settings take precedence.
+  sides. Edges align to display pixels at the screen's backing scale. On a notched screen the body is 56 points
+  wider than the notch, with or without sessions: 241 points on a 185-point notch and 235 on a 179-point one. The top
+  flares sit outside the body. **Notch width** adds 0 to 30 points and defaults to 0. Saved values are kept.
 - **Opening:** clicking the pill opens the panel. With **Open by** set to Hover (the default), resting the pointer on
   the pill for the **Hover delay** (0.2 seconds by default) opens it too.
 - **Closing:** a click anywhere outside the island closes it, whether **Open by** is Hover or Click. This includes clicks
@@ -93,3 +93,7 @@ listed row is selected.
   `5h` label was rejected, because the user preferred a wider island. (2026-11-28) Since
   [0037](../../decisions/0037-revamp-settings-to-match-reference-0-1-49.md) the width is **Maximum panel width**, with
   724 as its default; below about 700 the badges drop their countdowns again.
+- **Make the closed island the notch plus 56 points, like the reference 0.1.50.** The earlier target of 281 points was
+  measured while the reference showed its update icon, which makes it 40 points wider. It was also read against a
+  179-point notch, but the screen's notch is 185. The reference also lets the width shrink by 30 points. Bunlet does not,
+  because its icon needs 26 of the 28 points beside the notch. (2026-12-03)
