@@ -6,9 +6,13 @@ summary: Each session row shows its agent, folder, prompt timer and previews. A 
 
 ## How it works
 
-A row has a 32-point phase icon, the agent badge in its color, the project folder name, a short session ID chip when
-two sessions share a folder, and a timer chip. Below it are "You: {prompt preview}", then "Using {tool}" while working
-or the reply preview when done ([0019](../../decisions/0019-show-prompt-and-reply-previews.md)). Paths inside the session
+A row has a 32-point phase icon, the agent badge in its color (Codex, Claude Code or Cursor), the project folder name,
+a short session ID chip when two sessions share a folder, and a timer chip. Codex and Claude Code show their logo before
+the badge. Cursor has no bundled logo, so its badge is text only. A chip before the timer names the terminal or app the
+session runs in, such as Otty, tmux or ChatGPT. It is left out when the host is unknown or its app is not installed, and
+when a long folder name needs the room in the narrow pet panel. Inside tmux the chip says tmux, because the outer
+terminal's name can be out of date. Below the headline are "You: {prompt preview}", then
+"Using {tool}" while working or the reply preview when done ([0019](../../decisions/0019-show-prompt-and-reply-previews.md)). Paths inside the session
 folder are shown relative to it. A failed Claude turn shows **Failed**.
 
 The phase icon is a hare: blue while working, orange while waiting for an approval or answer, green when the response

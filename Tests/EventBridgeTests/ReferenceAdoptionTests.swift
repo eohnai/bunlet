@@ -80,6 +80,11 @@ struct ReferenceAdoptionTests {
 
     // MARK: Cursor CLI
 
+    /// Cursor's Agents window reports sessions too, so the shown name must not claim the CLI.
+    @Test func cursorNameCoversItsAppAndCLI() {
+        #expect(Agent.cursor.displayName == "Cursor")
+    }
+
     @Test func cursorPromptBecomesASubmitWithItsGenerationAsTheTurn() throws {
         let envelope = try HookEnvelopeV1.project(rawHook: raw([
             "hook_event_name": "beforeSubmitPrompt", "conversation_id": "conv", "generation_id": "gen",
