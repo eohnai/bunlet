@@ -18,7 +18,7 @@ struct NotchSessionView: View {
     var navigation: TerminalNavigation? = nil
     var actions: LocalActionController? = nil
     var replies: TerminalReplyController? = nil
-    var tokens: TokenLedger? = nil
+    var tokens: TokenStatistics? = nil
     var beginInput: () -> Void = {}
     var endInput: () -> Void = {}
     var onOpenSettings: () -> Void = {}
@@ -185,7 +185,9 @@ struct NotchSessionView: View {
     }
 
     private var todayTokenLabel: String? {
-        guard settings?.showTokenCount ?? true, let today = tokens?.total(on: .now), today > 0 else { return nil }
+        guard settings?.showTokenCount ?? true, let tokens, tokens.isOn else { return nil }
+        let today = tokens.total(on: .now)
+        guard today > 0 else { return nil }
         return StatisticsSettingsPage.format(today)
     }
 
@@ -324,7 +326,7 @@ struct NotchSessionView: View {
     }
 }
 
-/// Today's Claude tokens. Opens the page that shows the other days.
+/// Today's Claude Code and Codex tokens. Opens the page that shows the other days.
 private struct TodayTokensButton: View {
     let today: String
     let action: () -> Void
@@ -339,8 +341,8 @@ private struct TodayTokensButton: View {
         }
         .buttonStyle(.plain)
         .onHover { hovering = $0 }
-        .help("Claude Code tokens today. Click for statistics.")
-        .accessibilityLabel("\(today) Claude Code tokens today")
+        .help("Claude Code and Codex tokens today, including cached context. Click for statistics.")
+        .accessibilityLabel("\(today) Claude Code and Codex tokens today")
         .accessibilityHint("Opens Statistics in Settings")
     }
 }

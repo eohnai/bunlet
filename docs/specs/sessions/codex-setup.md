@@ -30,7 +30,7 @@ show as untested ([0026](../../decisions/0026-any-agent-version-and-any-terminal
 - Unsupported versions, disabled hooks, a missing helper, unsafe paths and invalid configuration produce a short
   message and no change.
 - Inputs, outputs, ownership records and recovery data are each limited to 262,144 bytes. Duplicate JSON keys are rejected.
-- Bunlet reads no credentials, authentication files or transcripts.
+- Setup reads no credentials, authentication files or transcripts.
 - Turning Codex off, Disconnect and Remove pause it, so the next launch does not add the hooks back.
 
 ## Out of scope

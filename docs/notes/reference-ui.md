@@ -175,7 +175,7 @@ All cards use the card border/fill from the palette. Headers are 5×8 padding wi
 | Approval/question buttons | Only for verified local channels: Claude, and Codex when **Approve in** is Bunlet. Otherwise the card shows "Jump to terminal" guidance |
 | Always allow | Shown when Claude sends permission suggestions. Plan confirmation is omitted |
 | Follow-up | Claude's Stop-hook reply window first, then typed only into an Otty or tmux pane ([0025](../decisions/0025-adopt-more-reference-behavior.md)) |
-| Subagents, token totals | A subagent count under the session, and today's Claude tokens on the right of the top row |
+| Subagents, token totals | A subagent count under the session, and today's Claude Code and Codex tokens on the right of the top row while counting is on |
 | Sound toggle | Between Clear all and Settings |
 | Remote badge, update tag, SSH/cloud status | Omitted |
 | Shortcuts | Seven rebindable shortcuts, and Esc collapses |

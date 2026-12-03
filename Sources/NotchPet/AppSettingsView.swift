@@ -60,7 +60,7 @@ struct AppSettingsActions {
     var localActions: () -> LocalActionController? = { nil }
     var petLibrary: () -> PetLibraryModel? = { nil }
     var navigation: () -> TerminalNavigation? = { nil }
-    var tokens: () -> TokenLedger? = { nil }
+    var tokens: () -> TokenStatistics? = { nil }
 }
 
 struct AppSettingsView: View {
@@ -164,7 +164,7 @@ struct AppSettingsView: View {
         case .petsAndIcons: PetsAndIconsSettingsPage(defaults: defaults, actions: actions)
         case .sound: SoundSettingsPage(settings: settings)
         case .shortcuts: ShortcutsSettingsPage(settings: settings)
-        case .statistics: StatisticsSettingsPage(ledger: actions.tokens())
+        case .statistics: StatisticsSettingsPage(tokens: actions.tokens())
         case .about: AboutSettingsPage(updater: actions.updater)
         }
     }

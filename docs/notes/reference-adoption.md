@@ -133,7 +133,7 @@ an inbox of island notifications.
 | Allow once, deny, allow always, answers, follow-ups | Adopted through verified channels | [Local responses](../specs/actions/local-responses.md). Typed follow-ups only for Otty and tmux. |
 | Status-line wrapper for Claude quota | Adopted, as a native helper | Bunlet reads only `used_percentage` and recovers when another app replaces the wrapper ([0031](../decisions/0031-recover-a-replaced-claude-status-line.md)). |
 | Quota badges | Adopted with differences | Bunlet shows percent left by default, keeps the last reading with no stale marker ([0036](../decisions/0036-keep-the-last-quota-reading.md)), fits each side of the notch, and moved today's tokens to the right. |
-| Token counts from transcripts | Not adopted | Bunlet reads the status line instead ([0019](../decisions/0019-show-prompt-and-reply-previews.md)), which currently undercounts. |
+| Token counts from transcripts | Adopted for Claude Code and Codex, off by default | Bunlet reads only token counts and sends nothing ([0040](../decisions/0040-count-tokens-from-local-transcripts.md)). |
 | Pet mode, seven-row sprite sheets | Adopted | [0020](../decisions/0020-one-app-with-pet-mode.md), [custom artwork](../specs/pets/custom-artwork.md) |
 | Elapsed timer | Different | Bunlet times the current prompt, not the whole session. |
 | Status hint, replaceable sounds, welcome window, debug scenarios, language switch | Not decided | Candidates. The debug window would make on-screen checks easier. |

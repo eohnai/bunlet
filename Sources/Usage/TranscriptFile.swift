@@ -15,10 +15,12 @@ enum TranscriptFile {
     static let lineLimit = 16 * 1024 * 1024
     private static let chunkSize = 256 * 1024
 
-    /// Transcripts under `root` changed since `modifiedMs`. Symbolic links are never followed.
+    /// Transcripts under `root` changed since `modifiedMs`. `root` may be a link, but links inside it are never followed.
     static func find(in root: URL, modifiedSinceMs: Int64) -> [URL] {
         let keys: Set<URLResourceKey> = [.isRegularFileKey, .contentModificationDateKey]
-        guard let files = FileManager.default.enumerator(at: root, includingPropertiesForKeys: Array(keys)) else { return [] }
+        guard let path = realPath(root.path),
+              let files = FileManager.default.enumerator(at: URL(fileURLWithPath: path, isDirectory: true),
+                                                         includingPropertiesForKeys: Array(keys)) else { return [] }
         return files.compactMap { item in
             guard let url = item as? URL, url.pathExtension == "jsonl",
                   let values = try? url.resourceValues(forKeys: keys), values.isRegularFile == true,
@@ -90,7 +92,7 @@ enum TranscriptFile {
         }
     }
 
-    private static func realPath(_ path: String) -> String? {
+    static func realPath(_ path: String) -> String? {
         guard let resolved = realpath(path, nil) else { return nil }
         defer { free(resolved) }
         return String(cString: resolved)

@@ -5,8 +5,9 @@ Cursor CLI, in a terminal or in the ChatGPT and Claude desktop apps) in an islan
 island the user can see what each agent is doing, answer its requests, check quota, and jump back to it. A pet rabbit
 lives in the island and reacts to the sessions.
 
-Bunlet observes agents only through their official hooks and status line. It never reads transcripts or credentials,
-and it changes agent configuration only through its own recorded, reversible entries.
+Bunlet observes agents only through their official hooks and status line. It never reads credentials, and it changes
+agent configuration only through its own recorded, reversible entries. It opens transcripts only to count tokens, and
+only while the user turns that on ([0040](../decisions/0040-count-tokens-from-local-transcripts.md)).
 
 Each spec describes how a feature works now and what is left to do. Code is the source of truth when they disagree.
 Git history holds earlier versions and the work that led here ([0033](../decisions/0033-docs-describe-the-present.md)).
@@ -51,8 +52,8 @@ fits together.
   Server while a Codex session is active.
 - [Claude allowance](usage/claude-allowance.md): Claude Code's status line forwards its 5-hour and weekly limits to
   Bunlet through a wrapper that keeps the original output.
-- [Token statistics](telemetry/statistics.md): Settings → Statistics shows daily Claude Code token totals from the
-  status line. The counting is known to undercount.
+- [Token statistics](telemetry/statistics.md): Settings → Statistics shows daily Claude Code and Codex token
+  totals from local session files, when the user turns counting on.
 
 ## Actions
 

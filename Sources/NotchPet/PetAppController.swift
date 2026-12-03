@@ -33,8 +33,8 @@ final class PetAppController: NSObject, NSApplicationDelegate {
     }
     @ObservationIgnored private lazy var navigation = TerminalNavigation(defaults: defaults, sessions: sessions)
     @ObservationIgnored private lazy var replies = TerminalReplyController(sessions: sessions)
-    /// Daily Claude token totals from status-line readings (decision 0025).
-    @ObservationIgnored private lazy var tokens = TokenLedger(defaults: defaults)
+    /// Token totals from local transcripts, read only while the user's switch is on (decision 0040).
+    @ObservationIgnored private lazy var tokens = TokenStatistics(defaults: defaults)
     @ObservationIgnored private lazy var petLibrary = PetLibraryModel(defaults: defaults) { [weak self] presentation in
         self?.pet?.setArtwork(presentation)
     }
@@ -89,7 +89,7 @@ final class PetAppController: NSObject, NSApplicationDelegate {
             guard let self else { return nil }
             let service = AgentServices(sessionStore: self.sessions, usageStore: self.usage,
                                         enabledProviders: self.providerMonitoring.enabledProviders,
-                                        actions: self.localActions, tokens: self.tokens)
+                                        actions: self.localActions)
             self.agents = service
             return service
         }
@@ -103,6 +103,7 @@ final class PetAppController: NSObject, NSApplicationDelegate {
         navigation.start()
         petLibrary.start()
         petReactions.start()
+        tokens.start()
         features.start()
         settings = PetSettingsController(defaults: defaults, features: features, settings: preferences, updater: updater,
             onRemoveAllHooks: { [weak self] in self?.removeAllHooks() }, onSizeChange: { [weak self] size in
@@ -227,6 +228,7 @@ final class PetAppController: NSObject, NSApplicationDelegate {
         replies.stop()
         petLibrary.cancel()
         petReactions.stop()
+        tokens.stop()
         runtimes.apply([])
         pet?.writeEvidence(phase: "terminated", agentsEnabled: false, focusBefore: focusBefore)
     }

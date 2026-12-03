@@ -10,7 +10,11 @@ public struct TokenUsage: Codable, Equatable, Sendable {
     public var cacheRead: Int64 = 0
     public var output: Int64 = 0
 
-    public var total: Int64 { input + cacheWrite + cacheRead + output }
+    public var total: Int64 { fresh + cacheRead }
+    /// Everything except context the agent read again from its cache.
+    public var fresh: Int64 { input + cacheWrite + output }
+
+    static let limit: Int64 = 1_000_000_000_000
 
     public init(input: Int64 = 0, cacheWrite: Int64 = 0, cacheRead: Int64 = 0, output: Int64 = 0) {
         self.input = input
@@ -20,7 +24,7 @@ public struct TokenUsage: Codable, Equatable, Sendable {
     }
 
     var isValid: Bool {
-        [input, cacheWrite, cacheRead, output].allSatisfy { (0...TokenTotals.limit).contains($0) }
+        [input, cacheWrite, cacheRead, output].allSatisfy { (0...Self.limit).contains($0) }
     }
 
     func merging(_ other: TokenUsage, _ combine: (Int64, Int64) -> Int64) -> TokenUsage {

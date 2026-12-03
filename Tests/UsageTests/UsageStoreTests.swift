@@ -60,24 +60,14 @@ struct UsageStoreTests {
         #expect(snapshot.failure == nil)
     }
 
-    @Test func tokenOnlyClaudeReadingReachesStatisticsAndKeepsQuota() throws {
+    @Test func aClaudeReadingWithoutLimitsKeepsTheLastQuota() throws {
         let store = UsageStore()
-        let suite = "bunlet-usage-store-\(UUID().uuidString)"
-        let defaults = try #require(UserDefaults(suiteName: suite))
-        defer { defaults.removePersistentDomain(forName: suite) }
-        let ledger = TokenLedger(defaults: defaults)
         let source = UsageValidation.claudeSourcePrefix + String(repeating: "a", count: 64)
-        let quota = Data(#"{"rate_limits":{"five_hour":{"used_percentage":20}},"context_window":{"total_input_tokens":100,"total_output_tokens":20}}"#.utf8)
-        let tokensOnly = Data(#"{"context_window":{"total_input_tokens":180,"total_output_tokens":25}}"#.utf8)
+        let quota = Data(#"{"rate_limits":{"five_hour":{"used_percentage":20}}}"#.utf8)
         let first = try ClaudeUsageProvider.parse(quota, sourceID: source, receivedAtMs: 1_000)
-        let second = try ClaudeUsageProvider.parse(tokensOnly, sourceID: source, receivedAtMs: 2_000)
-        let date = Date(timeIntervalSince1970: 1)
-
-        store.receiveClaudeBatch([first], lost: false, rejected: false, onAccepted: ledger.record)
-        #expect(ledger.total(on: date) == 120)
-        store.receiveClaudeBatch([second], lost: false, rejected: false, onAccepted: ledger.record)
-
-        #expect(ledger.total(on: date) == 205)
+        let second = try ClaudeUsageProvider.parse(Data(#"{"context_window":{"total_input_tokens":180}}"#.utf8),
+                                                   sourceID: source, receivedAtMs: 2_000)
+        store.receiveClaudeBatch([first, second], lost: false, rejected: false)
         #expect(store.lastClaudeReceiptMs == second.receivedAtMs)
         #expect(store.snapshots(activeProviders: [.claude]).first?.observation == first)
     }
