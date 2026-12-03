@@ -129,7 +129,7 @@ struct ProviderHookTransaction {
             setupTarget = target(configuration, helper: context.helperURL.path)
             let installationID: UUID
             if let owner = previousOwner.data {
-                installationID = try validateOwner(owner, target: setupTarget)
+                installationID = try validateOwner(owner, target: setupTarget.checking(try HookSetupTarget.recorded(in: owner)))
             } else {
                 installationID = UUID()
             }
@@ -261,7 +261,8 @@ struct ProviderHookTransaction {
             throw ProviderSetupFailure.recoveryRequired
         }
         if let previous = journal.previousOwnership {
-            _ = try validateOwner(previous, target: journal.target)
+            // A connect that moved entries to the launcher replaced a record that names the app's own helper.
+            _ = try validateOwner(previous, target: journal.target.checking(try HookSetupTarget.recorded(in: previous)))
         }
         switch journal.operation {
         case .connect:

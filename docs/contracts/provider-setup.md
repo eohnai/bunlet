@@ -14,7 +14,8 @@ trust or changes permissions.
   managed-only policy prevents installation; unknown policy permits an explicitly unverified
   installation, with clear guidance that hooks may not run. No settings are enabled automatically.
 - Codex writes only hooks.json; Claude lifecycle writes only the hooks subtree in settings.json.
-  Both use separately owned command groups, shell-quoted absolute helper paths and timeout 3s.
+  Both use separately owned command groups, shell-quoted absolute launcher paths and timeout 3s.
+  Each launcher runs the helper of the same name in the copy of Bunlet that started last ([0043](../decisions/0043-run-hooks-through-fixed-launchers.md)).
   The silent observer helper keeps its own 250ms deadline. Existing settings/statusLine are preserved
   byte for byte. No hook command is run during planning or setup.
 - The same descriptor-relative guarded transaction owns locking, candidates, journal, digest and
@@ -60,8 +61,9 @@ Primary interface links:
 [Claude hooks](https://code.claude.com/docs/en/hooks),
 [Claude settings](https://code.claude.com/docs/en/settings).
 
-Repair never reconstructs edited/deleted owned groups from guesses. If the app/helper path moved,
-remove the old owned entries first, then Connect from the new location. Removal uses the recorded path
+Repair never reconstructs edited/deleted owned groups from guesses. Connect moves owned groups whose record names a
+helper inside an app (`…/X.app/Contents/MacOS/<name>`) to the launcher of the same name, by exact removal and
+reinsertion. Owned groups never move from one app to another. Removal uses the recorded path
 and does not need that old helper or the provider executable to exist.
 
 Interactive Claude setup owns PermissionRequest, Stop and an AskUserQuestion-only PreToolUse group,

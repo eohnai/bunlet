@@ -14,8 +14,10 @@ and feature behavior is in the [specs](specs/README.md).
 | `NotchPetStatusLine` | Claude Code refreshes a status line that an earlier Bunlet wrapped | Runs the user's original status line |
 | `NotchPetActionHook` | An agent fires a hook that waits for a reply | Holds the request open and returns the user's one explicit answer |
 
-The helpers live inside the app bundle. Agent configuration points at them by that path, so an in-place update keeps
-working.
+The helpers live inside the app bundle. Agent hooks run launchers in `~/Library/Application Support/NotchPet/Launchers/`
+instead, and each launch of Bunlet points the launchers at its own helpers. Hook entries therefore stay the same when
+Bunlet updates, moves, or another copy starts ([0043](decisions/0043-run-hooks-through-fixed-launchers.md)). The old status-line wrapper still names the helper inside the
+app.
 
 ## Targets
 
@@ -98,6 +100,7 @@ pane or activates the app. Navigation never affects monitoring.
 | Daily token totals (90 days). While counting is on, read positions and hashed response IDs | `~/Library/Application Support/NotchPet/Statistics/` | Too large for preferences |
 | Imported pets | `~/Library/Application Support/NotchPet/Pets/` | Validated data files |
 | Hook ownership records and journals | `~/Library/Application Support/NotchPet/Integrations/<agent>/` | Lets Bunlet remove only what it added |
+| Hook launchers | `~/Library/Application Support/NotchPet/Launchers/` | Rewritten at each launch to run that copy's helpers |
 | Credentials | The agents' own storage | Bunlet never reads or copies them |
 
 There is no database ([0003](decisions/0003-store-state-without-a-database.md)). Runtime files, imported packs and

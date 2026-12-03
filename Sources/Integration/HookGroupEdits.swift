@@ -15,11 +15,13 @@ public enum HookSetupPlanner {
             let groups = try definitions(input.target.helperPath, agent: input.agent, interactive: interactive)
             let document = try HookConfigurationJSON(data: input.configuration ?? Data("{}".utf8))
             if let record = input.ownership {
-                let owner = try validatedOwnership(record, target: input.target, agent: input.agent, interactive: interactive)
+                let recorded = input.target.checking(try HookSetupTarget.recorded(in: record))
+                let owner = try validatedOwnership(record, target: recorded, agent: input.agent, interactive: interactive)
                 guard owner.installationID == input.installationID else { throw HookPlanningFailure.ownershipConflict }
-                try verifyInstalled(document.data, ownership: record, target: input.target, agent: input.agent, interactive: interactive)
-                if owner.groups == groups { return .unchanged }
-                return try upgrade(input, owner: owner, record: record, groups: groups, interactive: interactive)
+                try verifyInstalled(document.data, ownership: record, target: recorded, agent: input.agent, interactive: interactive)
+                if recorded.helperPath == input.target.helperPath, owner.groups == groups { return .unchanged }
+                return try upgrade(input, owner: owner, record: record, recorded: recorded, groups: groups,
+                                   interactive: interactive)
             }
             let candidate = try HookGroupEdits.initialConfiguration(input.configuration, groups: groups,
                 helperName: URL(fileURLWithPath: input.target.helperPath).lastPathComponent)
@@ -35,11 +37,12 @@ public enum HookSetupPlanner {
         } catch { return .conflict(.malformedConfiguration) }
     }
 
-    /// An owned install from an earlier, smaller hook set (decision 0025 adds Claude's subagent events).
+    /// An owned install from an earlier, smaller hook set (decision 0025 adds Claude's subagent events), or one whose
+    /// entries run a helper inside an app (decision 0043).
     /// Removes exactly the recorded groups, then adds the current set, so the user's own entries are untouched.
-    private static func upgrade(_ input: HookSetupInput, owner: HookSetupOwnership, record: Data,
+    private static func upgrade(_ input: HookSetupInput, owner: HookSetupOwnership, record: Data, recorded: HookSetupTarget,
                                 groups: [String: Data], interactive: Bool) throws -> HookSetupPlan {
-        guard case .update(let cleaned, _) = remove(configuration: input.configuration, ownership: record, target: input.target,
+        guard case .update(let cleaned, _) = remove(configuration: input.configuration, ownership: record, target: recorded,
                                                     agent: input.agent, interactive: interactive) else {
             throw HookPlanningFailure.ownershipConflict
         }

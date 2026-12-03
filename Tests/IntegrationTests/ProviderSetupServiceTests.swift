@@ -99,6 +99,106 @@ struct ProviderSetupServiceTests {
         #expect(try Data(contentsOf: configFile) == original)
     }
 
+    /// Hooks written by a Bunlet version that named the helper inside the app (decision 0043).
+    private struct AppHooks {
+        static let original = Data(#"{"hooks":{"Stop":[{"hooks":[{"type":"command","command":"/usr/bin/true"}]}]}}"#.utf8)
+        let root = URL(fileURLWithPath: "/private/tmp/bunlet-move-\(UUID().uuidString)", isDirectory: true)
+        let agent: Agent
+        let service = ProviderSetupService()
+        var configFile: URL { root.appendingPathComponent("configuration").appendingPathComponent(agent.hookConfigurationName) }
+
+        init(agent: Agent) throws {
+            self.agent = agent
+            for folder in [root, root.appendingPathComponent("configuration")] {
+                try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: false,
+                                                       attributes: [.posixPermissions: 0o700])
+            }
+            let version = agent == .codex ? "codex-cli 0.169.0-alpha.11.1" : "2.1.325 (Claude Code)"
+            try "#!/bin/sh\n[ \"$1\" = --version ] || exit 1\nprintf '%s\\n' '\(version)'\n"
+                .write(to: root.appendingPathComponent("agent"), atomically: true, encoding: .utf8)
+            try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: root.appendingPathComponent("agent").path)
+            try Self.original.write(to: configFile)
+        }
+
+        /// A fictional copy of Bunlet with a lifecycle helper.
+        func app(_ name: String) throws -> URL {
+            let helpers = root.appendingPathComponent("\(name).app/Contents/MacOS", isDirectory: true)
+            try FileManager.default.createDirectory(at: helpers, withIntermediateDirectories: true)
+            for helper in HookLaunchers.helperNames {
+                try FileManager.default.copyItem(at: root.appendingPathComponent("agent"), to: helpers.appendingPathComponent(helper))
+            }
+            return helpers.appendingPathComponent("NotchPetHook")
+        }
+
+        func launcher(for app: URL) throws -> URL {
+            let folder = root.appendingPathComponent("Launchers", isDirectory: true)
+            try HookLaunchers.install(in: folder, helpers: app.deletingLastPathComponent())
+            return folder.appendingPathComponent("NotchPetHook")
+        }
+
+        func context(_ helper: URL) -> ProviderSetupContext {
+            ProviderSetupContext(configurationDirectory: root.appendingPathComponent("configuration"),
+                ownershipDirectory: root.appendingPathComponent("ownership"), helperURL: helper,
+                executableURL: root.appendingPathComponent("agent"), agent: agent)
+        }
+    }
+
+    @Test(arguments: [Agent.codex, .claude])
+    func hooksThatRunTheAppsHelperMoveToTheLauncher(agent: Agent) async throws {
+        let setup = try AppHooks(agent: agent)
+        defer { try? FileManager.default.removeItem(at: setup.root) }
+        let app = try setup.app("Installed")
+        _ = try await setup.service.execute(.connect, context: setup.context(app))
+
+        let launcher = try setup.launcher(for: app)
+        let moved = setup.context(launcher)
+        #expect(await setup.service.check(moved).ownership == .owned)
+        #expect(try await setup.service.execute(.connect, context: moved) == .installed)
+        let installed = try String(contentsOf: setup.configFile, encoding: .utf8)
+        #expect(installed.contains(launcher.path))
+        #expect(!installed.contains(app.path))
+        #expect(installed.contains("/usr/bin/true"))
+        #expect(try await setup.service.execute(.connect, context: moved) == .unchanged)
+
+        // Another copy of Bunlet starting changes the launcher only, never the agent's configuration.
+        _ = try setup.launcher(for: setup.app("Development"))
+        #expect(try await setup.service.execute(.connect, context: moved) == .unchanged)
+        #expect(try String(contentsOf: setup.configFile, encoding: .utf8) == installed)
+
+        _ = try await setup.service.execute(.remove, context: moved)
+        #expect(try Data(contentsOf: setup.configFile) == AppHooks.original)
+    }
+
+    @Test func hooksNeverMoveFromOneAppToAnother() async throws {
+        let setup = try AppHooks(agent: .claude)
+        defer { try? FileManager.default.removeItem(at: setup.root) }
+        _ = try await setup.service.execute(.connect, context: setup.context(setup.app("Installed")))
+        let installed = try Data(contentsOf: setup.configFile)
+        let other = setup.context(try setup.app("Development"))
+        #expect(await setup.service.check(other).ownership == .conflict)
+        await #expect(throws: (any Error).self) {
+            try await setup.service.execute(.connect, context: other)
+        }
+        #expect(try Data(contentsOf: setup.configFile) == installed)
+    }
+
+    @Test func editedHooksDoNotMove() async throws {
+        let setup = try AppHooks(agent: .claude)
+        defer { try? FileManager.default.removeItem(at: setup.root) }
+        let app = try setup.app("Installed")
+        _ = try await setup.service.execute(.connect, context: setup.context(app))
+        let edited = try String(contentsOf: setup.configFile, encoding: .utf8)
+            .replacingOccurrences(of: "--agent claude\",\"timeout\":3", with: "--agent claude --edited\",\"timeout\":3")
+        // Data, not String: String.write adds an encoding attribute that setup refuses as unknown metadata.
+        try Data(edited.utf8).write(to: setup.configFile)
+        let moved = setup.context(try setup.launcher(for: app))
+        #expect(await setup.service.check(moved).ownership == .conflict)
+        await #expect(throws: ProviderSetupFailure.ownershipConflict) {
+            try await setup.service.execute(.connect, context: moved)
+        }
+        #expect(try String(contentsOf: setup.configFile, encoding: .utf8) == edited)
+    }
+
     /// A configuration folder in the state that Bunlet left before decision 0041, when it still wrapped the status line.
     private struct OldStatusLine {
         static let original = #"{"theme":"dark","statusLine":{"type":"command","command":"fictional-first-line"}}"#

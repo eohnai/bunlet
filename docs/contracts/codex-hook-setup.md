@@ -32,8 +32,8 @@ installation must make possible; it does not move I5 or I6 into I3.
   handling of `CODEX_HOME`; do not silently fall back from an invalid override to another directory.
   Resolve only the intended hook file and app-owned setup records. Do not inspect auth files,
   credentials, transcripts, or unrelated configuration values for diagnostics.
-- Use the bundled helper through an explicit absolute path. Validate executable availability;
-  a directory, unresolved location, or missing helper prevents installation.
+- Run the helper through its launcher's explicit absolute path ([0043](../decisions/0043-run-hooks-through-fixed-launchers.md)). Validate executable
+  availability; a directory, unresolved location, or missing launcher prevents installation.
 - Accept only a verified hook JSON shape. Reject malformed input, duplicate object keys,
   ambiguous ownership, unsupported managed-entry shapes, and resource-limit violations without
   modifying configuration. Unknown unrelated fields must be preserved; if safe preservation

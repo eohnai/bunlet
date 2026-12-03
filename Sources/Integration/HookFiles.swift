@@ -179,10 +179,10 @@ final class HookFileDirectory {
 
     @discardableResult
     func prepare(_ data: Data, name: String, preserving existing: HookFileSnapshot? = nil,
-                 originalName: String? = nil) throws -> HookFileSnapshot {
+                 originalName: String? = nil, mode: mode_t = 0o600) throws -> HookFileSnapshot {
         guard data.count <= Self.byteLimit else { throw ProviderSetupFailure.resourceLimit }
         try Self.validateName(name)
-        let fd = openat(descriptor, name, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, 0o600)
+        let fd = openat(descriptor, name, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, mode)
         guard fd >= 0 else { throw ProviderSetupFailure.writeFailed }
         var complete = false
         defer {
@@ -215,6 +215,8 @@ final class HookFileDirectory {
                 throw ProviderSetupFailure.unsafeMetadata
             }
         } else {
+            // The process umask must not change a launcher's mode.
+            guard fchmod(fd, mode) == 0 else { throw ProviderSetupFailure.unsafeMetadata }
             try Self.clearACL(fd)
         }
         var offset = 0
@@ -246,9 +248,9 @@ final class HookFileDirectory {
         try Self.synchronize(descriptor)
     }
 
-    func replace(_ data: Data, name: String) throws {
+    func replace(_ data: Data, name: String, mode: mode_t = 0o600) throws {
         let temporary = ".notch-pet-\(UUID().uuidString).tmp"
-        let prepared = try prepare(data, name: temporary)
+        let prepared = try prepare(data, name: temporary, mode: mode)
         defer { discardTemporary(temporary, expected: prepared) }
         try publish(temporary, as: name, expected: prepared)
     }

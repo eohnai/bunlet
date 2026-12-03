@@ -11,8 +11,8 @@ About → Check for Updates** reads the appcast at
 `https://github.com/eohnai/bunlet/releases/latest/download/appcast.xml`. Sparkle shows the release, downloads it,
 checks its Ed25519 signature, asks to install and relaunches. Development builds have no feed and say so.
 
-The bundle identifier and the install path stay the same across releases. Preferences live outside the bundle, and
-the hooks point at helpers inside the bundle, so an in-place update keeps both working.
+The bundle identifier stays the same across releases. Preferences live outside the bundle, and the hooks run
+launchers outside it ([0043](../../decisions/0043-run-hooks-through-fixed-launchers.md)), so an update keeps both working, even if the app moves.
 
 ## Release a version
 

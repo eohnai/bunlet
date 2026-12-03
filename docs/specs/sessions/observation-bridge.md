@@ -6,7 +6,8 @@ summary: The bundled hook helper delivers allowed agent event fields to the runn
 
 ## How it works
 
-Codex, Claude Code and Cursor CLI run Bunlet's bundled helper, `NotchPetHook`, from their lifecycle hooks. The helper
+Codex, Claude Code and Cursor CLI run Bunlet's bundled helper, `NotchPetHook`, from their lifecycle hooks, through a
+launcher that runs the helper of the copy that started last ([0043](../../decisions/0043-run-hooks-through-fixed-launchers.md)). The helper
 reads the hook's JSON from stdin, keeps only the fields the [version-1 contract](../../contracts/agent-events-v1.md)
 allows, and makes one attempt to send them to the app. It always exits 0 with no output, so it never changes what the
 agent decides.

@@ -13,7 +13,8 @@ checking while it runs ([0023](../../decisions/0023-connect-agents-automatically
 [0024](../../decisions/0024-repair-hooks-and-connect-quota-at-launch.md),
 [0029](../../decisions/0029-automate-desktop-agent-setup.md)).
 
-Connect adds seven command groups to `hooks.json` in the effective `CODEX_HOME`, each running the bundled helper.
+Connect adds seven command groups to `hooks.json` in the effective `CODEX_HOME`, each running the helper's launcher
+([0043](../../decisions/0043-run-hooks-through-fixed-launchers.md)). Entries from versions that named the helper inside the app move to the launcher at the next launch.
 Bunlet records exactly what it added in a private ownership file under Application Support. Writes go through a
 journal so an interrupted update can be recovered. **Check** is read-only. **Remove** deletes only entries that still
 match the ownership record, and works even if Codex is no longer installed. Codex still asks the user to trust the
@@ -51,4 +52,5 @@ The [setup contract](../../contracts/codex-hook-setup.md) holds the ownership sc
 [0024](../../decisions/0024-repair-hooks-and-connect-quota-at-launch.md),
 [0026](../../decisions/0026-any-agent-version-and-any-terminal.md),
 [0029](../../decisions/0029-automate-desktop-agent-setup.md),
-[0042](../../decisions/0042-match-setup-records-without-the-device-number.md).
+[0042](../../decisions/0042-match-setup-records-without-the-device-number.md),
+[0043](../../decisions/0043-run-hooks-through-fixed-launchers.md).

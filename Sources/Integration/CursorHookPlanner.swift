@@ -27,10 +27,25 @@ public enum CursorHookPlanner {
             // Cursor expects a version number in a new file.
             let document = try HookConfigurationJSON(data: input.configuration ?? Data("{\"version\":1}".utf8))
             if let record = input.ownership {
-                let owner = try validatedOwnership(record, target: input.target)
+                let recorded = input.target.checking(try HookSetupTarget.recorded(in: record))
+                let owner = try validatedOwnership(record, target: recorded)
                 guard owner.installationID == input.installationID else { throw HookPlanningFailure.ownershipConflict }
-                try verifyInstalled(document.data, ownership: record, target: input.target)
-                return .unchanged
+                try verifyInstalled(document.data, ownership: record, target: recorded)
+                if recorded.helperPath == input.target.helperPath { return .unchanged }
+                // Entries that run a helper inside an app move to the launcher (decision 0043).
+                guard case .update(let cleaned, _) = remove(configuration: document.data, ownership: record, target: recorded) else {
+                    throw HookPlanningFailure.ownershipConflict
+                }
+                let base = try HookConfigurationJSON(data: cleaned)
+                try rejectCollisions(base, helperName: helperName, owned: [:])
+                let createdContainer = base.range(at: [.key("hooks")]) == nil
+                let moved = HookSetupOwnership(version: 1, agent: .cursor, installationID: input.installationID,
+                    target: input.target, groups: groups, createdConfiguration: owner.createdConfiguration && createdContainer,
+                    createdHooksContainer: createdContainer,
+                    createdEvents: groups.keys.sorted().filter { base.range(at: [.key("hooks"), .key($0)]) == nil })
+                let data = try JSONEncoder().encode(moved)
+                guard data.count <= HookEnvelopeV1.rawHookLimit else { throw HookPlanningFailure.resourceLimit }
+                return .update(configuration: try inserting(groups, into: base), ownership: data)
             }
             try rejectCollisions(document, helperName: helperName, owned: [:])
             let candidate = try inserting(groups, into: document)
