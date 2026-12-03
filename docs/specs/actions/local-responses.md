@@ -18,13 +18,15 @@ appears only when Claude sends permission suggestions. The card shows bounded to
 never changes persistent permissions or modes, and other agent policy still applies.
 
 **Questions.** Claude's `AskUserQuestion` is held at `PreToolUse`. The card shows up to four questions with their
-options, single or multiple choice, and custom text. Send returns the original questions with the user's answers.
+options, single or multiple choice, and custom text. An answer over 2000 bytes is trimmed, and Submit stays off until
+that answer is edited or replaced by an option. Send returns the original questions with the user's answers.
 Cancel or expiry hands the question back to Claude's normal flow.
 
 **Follow-ups.** After a finished Claude turn with no pending request, the Stop hook stays open for up to 60 seconds.
 Text the user sends becomes feedback on that same turn, not a new turn. After the window, or for other agents, Bunlet
 types the text as one line plus Return, but only into an Otty or tmux pane it can address without focus. It never types
-into the front window.
+into the front window. Cancel is off while the text is being typed, because a terminal command cannot be recalled. A
+failed send keeps the draft and warns that the text may already be in the pane.
 
 ## Requirements
 

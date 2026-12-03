@@ -1,0 +1,168 @@
+import AppKit
+import EventBridge
+import Foundation
+import SessionState
+import SwiftUI
+import Testing
+import Usage
+@testable import AgentActions
+@testable import NotchPet
+
+/// Shortcuts, selection and hiding follow the rows the island lists, not every session in the store.
+/// Fictional data only.
+@MainActor
+struct VisibleSessionActionTests {
+    @Test func approveNeverTargetsARemovedRow() async throws {
+        let fixture = try Fixture()
+        defer { fixture.cleanUp() }
+        for session in ["a", "b"] {
+            try fixture.apply("UserPromptSubmit", to: session)
+            try fixture.apply("PermissionRequest", to: session, tool: "Bash")
+            try fixture.offerPermission(for: session)
+        }
+        #expect(fixture.target == "a")
+
+        var targets: [String?] = []
+        let controller = LocalActionController(store: fixture.actions, sessions: fixture.sessions)
+        let loop = NotchPanelController.observeShortcutInputs(settings: fixture.settings, actions: controller,
+                                                              sessions: fixture.sessions,
+                                                              windowState: NotchWindowState()) {
+            targets.append(fixture.target)
+        }
+        defer { loop.cancel() }
+
+        try fixture.remove("a")
+        try await settle()
+        // The removed row's request stays open; only the shortcut stops reaching it.
+        #expect(fixture.actions.snapshots.allSatisfy { $0.phase == .available })
+        try fixture.remove("b")
+        try await settle()
+        #expect(targets == ["a", "b", nil])
+    }
+
+    @Test func endingOrRemovingTheLastRowEmptiesTheIsland() async throws {
+        let fixture = try Fixture()
+        defer { fixture.cleanUp() }
+        var states: [IslandVisibility.ListState] = []
+        let loop = NotchPanelController.observeList(settings: fixture.settings, sessions: fixture.sessions) {
+            states.append(IslandVisibility.ListState(fixture.visible))
+        }
+        defer { loop.cancel() }
+
+        try fixture.apply("UserPromptSubmit", to: "ended")
+        try await settle()
+        try fixture.apply("SessionEnd", to: "ended")
+        try await settle()
+        #expect(!fixture.sessions.sessions.isEmpty)
+        #expect(states.map(\.isEmpty) == [true, false, true])
+
+        try fixture.apply("UserPromptSubmit", to: "removed")
+        try fixture.apply("PermissionRequest", to: "removed", tool: "Bash")
+        try await settle()
+        #expect(states.last?.isWaiting == true)
+        try fixture.remove("removed")
+        try await settle()
+        #expect(states.last == IslandVisibility.ListState([]))
+    }
+
+    /// The completion card belongs to the selected row, so the panel grows only if selection moved to the row left.
+    @Test func selectionMovesToAVisibleRowWhenItsRowLeaves() async throws {
+        let fixture = try Fixture()
+        defer { fixture.cleanUp() }
+        // "a" sorts first, so it is selected while both rows are ready.
+        for session in ["a", "b"] {
+            try fixture.apply("UserPromptSubmit", to: session)
+            try fixture.apply("Stop", to: session, reply: "Done.")
+        }
+        let state = NotchWindowState()
+        state.expanded = true
+        state.panelMaxHeight = 800
+        state.windowHeight = 900
+        let host = fixture.host(state)
+        try await settle(host)
+
+        try fixture.apply("SessionEnd", to: "a")
+        try await settle(host)
+        let afterEnd = state.panelContentHeight
+
+        let fresh = NotchWindowState()
+        fresh.expanded = true
+        fresh.panelMaxHeight = 800
+        fresh.windowHeight = 900
+        let freshHost = fixture.host(fresh)
+        try await settle(freshHost)
+        #expect(fixture.visible.map(\.key.sessionID) == ["b"])
+        #expect(afterEnd == fresh.panelContentHeight)
+    }
+
+    private func settle(_ host: NSView? = nil) async throws {
+        for _ in 0..<10 {
+            host?.layoutSubtreeIfNeeded()
+            try await Task.sleep(for: .milliseconds(20))
+        }
+    }
+
+    @MainActor
+    private struct Fixture {
+        let suite = "bunlet-visible-actions-\(UUID().uuidString)"
+        let defaults: UserDefaults
+        let settings: BunletSettings
+        let sessions = SessionStore()
+        let actions = ActionStore()
+        let nowMs = Int64(Date().timeIntervalSince1970 * 1000)
+
+        init() throws {
+            defaults = try #require(UserDefaults(suiteName: suite))
+            settings = BunletSettings(defaults: defaults)
+        }
+
+        func cleanUp() { defaults.removePersistentDomain(forName: suite) }
+
+        var visible: [SessionSnapshot] { settings.visibleSessions(sessions.sessions) }
+        var target: String? {
+            NotchPanelController.answerablePermission(actions.snapshots, visible: visible)?.offer.sessionID
+        }
+
+        func apply(_ hook: String, to session: String, tool: String? = nil, reply: String? = nil) throws {
+            var fields: [String: Any] = ["version": 1, "event_id": UUID().uuidString.lowercased(), "agent": "claude",
+                                         "session_id": session, "hook_event_name": hook, "observed_at_ms": nowMs]
+            if hook != "SessionEnd" { fields["turn_id"] = "turn" }
+            if let tool {
+                fields["tool_name"] = tool
+                fields["tool_use_id"] = "call"
+            }
+            if let reply { fields["reply_preview"] = reply }
+            let frame = try JSONSerialization.data(withJSONObject: fields, options: [.sortedKeys]) + Data([10])
+            let result = sessions.apply(SessionObservationV1(envelope: try HookEnvelopeV1.decode(frame: frame),
+                                                             receiptWallMs: nowMs,
+                                                             receiptMonotonicNs: DispatchTime.now().uptimeNanoseconds))
+            #expect(result == (hook == "SessionEnd" ? .ended : .applied))
+        }
+
+        func offerPermission(for session: String) throws {
+            let offer = ActionOffer(version: 1, id: UUID(), provider: .claude, sessionID: session, turnID: "turn",
+                                    toolUseID: "call", toolName: "Bash", kind: .permission, capturedAtMs: nowMs,
+                                    input: Data(#"{"command":"ls"}"#.utf8), questions: [])
+            let nowNs = DispatchTime.now().uptimeNanoseconds
+            #expect(actions.receive(offer, link: UUID(), nowMs: nowMs, nowNs: nowNs))
+            #expect(actions.reconcile(sessions: sessions.sessions, providers: [.claude], nowNs: nowNs).isEmpty)
+        }
+
+        func remove(_ session: String) throws {
+            let row = try #require(sessions.sessions.first { $0.key.sessionID == session })
+            settings.removeFromList([row], current: sessions.sessions)
+        }
+
+        func host(_ state: NotchWindowState) -> NSView {
+            _ = NSApplication.shared
+            let view = NotchSessionView(sessionStore: sessions, usageStore: UsageStore(),
+                                        features: FeatureSettingsModel { _, _ in [] }, onOpenFeatures: {},
+                                        windowState: state, onExpand: { _ in }, isVisible: true, isSleeping: false,
+                                        settings: settings)
+            let host = NSHostingView(rootView: view)
+            host.sizingOptions = []
+            host.frame = CGRect(x: 0, y: 0, width: state.windowWidth, height: state.windowHeight)
+            return host
+        }
+    }
+}

@@ -32,7 +32,7 @@ public struct UsageObservation: Codable, Equatable, Sendable {
     public let provider: String
     public let sourceID: String
     public let accountID: String?
-    public let receivedAtMs: Int64
+    public internal(set) var receivedAtMs: Int64
     public let measuredAtMs: Int64?
     public let windows: [UsageWindow]
     public let failure: UsageFailure?

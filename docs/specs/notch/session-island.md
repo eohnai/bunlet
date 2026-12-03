@@ -41,19 +41,22 @@ shown. A closed island can be hidden in two ways:
   **Auto-hide at idle** hide it until the pointer rests on its spot for 200 ms. That reveals the closed pill, which
   hides again when the pointer leaves.
   - **Auto-hide at idle** counts one quiet minute from the last accepted event, or from launch. It never hides the
-    island while a session waits for an approval or answer, and the next event shows it again.
+    island while a listed session waits for an approval or answer, and the next event shows it again.
   - Under **Always hide**, alerts do not open the panel on their own unless the pointer has revealed the island.
     Shortcuts, **Open Sessions** and the menu bar still open it.
 
 **Which sessions are listed** ([0032](../../decisions/0032-list-sessions-like-the-reference.md)). A session waiting for
 an approval or answer is always listed. Otherwise an ended session leaves at once, an idle session stays out until its
 first accepted prompt, and any session quiet longer than **Clear quiet sessions after** (7 days by default)
-leaves. Hovering a row shows **✕**. Removed rows stay hidden until the session reports new activity. The pet panel,
+leaves. Hovering a row shows **✕**. Removed rows stay hidden until the session reports new activity.
+A removed row's request stays open, but the approve, always allow and deny shortcuts answer only the first permission
+card on a listed row. Hiding and the selected row follow the same list. The pet panel,
 the pet's mood and the switch-session shortcut use the same list. While the island is open, adding or removing a row
 can enable or disable the configured shortcut as the list crosses two visible sessions.
 
 **Order.** Sessions waiting for an approval or answer come first, then response ready, working, idle, and ended last.
-There is no unknown state ([0035](../../decisions/0035-remove-the-unknown-session-state.md)). The selected session stays selected while updates arrive.
+There is no unknown state ([0035](../../decisions/0035-remove-the-unknown-session-state.md)). The selected session stays selected while updates arrive. When its row leaves, the first
+listed row is selected.
 
 ## Requirements
 
@@ -64,6 +67,8 @@ There is no unknown state ([0035](../../decisions/0035-remove-the-unknown-sessio
 
 ## Open work
 
+- The list is recomputed when a session or setting changes, not as time passes. A session that goes quiet past **Clear
+  quiet sessions after** can stay listed, and keep an otherwise empty island shown, until the next change.
 - Check on screen: focus, click-through, keyboard expansion, hover-open and notification-open.
 - Check on screen: a click outside closes the island with **Open by** set to Click, and leaving closes it after
   **Open Sessions**.
