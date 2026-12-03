@@ -25,10 +25,10 @@ Clicking it opens this page.
 ## Open work
 
 - **The totals undercount.** Claude documents `context_window` totals as counts from the most recent API response, not
-  running session totals, so subtracting one reading from the next misses tokens. The proposed fix counts each call's
-  `current_usage` once and ignores repeated deliveries of the same call. It needs a decision record, because reading
-  transcripts instead would conflict with 0019.
-- Codex reports no token totals through hooks or the App Server, so Codex shows none.
+  running session totals, so subtracting one reading from the next misses tokens. Codex reports no token totals through
+  hooks or the App Server, so Codex shows none.
+- Accepted and not built: count both agents' tokens from their local transcripts, behind a switch that is off by default
+  ([0040](../../decisions/0040-count-tokens-from-local-transcripts.md)). It replaces the status line as the source.
 - Proposed but not planned: a background collector that keeps observing with the app closed, local SQLite history,
   and skill-run telemetry ([D2](../../DECISIONS.md#d2-collect-and-inspect-telemetry-locally-with-an-optional-background-process)).
 

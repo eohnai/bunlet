@@ -31,7 +31,8 @@ is locked, is proposed and not accepted.
 ## Next
 
 1. Check on screen that clicks just outside the open island's edges reach the app underneath.
-2. Decide how to count Claude tokens without transcripts, then fix the undercount ([statistics](specs/telemetry/statistics.md)).
+2. Build token counting from local transcripts, off by default
+   ([0040](decisions/0040-count-tokens-from-local-transcripts.md)). It is accepted and not built.
 3. Check on screen: interrupt a turn with an open approval and send a new prompt (the row turns blue), leave
    Claude quiet for over 5 minutes (the badge keeps its color), click outside the island with hover-to-open off (it
    closes), and restart Bunlet with a quiet Codex session open (the Codex badge shows).
