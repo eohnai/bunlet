@@ -18,6 +18,11 @@ response once per session. Add fresh input, cache reads, cache writes, and outpu
 request counter with the daily ledger. Older records keep their totals, and a previously tracked session uses
 its first counter to establish a starting point without risking a duplicate.
 
+Claude Code 2.1.332 keeps the counter in memory, so resuming a session restarts it with the same session ID. The
+documentation does not say so; this comes from the installed program. A lower counter therefore starts a new count
+when at least 10 seconds have passed since the last counted response. A lower counter sooner than that is a late
+status-line run.
+
 Using token values as an identifier would confuse two requests with identical counts. Transcript collection
 would expand data access beyond [0019](0019-show-prompt-and-reply-previews.md). The status line supplies both
 the token breakdown and a request counter through the existing forwarding connection.

@@ -30,6 +30,9 @@ public final class TokenLedger {
     public static let retentionDays = 90
     public static let sourceLimit = 256
     static let sourceRetentionMs = Int64(retentionDays) * 86_400_000
+    /// Claude Code restarts its request counter when a session is resumed. A lower counter this long after the last
+    /// counted response is a resumed session. Sooner, it is a late status-line run from before that response.
+    static let restartGapMs: Int64 = 10_000
     static let key = "statistics.tokens.v1"
 
     /// Ascending by day.
@@ -51,7 +54,7 @@ public final class TokenLedger {
         }
     }
 
-    /// Counts one observed response per increasing request counter.
+    /// Counts one observed response per new request counter, including after a resumed session restarts it.
     public func record(_ observation: UsageObservation) {
         guard observation.provider == "claude", let totals = observation.tokens, totals.isValid,
               let requestCount = totals.requestCount, totals.input > 0 || totals.output > 0 else { return }
@@ -60,7 +63,10 @@ public final class TokenLedger {
         let previous = seen[source]
         if let previous {
             guard observation.receivedAtMs >= previous.atMs else { return }
-            if let lastRequest = previous.requestCount, requestCount <= lastRequest { return }
+            if let lastRequest = previous.requestCount {
+                guard requestCount != lastRequest else { return }
+                guard requestCount > lastRequest || observation.receivedAtMs - previous.atMs >= Self.restartGapMs else { return }
+            }
         }
         seen[source] = Seen(requestCount: requestCount, atMs: observation.receivedAtMs)
 

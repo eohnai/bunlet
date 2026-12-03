@@ -56,6 +56,27 @@ struct TokenLedgerTests {
         #expect(ledger.total(on: date) == 150)
     }
 
+    /// Claude Code keeps the counter in memory, so a resumed session starts again from 1 with the same session ID.
+    @Test func aResumedSessionCountsFromItsRestartedCounter() throws {
+        let suite = "bunlet-token-ledger-\(UUID().uuidString)"
+        let store = try #require(UserDefaults(suiteName: suite))
+        defer { store.removePersistentDomain(forName: suite) }
+        let ledger = TokenLedger(defaults: store, calendar: calendar)
+        ledger.record(reading("a", request: 40, at: start))
+        // A late reading from before request 40 arrives within seconds and is not a resume.
+        ledger.record(reading("a", request: 39, at: start + TokenLedger.restartGapMs - 1))
+        #expect(ledger.total(on: date) == 120)
+
+        let resumed = start + TokenLedger.restartGapMs
+        for (index, request) in [1, 1, 2, 3].enumerated() {
+            ledger.record(reading("a", request: Int64(request), at: resumed + Int64(index)))
+        }
+        #expect(ledger.total(on: date) == 480)
+        // The restarted counter is saved, so a redraw after Bunlet restarts adds nothing.
+        TokenLedger(defaults: store, calendar: calendar).record(reading("a", request: 3, at: resumed + 10))
+        #expect(TokenLedger(defaults: store, calendar: calendar).total(on: date) == 480)
+    }
+
     @Test func compactedAndUnidentifiedReadingsLeaveCoverageMissing() throws {
         let suite = "bunlet-token-ledger-\(UUID().uuidString)"
         let store = try #require(UserDefaults(suiteName: suite))

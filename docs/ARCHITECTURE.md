@@ -75,7 +75,7 @@ seconds while a Codex session is active. For Claude,
 reading to `TokenLedger` at intake, including readings with tokens and no quota windows. The badge shows the last
 cached reading with windows and reports failed reads in its details
 ([0036](decisions/0036-keep-the-last-quota-reading.md)). The ledger records the latest response's input and output
-once per increasing request counter for the hashed session ID. It stores only daily totals and recent request
+once per new request counter for the hashed session ID. It stores only daily totals and recent request
 counters ([0039](decisions/0039-count-observed-claude-responses.md)).
 
 **Replies.** `NotchPetActionHook` streams a held request to the app over its own socket
