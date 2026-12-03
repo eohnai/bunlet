@@ -42,7 +42,8 @@ struct SettingsLayoutTests {
         try png.write(to: source.appendingPathComponent("idle.png"))
         let pack = try PetPackLibrary.importPack(from: source, to: fixture.petRoot)
         fixture.library.select(pack.choice.id)
-        let deadline = ContinuousClock.now + .seconds(3)
+        // The renders in this suite hold the main actor for many seconds on a CI machine, so this only bounds a real hang.
+        let deadline = ContinuousClock.now + .seconds(60)
         while fixture.library.busy, ContinuousClock.now < deadline {
             try await Task.sleep(for: .milliseconds(10))
         }

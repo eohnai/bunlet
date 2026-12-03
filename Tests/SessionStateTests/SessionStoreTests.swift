@@ -641,7 +641,8 @@ private actor DeliverySignal {
     func wait() async -> Bool {
         if let result { return result }
         Task {
-            try? await Task.sleep(for: .seconds(5))
+            // Other suites can hold the main actor for many seconds on a CI machine, so this only bounds a real hang.
+            try? await Task.sleep(for: .seconds(60))
             finish(false)
         }
         return await withCheckedContinuation { continuation = $0 }

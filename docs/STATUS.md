@@ -46,7 +46,7 @@ is locked, is proposed and not accepted.
 - Claude token totals undercount ([statistics](specs/telemetry/statistics.md)). Codex has no token totals.
 - A usage observation can expire another provider's last quota reading after 24 hours
   ([quota badge retention proposal](specs/notch/allowance-strip.md#open-work)).
-- Three tests fail intermittently when the full suite runs in parallel on a busy machine
+- Two tests fail intermittently when the full suite runs in parallel on a busy machine
   ([CI](specs/automation/ci.md#open-work)).
 - `swift test` and `bash scripts/run.sh` need the Xcode toolchain: `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer`.
   The Command Line Tools fail with `no such module 'Testing'`. Both toolchains share the `notch-pet-dev` build folder,
