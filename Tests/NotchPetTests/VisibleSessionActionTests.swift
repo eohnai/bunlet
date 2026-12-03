@@ -12,6 +12,25 @@ import Usage
 /// Fictional data only.
 @MainActor
 struct VisibleSessionActionTests {
+    @Test func projectsUseTheWholePathAndFlatModeKeepsTheOriginalOrder() throws {
+        let fixture = try Fixture()
+        defer { fixture.cleanUp() }
+        try fixture.apply("UserPromptSubmit", to: "a", path: "/first/app")
+        try fixture.apply("UserPromptSubmit", to: "b", path: "/second/app")
+        try fixture.apply("UserPromptSubmit", to: "c", path: "/first/app")
+        try fixture.apply("UserPromptSubmit", to: "d")
+
+        let state = NotchWindowState()
+        let grouped = state.sessionList(fixture.visible, settings: fixture.settings)
+        #expect(grouped.sections.map(\.id) == [.project("/first/app"), .project("/second/app"), .project("")])
+        #expect(grouped.rows.map(\.key.sessionID) == ["a", "c", "b", "d"])
+        fixture.settings.groupSessionsByProject = false
+        let saved = BunletSettings(defaults: fixture.defaults)
+        let flat = state.sessionList(fixture.visible, settings: saved)
+        #expect(flat.sections.map(\.id) == [.flat])
+        #expect(flat.rows.map(\.key.sessionID) == ["a", "b", "c", "d"])
+    }
+
     @Test func approveNeverTargetsARemovedRow() async throws {
         let fixture = try Fixture()
         defer { fixture.cleanUp() }
@@ -123,7 +142,8 @@ struct VisibleSessionActionTests {
             NotchPanelController.answerablePermission(actions.snapshots, visible: visible)?.offer.sessionID
         }
 
-        func apply(_ hook: String, to session: String, tool: String? = nil, reply: String? = nil) throws {
+        func apply(_ hook: String, to session: String, tool: String? = nil, reply: String? = nil,
+                   path: String? = nil) throws {
             var fields: [String: Any] = ["version": 1, "event_id": UUID().uuidString.lowercased(), "agent": "claude",
                                          "session_id": session, "hook_event_name": hook, "observed_at_ms": nowMs]
             if hook != "SessionEnd" { fields["turn_id"] = "turn" }
@@ -131,6 +151,7 @@ struct VisibleSessionActionTests {
                 fields["tool_name"] = tool
                 fields["tool_use_id"] = "call"
             }
+            if let path { fields["cwd"] = path }
             if let reply { fields["reply_preview"] = reply }
             let frame = try JSONSerialization.data(withJSONObject: fields, options: [.sortedKeys]) + Data([10])
             let result = sessions.apply(SessionObservationV1(envelope: try HookEnvelopeV1.decode(frame: frame),

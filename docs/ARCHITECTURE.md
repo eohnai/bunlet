@@ -52,6 +52,8 @@ through pure functions such as `NotchPresentation`, `NotchAllowancePresentation`
 ([D3](DECISIONS.md#d3-add-view-models-only-where-a-view-owns-state)). Controllers observe stores through
 `ObservationLoop` ([D5](DECISIONS.md#d5-observe-stores-from-controllers-with-withobservationtracking)).
 
+`IslandSessionList` arranges the listed sessions into project sections or a flat list for the open island. The view and keyboard actions share its row order. `BunletSettings` stores the layout preference.
+
 The island window is 760 points wide, or wider when **Maximum panel width** needs more room. The closed shape uses
 the same dimensions for drawing and hit testing. **Notch width** adjusts it and is 0 by default. `IslandVisibility`
 decides whether a closed island shows, waits for the pointer to reveal it, or stays hidden. Hiding, selection and permission shortcuts use the list returned by

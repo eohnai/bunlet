@@ -388,6 +388,8 @@ final class NotchPanelController: NSObject, AppFeatureService, NSWindowDelegate 
 
     private var visibleSessions: [SessionSnapshot] { settings.visibleSessions(sessionStore.sessions) }
 
+    private var panelRows: [SessionSnapshot] { state.sessionList(visibleSessions, settings: settings).rows }
+
     private func identifier(_ screen: NSScreen) -> UInt32? {
         (screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber)?.uint32Value
     }
@@ -473,7 +475,7 @@ final class NotchPanelController: NSObject, AppFeatureService, NSWindowDelegate 
             let enabled: [String] = settings.enabledShortcuts.map(\.rawValue).sorted()
             let modifier: [String] = [settings.shortcutModifier.rawValue]
             let keys: [String] = BunletSettings.Shortcut.allCases.map { settings.key(for: $0)?.rawValue ?? "" }
-            let visible = settings.visibleSessions(sessions.sessions)
+            let visible = windowState.sessionList(settings.visibleSessions(sessions.sessions), settings: settings).rows
             let permission = answerablePermission(actions?.store.snapshots ?? [], visible: visible)
             let configuration = enabled + modifier + keys + [permission?.id.uuidString ?? ""]
             let canSwitch = windowState.expanded && visible.count > 1
@@ -509,7 +511,7 @@ final class NotchPanelController: NSObject, AppFeatureService, NSWindowDelegate 
     }
 
     private func focusNextSession() {
-        let order = NotchPresentation.ordered(visibleSessions).map(\.key)
+        let order = panelRows.map(\.key)
         guard !order.isEmpty else { return }
         let current = state.focusedSession.flatMap { order.firstIndex(of: $0) } ?? -1
         state.focusedSession = order[(current + 1) % order.count]
@@ -520,14 +522,14 @@ final class NotchPanelController: NSObject, AppFeatureService, NSWindowDelegate 
     }
 
     private var availablePermission: ActionSnapshot? {
-        Self.answerablePermission(actions?.store.snapshots ?? [], visible: visibleSessions)
+        Self.answerablePermission(actions?.store.snapshots ?? [], visible: panelRows)
     }
 
     /// The first permission card on the island. A removed row keeps its request open, but a shortcut must never
     /// answer a request the user cannot see.
     static func answerablePermission(_ actions: [ActionSnapshot], visible: [SessionSnapshot]) -> ActionSnapshot? {
         let available = actions.filter { $0.phase == .available && $0.offer.kind == .permission }
-        for session in NotchPresentation.ordered(visible) {
+        for session in visible {
             if let match = available.first(where: {
                 SessionKey(agent: $0.offer.provider, sessionID: $0.offer.sessionID) == session.key
             }) { return match }
@@ -542,9 +544,9 @@ final class NotchPanelController: NSObject, AppFeatureService, NSWindowDelegate 
 
     private func jumpToFocusedSession() {
         guard let navigation else { return }
-        let listed = visibleSessions
+        let listed = panelRows
         let key = state.focusedSession.flatMap { key in listed.contains { $0.key == key } ? key : nil }
-            ?? NotchPresentation.ordered(listed).first?.key
+            ?? listed.first?.key
         guard let key, navigation.jump(to: key) else { return }
         setExpanded(false)
     }

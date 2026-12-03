@@ -24,6 +24,10 @@ final class NotchWindowState {
     /// The session a notification opened the island for; the view makes it the active row.
     var focusedSession: SessionKey?
 
+    func sessionList(_ listed: [SessionSnapshot], settings: BunletSettings?) -> IslandSessionList {
+        IslandSessionList(listed: listed, grouped: settings?.groupSessionsByProject ?? true)
+    }
+
     func pillWidth(sessions: [SessionSnapshot]) -> CGFloat {
         let width = IslandGeometry.pillBodyWidth(notchWidth: notchWidth, hasNotch: hasNotch, visibleCount: sessions.count,
                                                 phase: IslandPhase.dominant(sessions), windowWidth: windowWidth,
