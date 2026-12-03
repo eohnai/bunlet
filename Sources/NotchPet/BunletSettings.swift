@@ -11,7 +11,7 @@ final class BunletSettings {
     enum IslandDisplay: String, CaseIterable, Identifiable {
         case main, automatic
         var id: String { rawValue }
-        var title: String { self == .main ? "Main display" : "Automatic (follow the active app)" }
+        var title: String { self == .main ? "Main display" : "Automatic" }
     }
 
     enum OpenMode: String, CaseIterable {
@@ -85,7 +85,9 @@ final class BunletSettings {
     static let sessionCleanupChoices: [Int] = [30, 60, 240, 1_440, 10_080]
     static let panelHeightRange: ClosedRange<Double> = 200...700
     static let panelWidthRange: ClosedRange<Double> = 500...800
+    /// Starts at 0 because a narrower pill would hide part of its icon behind the notch.
     static let notchWidthRange: ClosedRange<Double> = 0...30
+    static let defaultNotchWidthExtra: Double = 0
     static let hoverDelayRange: ClosedRange<Double> = 0...1
     static let hoverDelayStep = 0.1
     static let defaultHoverDelay = 0.2
@@ -149,7 +151,7 @@ final class BunletSettings {
         reminderSeconds = Self.reminderChoices.contains(reminder) ? reminder : 5
         panelMaxHeight = scalar(Key.panelMaxHeight, in: Self.panelHeightRange, fallback: IslandMetrics.panelMaxHeight)
         panelMaxWidth = scalar(Key.panelMaxWidth, in: Self.panelWidthRange, fallback: IslandMetrics.panelMaxWidth)
-        notchWidthExtra = scalar(Key.notchWidthExtra, in: Self.notchWidthRange, fallback: 0)
+        notchWidthExtra = scalar(Key.notchWidthExtra, in: Self.notchWidthRange, fallback: Self.defaultNotchWidthExtra)
         islandDisplay = defaults.string(forKey: Key.islandDisplay).flatMap(IslandDisplay.init(rawValue:)) ?? .main
         showClaudeLimits = bool(Key.showClaudeLimits, true)
         showCodexLimits = bool(Key.showCodexLimits, true)

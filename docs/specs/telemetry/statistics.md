@@ -18,6 +18,7 @@ periods when Bunlet isn't receiving the status line are outside this coverage. C
 **Settings → Statistics** shows Claude Code tokens for today, the last 7 days, and the last 30 days, and a bar
 chart for the last 14 days. Summary periods with no token observations show a dash. When **Display → Today's
 tokens** is on, the island's top row shows today's total once there is a count.
+Clicking it opens this page.
 
 Bunlet keeps daily totals in preferences for 90 days. It remembers request counters for up to 256 recent
 sessions for up to 90 days. Reset clears daily totals and keeps the tracked counters to prevent redraws from

@@ -10,7 +10,7 @@ final class PetLibraryModel {
     private(set) var choices: [PetPackChoice] = []
     private(set) var selectedID = "builtin"
     private(set) var presentation = PetArtwork.presentation()
-    private(set) var message = "Choose a manifest/PNG pack folder to import your own pet."
+    private(set) var message: String?
     private(set) var busy = false
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private let root: URL?
@@ -19,6 +19,11 @@ final class PetLibraryModel {
     @ObservationIgnored private var worker: Task<Result, Error>?
     @ObservationIgnored private var picker: NSOpenPanel?
     private static let selectionKey = "pet.selectedPack.v1"
+
+    var savedSelectionNeedsReset: Bool {
+        guard !busy, let saved = defaults.string(forKey: Self.selectionKey) else { return false }
+        return saved != selectedID
+    }
 
     private struct Result: Sendable {
         let choices: [PetPackChoice]
@@ -34,11 +39,13 @@ final class PetLibraryModel {
         case folder, png, sheet
     }
 
-    init(defaults: UserDefaults, onChange: @escaping (PetPresentation) -> Void) {
+    init(defaults: UserDefaults,
+         root: URL? = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first?
+            .appendingPathComponent("NotchPet/Pets", isDirectory: true),
+         onChange: @escaping (PetPresentation) -> Void) {
         self.defaults = defaults
         self.onChange = onChange
-        root = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first?
-            .appendingPathComponent("NotchPet/Pets", isDirectory: true)
+        self.root = root
     }
 
     func start() { perform(.restore(defaults.string(forKey: Self.selectionKey) ?? "builtin")) }
@@ -51,6 +58,7 @@ final class PetLibraryModel {
     private func choose(_ input: Input) {
         guard !busy else { return }
         busy = true
+        message = nil
         let panel = NSOpenPanel()
         picker = panel
         panel.canChooseFiles = input != .folder
@@ -145,17 +153,20 @@ final class PetLibraryModel {
                 self.selectedID = result.id
                 self.presentation = presentation
                 self.onChange(presentation)
-                self.message = "Pet selection saved. Missing optional animations use idle artwork."
+                if case .restore = operation { self.message = nil }
+                else { self.message = "Pet selection saved. Missing optional animations use idle artwork." }
             } catch is CancellationError {
                 self.message = "Import or selection cancelled. Your current pet is unchanged. A finished copy may remain available after reopening Settings."
             } catch let failure as PetPackFailure {
-                self.message = Self.explanation(failure)
+                let explanation = Self.explanation(failure)
                 if case .restore = operation {
-                    self.message += " Showing the built-in pet; your saved selection is retained. Choose the built-in pet to reset it."
+                    self.message = explanation + " Showing the built-in pet; your saved selection is retained."
                     // Keep recovery choices usable even if one selected pack is invalid/missing.
                     let recovery = Task.detached { try? PetPackLibrary.choices(at: root) }
                     let recovered = await withTaskCancellationHandler(operation: { await recovery.value }, onCancel: { recovery.cancel() })
                     if !Task.isCancelled, let recovered { self.choices = recovered }
+                } else {
+                    self.message = explanation
                 }
             } catch {
                 self.message = "Pet assets could not be read or saved. Your current pet is unchanged."

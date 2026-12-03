@@ -68,8 +68,8 @@ fits together.
 
 ## App
 
-- [Settings](settings/settings.md): one native Settings window with General, Agents, Display, Sound, Shortcuts,
-  Statistics and About pages.
+- [Settings](settings/settings.md): one native Settings window with General, Agents, Notifications, Display,
+  Pets and Icons, Sound, Shortcuts, Statistics and About pages.
 - [Software updates](settings/software-updates.md): Settings → About → Check for Updates installs signed releases
   through Sparkle, and a GitHub workflow packages them.
 - [Continuous integration](automation/ci.md): every pull request and push to `main` builds, tests and checks Bunlet on

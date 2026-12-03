@@ -80,9 +80,10 @@ public final class UsageReceiver {
                     continue
                 }
                 guard !flag.withLock({ $0 }) else { return }
-                onObservation(UsageObservation(provider: value.provider, sourceID: value.sourceID,
-                    accountID: value.accountID, receivedAtMs: Int64(Date().timeIntervalSince1970 * 1000),
-                    measuredAtMs: value.measuredAtMs, windows: value.windows, failure: value.failure))
+                // Change only the time, so every other decoded field reaches the app.
+                var stamped = value
+                stamped.receivedAtMs = Int64(Date().timeIntervalSince1970 * 1000)
+                onObservation(stamped)
             }
         }
         reader.setCancelHandler { close(fd) }

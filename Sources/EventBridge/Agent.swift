@@ -1,14 +1,15 @@
 import Foundation
 
 public enum Agent: String, Codable, CaseIterable, Sendable {
-    /// Cursor CLI observation only (decision 0025): no local actions, usage limits or subagents.
+    /// Cursor is observation only (decision 0025): no local actions, usage limits or subagents.
     case codex, claude, cursor
 
+    /// Cursor's app and its CLI both report sessions here, so one name covers both.
     public var displayName: String {
         switch self {
         case .codex: "Codex"
         case .claude: "Claude Code"
-        case .cursor: "Cursor CLI"
+        case .cursor: "Cursor"
         }
     }
 

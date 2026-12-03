@@ -6,8 +6,10 @@ summary: Users replace the rabbit with a pet pack, an animated PNG or a sprite s
 
 ## How it works
 
-Settings offers three imports. Each produces the same pack format ([0006](../../decisions/0006-import-asset-only-pet-packs.md)):
-a `manifest.json` with named PNG frames. Packs hold data only, never executable code.
+Settings → Pets and Icons → Custom Pet shows a preview of the current artwork. **Change** lists the available pets
+when there are imports. **Import** offers three formats. Each produces the same pack format
+([0006](../../decisions/0006-import-asset-only-pet-packs.md)): a `manifest.json` with named PNG frames. Packs hold data
+only, never executable code.
 
 - **Import Pet Pack** loads a folder with `manifest.json` and its frames.
 - **Animate PNG** turns one transparent PNG into six 256-pixel frames for each of the seven poses, 150 ms per frame,

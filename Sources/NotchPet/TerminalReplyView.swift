@@ -42,6 +42,7 @@ struct TerminalReplyView: View {
                     .buttonStyle(.plain)
                     .font(.system(size: 12))
                     .foregroundStyle(IslandPalette.mutedText)
+                    .disabled(controller.phases[session.key] == .sending)
                     Button("Send") { controller.send(session.key) }
                         .buttonStyle(IslandButtonStyle(kind: .submit, cornerRadius: 6))
                         .frame(width: 64)
@@ -60,7 +61,7 @@ struct TerminalReplyView: View {
         switch controller.phases[session.key] {
         case .sending: "Typing into the pane…"
         case .sent: "Typed into the pane and pressed Return."
-        case .failed: "Could not reach the pane. Nothing was retried; return to the terminal."
+        case .failed: "Sending did not finish. Check the terminal before sending again; the text may already be there."
         case nil: "Typed into this session's own pane as one line, then Return."
         }
     }

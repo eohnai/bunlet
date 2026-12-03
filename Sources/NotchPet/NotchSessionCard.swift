@@ -1,3 +1,4 @@
+import AppKit
 import EventBridge
 import SessionState
 import SwiftUI
@@ -74,6 +75,15 @@ struct NotchSessionCard: View {
     }
 
     private var headline: some View {
+        let host = SessionHost.name(snapshot.terminal)
+        // The pet panel is narrow. There the chip gives way before the folder name does.
+        return ViewThatFits(in: .horizontal) {
+            if let host { headline(host: host, titleIdeal: true) }
+            headline(host: nil, titleIdeal: false)
+        }
+    }
+
+    private func headline(host: String?, titleIdeal: Bool) -> some View {
         HStack(spacing: 8) {
             HStack(spacing: 8) {
                 ProviderBadge(agent: snapshot.key.agent)
@@ -82,6 +92,7 @@ struct NotchSessionCard: View {
                     .foregroundStyle(.white)
                     .lineLimit(1)
                     .truncationMode(.middle)
+                    .fixedSize(horizontal: titleIdeal, vertical: false)
                 if let shortID = presentation.shortSessionID {
                     IslandChip(text: shortID, size: 10)
                 }
@@ -95,6 +106,9 @@ struct NotchSessionCard: View {
                     IslandChip(text: snapshot.runningSubagents == 1 ? "1 subagent" : "\(snapshot.runningSubagents) subagents")
                         .help("Subagents running in this turn")
                 }
+                if let host {
+                    IslandChip(text: host).help("Runs in \(host)")
+                }
                 if let timer = presentation.timer {
                     IslandChip(text: NotchPresentation.timerText(seconds: timer.elapsedSeconds(at: nowMs)), monospaced: true)
                 }
@@ -107,7 +121,11 @@ struct NotchSessionCard: View {
                 .accessibilityLabel(detailsOpen ? "Hide session details" : "Show session details")
                 if let onRemove {
                     Button(action: onRemove) {
-                        IslandChip(text: "✕", color: IslandPalette.mutedText, fill: .white.opacity(0.06))
+                        Image(systemName: "trash")
+                            .font(.system(size: 11, weight: .medium))
+                            .foregroundStyle(IslandPalette.mutedText)
+                            .frame(width: 18, height: 16)
+                            .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                     // Shown with the pointer or selection, like the reference; the row action keeps it reachable otherwise.
@@ -143,6 +161,7 @@ struct NotchSessionCard: View {
 
     private var accessibilityLabel: String {
         var parts = [snapshot.key.agent.displayName, presentation.folderName, spokenStatus]
+        if let host = SessionHost.name(snapshot.terminal) { parts.append("in \(host)") }
         if let timer = presentation.timer {
             parts.append("Prompt duration \(NotchPresentation.timerText(seconds: timer.elapsedSeconds(at: nowMs)))")
         }
@@ -151,9 +170,19 @@ struct NotchSessionCard: View {
     }
 }
 
-/// Provider name in its color on a 16% fill.
+/// The provider's logo, when one is bundled, beside its name in its color on a 16% fill.
 struct ProviderBadge: View {
     let agent: Agent
+    let logo: NSImage?
+
+    init(agent: Agent) {
+        self.init(agent: agent, logo: ProviderLogo.bundled[agent])
+    }
+
+    init(agent: Agent, logo: NSImage?) {
+        self.agent = agent
+        self.logo = logo
+    }
 
     var body: some View {
         let color = switch agent {
@@ -161,12 +190,21 @@ struct ProviderBadge: View {
         case .claude: IslandPalette.claude
         case .cursor: IslandPalette.cursor
         }
-        Text(agent.displayName)
-            .font(.system(size: 12))
-            .foregroundStyle(color)
-            .padding(.horizontal, 4)
-            .background(color.opacity(0.16), in: RoundedRectangle(cornerRadius: 4))
-            .fixedSize()
+        HStack(spacing: 5) {
+            if let logo {
+                Image(nsImage: logo)
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 14, height: 14)
+                    .accessibilityHidden(true)
+            }
+            Text(agent.displayName)
+                .font(.system(size: 12))
+                .foregroundStyle(color)
+                .padding(.horizontal, 4)
+                .background(color.opacity(0.16), in: RoundedRectangle(cornerRadius: 4))
+        }
+        .fixedSize()
     }
 }
 

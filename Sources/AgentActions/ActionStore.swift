@@ -120,7 +120,7 @@ public final class ActionStore {
     public func setText(_ text: String, for id: UUID) {
         guard var record = records[id], record.phase == .available else { return }
         record.text = bounded(text, limit: ActionProtocol.textLimit)
-        record.draftWasClipped = record.text != text
+        record.textWasClipped = record.text != text
         records[id] = record
         publish()
     }
@@ -129,7 +129,7 @@ public final class ActionStore {
         guard var record = records[id], record.phase == .available,
               record.offer.questions.contains(where: { $0.question.utf8.elementsEqual(question.utf8) }) else { return }
         let value = bounded(answer, limit: ActionProtocol.answerLimit)
-        record.draftWasClipped = value != answer
+        if value == answer { record.clippedQuestions.remove(question) } else { record.clippedQuestions.insert(question) }
         record.answers.removeAll { $0.question.utf8.elementsEqual(question.utf8) }
         record.answers.append(ActionAnswer(question: question, answer: value))
         record.selections[question] = nil
@@ -146,6 +146,7 @@ public final class ActionStore {
         else if source.multiSelect { selected.append(label) }
         else { selected = [label] }
         record.selections[question] = selected
+        record.clippedQuestions.remove(question)
         record.answers.removeAll { $0.question.utf8.elementsEqual(question.utf8) }
         record.answers.append(ActionAnswer(question: question, answer: selected.joined(separator: ", ")))
         records[id] = record
@@ -269,5 +270,8 @@ private struct Record {
     var text = ""
     var answers: [ActionAnswer] = []
     var selections: [String: [String]] = [:]
-    var draftWasClipped = false
+    var textWasClipped = false
+    /// Tracked per question, so editing one answer never clears another's warning.
+    var clippedQuestions: Set<String> = []
+    var draftWasClipped: Bool { textWasClipped || !clippedQuestions.isEmpty }
 }

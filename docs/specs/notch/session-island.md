@@ -13,7 +13,9 @@ inside it takes the pointer. `IslandGeometry` computes the frame. Exact values a
 
 - **Closed:** a pill as tall as the notch with the phase icon, the session count, and a label on screens without a
   notch. On a notched screen it reaches up to 1 pt below the safe area, to hide the step where the cutout meets the
-  sides. Edges align to display pixels at the screen's backing scale. **Notch width** adds 0 to 30 points.
+  sides. Edges align to display pixels at the screen's backing scale. On a notched screen the body is 56 points
+  wider than the notch, with or without sessions: 241 points on a 185-point notch and 235 on a 179-point one. The top
+  flares sit outside the body. **Notch width** adds 0 to 30 points and defaults to 0. Saved values are kept.
 - **Opening:** clicking the pill opens the panel. With **Open by** set to Hover (the default), resting the pointer on
   the pill for the **Hover delay** (0.2 seconds by default) opens it too.
 - **Closing:** a click anywhere outside the island closes it, whether **Open by** is Hover or Click. This includes clicks
@@ -23,8 +25,10 @@ inside it takes the pointer. `IslandGeometry` computes the frame. Exact values a
   collapses it.
 - **Open:** the panel is as wide as **Maximum panel width** (724 points by default, 500 to 800) and grows with its content up to 280 points by
   default. A saved maximum height wins. The top row has the [quota badges](allowance-strip.md) left of the notch, and
-  today's tokens, **Clear all sessions** and **Settings** on the right. Each side keeps its width when it is empty,
-  so the buttons stay at the right edge when no quota badge shows.
+  today's tokens, **Clear all sessions**, a sound button and **Settings** on the right. Clicking today's tokens opens
+  **Statistics** in Settings. The sound button switches the same setting as **Sound → Enable sounds**. When a narrow
+  panel has no room beside the notch, the token count is left out. Each side keeps its width when it is empty, so the
+  buttons stay at the right edge when no quota badge shows.
 - **Alerts:** new approvals, questions and completions open the panel without taking focus. Completions, and requests
   with no local reply channel, close after the reminder duration (5 seconds by default) unless the pointer is inside. A completion does not open the panel
   while another listed session waits for an answer. Focus-aware suppression applies only when the session's own app
@@ -39,19 +43,22 @@ shown. A closed island can be hidden in two ways:
   **Auto-hide at idle** hide it until the pointer rests on its spot for 200 ms. That reveals the closed pill, which
   hides again when the pointer leaves.
   - **Auto-hide at idle** counts one quiet minute from the last accepted event, or from launch. It never hides the
-    island while a session waits for an approval or answer, and the next event shows it again.
+    island while a listed session waits for an approval or answer, and the next event shows it again.
   - Under **Always hide**, alerts do not open the panel on their own unless the pointer has revealed the island.
     Shortcuts, **Open Sessions** and the menu bar still open it.
 
 **Which sessions are listed** ([0032](../../decisions/0032-list-sessions-like-the-reference.md)). A session waiting for
 an approval or answer is always listed. Otherwise an ended session leaves at once, an idle session stays out until its
 first accepted prompt, and any session quiet longer than **Clear quiet sessions after** (7 days by default)
-leaves. Hovering a row shows **✕**. Removed rows stay hidden until the session reports new activity. The pet panel,
+leaves. Hovering a row shows a bin icon that removes it from the list. Removed rows stay hidden until the session
+reports new activity. A removed row's request stays open, but the approve, always allow and deny shortcuts answer only the first permission
+card on a listed row. Hiding and the selected row follow the same list. The pet panel,
 the pet's mood and the switch-session shortcut use the same list. While the island is open, adding or removing a row
 can enable or disable the configured shortcut as the list crosses two visible sessions.
 
 **Order.** Sessions waiting for an approval or answer come first, then response ready, working, idle, and ended last.
-There is no unknown state ([0035](../../decisions/0035-remove-the-unknown-session-state.md)). The selected session stays selected while updates arrive.
+There is no unknown state ([0035](../../decisions/0035-remove-the-unknown-session-state.md)). The selected session stays selected while updates arrive. When its row leaves, the first
+listed row is selected.
 
 ## Requirements
 
@@ -62,6 +69,8 @@ There is no unknown state ([0035](../../decisions/0035-remove-the-unknown-sessio
 
 ## Open work
 
+- The list is recomputed when a session or setting changes, not as time passes. A session that goes quiet past **Clear
+  quiet sessions after** can stay listed, and keep an otherwise empty island shown, until the next change.
 - Check on screen: focus, click-through, keyboard expansion, hover-open and notification-open.
 - Check on screen: a click outside closes the island with **Open by** set to Click, and leaving closes it after
   **Open Sessions**.
@@ -84,3 +93,7 @@ There is no unknown state ([0035](../../decisions/0035-remove-the-unknown-sessio
   `5h` label was rejected, because the user preferred a wider island. (2026-11-28) Since
   [0037](../../decisions/0037-revamp-settings-to-match-reference-0-1-49.md) the width is **Maximum panel width**, with
   724 as its default; below about 700 the badges drop their countdowns again.
+- **Make the closed island the notch plus 56 points, like the reference 0.1.50.** The earlier target of 281 points was
+  measured while the reference showed its update icon, which makes it 40 points wider. It was also read against a
+  179-point notch, but the screen's notch is 185. The reference also lets the width shrink by 30 points. Bunlet does not,
+  because its icon needs 26 of the 28 points beside the notch. (2026-12-03)

@@ -1,0 +1,140 @@
+import AppKit
+import EventBridge
+import Foundation
+import SessionState
+import SwiftUI
+import Testing
+@testable import NotchPet
+@testable import Usage
+
+/// The buttons right of the notch in the open island. Fictional data only.
+/// Serialized because there is one mouse: a press in one test's window must not overlap a press in another's.
+@Suite(.serialized)
+@MainActor
+struct HeaderActionTests {
+    @Test func clickingTodaysTokensOpensStatistics() async throws {
+        let header = try Header(tokensToday: 38_200_000)
+        defer { header.cleanUp() }
+        try await header.clickAcrossTheRightSide()
+        #expect(header.log.entries == ["settings", "statistics"])
+    }
+
+    @Test func withoutTokensThereIsNothingThatOpensStatistics() async throws {
+        let header = try Header(tokensToday: 0)
+        defer { header.cleanUp() }
+        try await header.clickAcrossTheRightSide()
+        #expect(header.log.entries == ["settings"])
+    }
+
+    @Test func theSoundButtonSwitchesTheSavedSoundSetting() async throws {
+        let header = try Header(tokensToday: 0)
+        defer { header.cleanUp() }
+        #expect(!header.settings.soundEnabled)
+        try await header.waitUntilReady()
+        // The button is left of Settings: 12 points apart, 22 wide.
+        for expected in [true, false] {
+            try await header.click(fromRight: 63)
+            for _ in 0..<500 where header.settings.soundEnabled != expected { try await Task.sleep(for: .milliseconds(10)) }
+            #expect(header.settings.soundEnabled == expected)
+            #expect(BunletSettings(defaults: header.defaults).soundEnabled == expected)
+        }
+    }
+
+    /// At the narrowest panel the buttons keep their places and nothing is drawn or clickable under the notch.
+    @Test func theTokenCountGivesWayInANarrowPanel() async throws {
+        let header = try Header(tokensToday: 138_200_000, panelWidth: 500)
+        defer { header.cleanUp() }
+        try await header.clickAcrossTheRightSide()
+        #expect(header.log.entries == ["settings"])
+    }
+
+    @MainActor
+    private final class Log {
+        private(set) var entries: [String] = []
+        /// One control covers several clicked points, so repeats in a row count once.
+        func add(_ entry: String) { if entries.last != entry { entries.append(entry) } }
+    }
+
+    /// The open island with no sessions, laid out beside a 179-point notch as on the development MacBook Air.
+    @MainActor
+    private struct Header {
+        let suite = "bunlet-header-actions-\(UUID().uuidString)"
+        let defaults: UserDefaults
+        let settings: BunletSettings
+        let log = Log()
+        let state = NotchWindowState()
+        let window: NSWindow
+
+        init(tokensToday: Int64, panelWidth: CGFloat = IslandMetrics.panelMaxWidth) throws {
+            let defaults = try #require(UserDefaults(suiteName: suite))
+            self.defaults = defaults
+            let settings = BunletSettings(defaults: defaults)
+            self.settings = settings
+            let ledger = TokenLedger(defaults: defaults)
+            if tokensToday > 0 {
+                var reading = UsageObservation(provider: "claude", sourceID: "fictional", accountID: nil,
+                                               receivedAtMs: Int64(Date().timeIntervalSince1970 * 1000),
+                                               measuredAtMs: nil, windows: [], failure: nil)
+                reading.tokens = TokenTotals(input: tokensToday, output: 0, requestCount: 1)
+                ledger.record(reading)
+            }
+            state.expanded = true
+            state.hasNotch = true
+            state.notchWidth = 179
+            state.panelMaxWidth = panelWidth
+            state.headerHeight = 33
+            _ = NSApplication.shared
+            let log = self.log
+            let view = NotchSessionView(sessionStore: SessionStore(), usageStore: UsageStore(),
+                                        features: FeatureSettingsModel { _, _ in [] }, onOpenFeatures: {},
+                                        windowState: state, onExpand: { _ in }, isVisible: true, isSleeping: false,
+                                        tokens: ledger, onOpenSettings: { log.add("settings") },
+                                        onOpenStatistics: { log.add("statistics") }, settings: settings)
+            let host = NSHostingView(rootView: view)
+            host.sizingOptions = []
+            host.frame = CGRect(x: 0, y: 0, width: state.windowWidth, height: state.windowHeight)
+            window = NSWindow(contentRect: host.frame, styleMask: [.borderless], backing: .buffered, defer: false)
+            window.isReleasedWhenClosed = false
+            window.contentView = host
+            // Clicks reach the view only in an ordered window, so keep it outside every screen.
+            window.setFrameOrigin(CGPoint(x: -20_000, y: -20_000))
+            window.orderFrontRegardless()
+            host.layoutSubtreeIfNeeded()
+        }
+
+        func cleanUp() {
+            window.orderOut(nil)
+            defaults.removePersistentDomain(forName: suite)
+        }
+
+        /// Clicks every 8 points from the right edge to the notch.
+        func clickAcrossTheRightSide() async throws {
+            try await waitUntilReady()
+            for distance in stride(from: 1, to: (state.panelWidth - state.notchWidth) / 2, by: 8) {
+                try await click(fromRight: distance)
+            }
+            // A button's action can run shortly after its click.
+            try await Task.sleep(for: .milliseconds(200))
+        }
+
+        /// A new window ignores clicks until SwiftUI has drawn it. Settings is always the last button.
+        func waitUntilReady() async throws {
+            for _ in 0..<500 where log.entries.isEmpty {
+                try await click(fromRight: 29)
+            }
+        }
+
+        func click(fromRight distance: CGFloat) async throws {
+            let right = (state.windowWidth + state.panelWidth) / 2
+            let point = CGPoint(x: right - distance, y: state.windowHeight - state.headerHeight / 2)
+            for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+                let event = try #require(NSEvent.mouseEvent(with: type, location: point, modifierFlags: [],
+                                                            timestamp: ProcessInfo.processInfo.systemUptime,
+                                                            windowNumber: window.windowNumber, context: nil, eventNumber: 0,
+                                                            clickCount: 1, pressure: 1))
+                window.sendEvent(event)
+                try await Task.sleep(for: .milliseconds(5))
+            }
+        }
+    }
+}

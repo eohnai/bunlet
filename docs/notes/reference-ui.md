@@ -64,6 +64,10 @@ Provider badge text/background colors: Claude `#DA7250`, Codex `#8EA1FF`; backgr
   height + 32 for the shadow while open.
 - 0.1.49 adds a maximum panel width (500–800, default 740) and a notch width adjustment that widens the closed pill by
   0–30.
+- 0.1.50 (`0.1.50-hotfix.779b24d`) replaces the pill width on a notched screen with notch width + 56 + the notch width
+  adjustment (-30 to 30, default 0), whether or not a session is visible. While it shows an update icon, the width is at
+  least the notch + 96. On a 185-point notch that is 241 points normally and 281 with the update icon, which is the
+  state in the 562-pixel 2× crop supplied on 2026-12-03.
 
 ### Motion
 
@@ -159,11 +163,12 @@ All cards use the card border/fill from the palette. Headers are 5×8 padding wi
 | Reference element | Bunlet |
 | --- | --- |
 | Window, shape, sizes, timings, colors, type | Same values, drawn with SwiftUI/AppKit |
-| Phase icons, app logo, provider logos | Bunlet's own icons at the same sizes; the idle logo and menu bar icon are the SF Symbols hare |
+| Phase icons, app logo, provider logos | Bunlet's own icons at the same sizes. Row badges show the bundled Codex and Claude logos, and Cursor's is text only; the idle logo and menu bar icon are the SF Symbols hare |
 | Pill label and count | Same, with Bunlet's app name |
 | Usage percentage | Percent **left** ([D6](../DECISIONS.md#d6-show-allowance-as-percent-left-not-percent-used)); color levels mirror the reference's (≤20% left red, ≤50% yellow) |
 | Usage hover popup | Same, per [0018](../decisions/0018-restore-usage-hover-details.md) |
 | Prompt and activity lines | Short previews per [0019](../decisions/0019-show-prompt-and-reply-previews.md); activity shows the last reply |
+| Terminal app chip | Names the terminal or installed app, or tmux. Unknown hosts show no chip |
 | Elapsed chip | Bunlet times the current prompt turn, from `UserPromptSubmit` to `Stop` |
 | Status word | Only failed (red) and ended show a word. Neither app has an unknown state ([0035](../decisions/0035-remove-the-unknown-session-state.md)) |
 | Session order and visibility | Confirmed requests first. Listing follows the reference's rules ([0032](../decisions/0032-list-sessions-like-the-reference.md)), but waiting requests are never removed |
@@ -171,7 +176,8 @@ All cards use the card border/fill from the palette. Headers are 5×8 padding wi
 | Always allow | Shown when Claude sends permission suggestions. Plan confirmation is omitted |
 | Follow-up | Claude's Stop-hook reply window first, then typed only into an Otty or tmux pane ([0025](../decisions/0025-adopt-more-reference-behavior.md)) |
 | Subagents, token totals | A subagent count under the session, and today's Claude tokens on the right of the top row |
-| Remote badge, update tag, sound toggle, SSH/cloud status | Omitted |
+| Sound toggle | Between Clear all and Settings |
+| Remote badge, update tag, SSH/cloud status | Omitted |
 | Shortcuts | Seven rebindable shortcuts, and Esc collapses |
 | Drag pill down to detach pet | Same 50-point threshold; the pet follows the pointer and the island hides. Releasing over the pill docks it: the pet window hides and the island returns. Show Pet brings it back to its last desktop spot. Without Notch the pet always stays on the desktop |
 | Warm-up open/close on launch | Omitted |
@@ -235,6 +241,10 @@ Source: the 0.1.49 settings renderer and stylesheet, and the user's screenshot o
   Codex subscription, token count, sound icon, SSH status, login alerts, skills updates, update icon).
 - **Pets and icons:** Pet size 50–150%; show or hide pet shortcut; custom pet folder; pet market; Dynamic Island Icon
   (custom idle, running, attention and completed icons, square PNG or SVG up to 512 KB, Reset All).
+  A later Pets and icons screenshot shows the desktop pet switch above the size slider. An illustrated guide explains
+  dragging the icon onto the desktop, clicking the pet three times to dock it, and dragging the pet back to the island.
+  The Custom pet row below it offers Open folder and the pet market. Bunlet’s comparable controls use a switch,
+  a description of its drag gestures, and local artwork imports.
 - **Sound:** Enable sound effects; volume; per-event switches; custom sound effects folder.
 - **Lark:** "notification settings" with one switch, "Reply via Lark when the screen is locked", subtitle "When the
   screen is locked, the Agent's approval requests and questions are forwarded through the Lark bot, and you can respond

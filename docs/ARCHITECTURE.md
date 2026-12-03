@@ -44,14 +44,18 @@ generation are dropped. `ProviderSetupController` runs Connect, Check, Remove an
 
 `NotchPanelController` owns the island window, its geometry, focus, hit testing and shortcut registration. The
 switch-session shortcut follows whether the open island has at least two visible sessions. `PetPanelController` owns
-the pet window. `PetSettingsController` hosts the Settings window. Views observe stores and render their snapshots
+the pet window. Its observable surface state also supplies the desktop-pet switch, so a drag and a Settings action read
+the same docking state. `PetSettingsController` hosts the resizable Settings window. The Agents page owns the selected
+connection view and delegates checks and changes to the provider controllers. Views observe stores and render their snapshots
 through pure functions such as `NotchPresentation`, `NotchAllowancePresentation`, `IslandGeometry` and
 `PetPresentation`. A view model exists only where a view owns state, such as drafts and pending actions
 ([D3](DECISIONS.md#d3-add-view-models-only-where-a-view-owns-state)). Controllers observe stores through
 `ObservationLoop` ([D5](DECISIONS.md#d5-observe-stores-from-controllers-with-withobservationtracking)).
 
-The island window is 760 points wide, or wider when **Maximum panel width** needs more room. `IslandVisibility`
-decides whether a closed island shows, waits for the pointer to reveal it, or stays hidden. For **Auto-hide at idle**,
+The island window is 760 points wide, or wider when **Maximum panel width** needs more room. The closed shape uses
+the same dimensions for drawing and hit testing. **Notch width** adjusts it and is 0 by default. `IslandVisibility`
+decides whether a closed island shows, waits for the pointer to reveal it, or stays hidden. Hiding, selection and permission shortcuts use the list returned by
+`BunletSettings.visibleSessions`. For **Auto-hide at idle**,
 `NotchPanelController` measures quiet time from `SessionStore.lastEventReceiptNs`, the receipt time of the last
 accepted event ([0037](decisions/0037-revamp-settings-to-match-reference-0-1-49.md)).
 

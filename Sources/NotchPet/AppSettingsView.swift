@@ -35,6 +35,11 @@ enum AppSettingsPage: String, Hashable, CaseIterable {
     }
 }
 
+enum SettingsWindowSize {
+    static let initial = CGSize(width: 840, height: 600)
+    static let minimum = CGSize(width: 680, height: 520)
+}
+
 struct AppSettingsActions {
     var resizePet: (Double) -> Void
     var close: () -> Void
@@ -46,6 +51,7 @@ struct AppSettingsActions {
     var removeAllHooks: () -> Void
     var quit: () -> Void
     var updater: BunletUpdater
+    var desktopPetMode: () -> Bool? = { nil }
     var codex: () -> ProviderSetupController? = { nil }
     var claude: () -> ProviderSetupController? = { nil }
     var cursor: () -> ProviderSetupController? = { nil }
@@ -108,7 +114,7 @@ struct AppSettingsView: View {
         }
         .background(SettingsStyle.window)
         .ignoresSafeArea()
-        .frame(minWidth: 680, minHeight: 520)
+        .frame(minWidth: SettingsWindowSize.minimum.width, minHeight: SettingsWindowSize.minimum.height)
         .preferredColorScheme(.dark)
         .onAppear { actions.selectPage(page) }
         .onChange(of: page) { _, value in actions.selectPage(value) }

@@ -92,7 +92,8 @@ struct AutoConnectRulesTests {
 
     private func waitUntil(_ controller: ProviderSetupController, _ ready: () -> Bool) async throws {
         let clock = ContinuousClock()
-        let deadline = clock.now + .seconds(5)
+        // Other suites can hold the main actor for many seconds on a CI machine, so this only bounds a real hang.
+        let deadline = clock.now + .seconds(60)
         while !ready(), clock.now < deadline {
             try await Task.sleep(for: .milliseconds(10))
         }

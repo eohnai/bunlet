@@ -101,6 +101,29 @@ struct ReferenceAdoptionAppTests {
         #expect(await sent.lines.count == 1)
     }
 
+    /// The terminal command cannot be recalled, so Cancel must not open the way for a second, overlapping reply.
+    @Test func cancelDoesNotFreeTheSendSlotWhileTyping() async throws {
+        let sent = SentLines()
+        let (gate, release) = AsyncStream<Void>.makeStream()
+        let replies = TerminalReplyController(sessions: try store(at: "ready")) { text, _ in
+            await sent.append(text)
+            for await _ in gate { break }
+            return true
+        }
+        replies.setDraft("one", for: key)
+        replies.send(key)
+        replies.discard(key)
+        replies.setDraft("two", for: key)
+        #expect(replies.phases[key] == .sending && !replies.canSend(key))
+        replies.send(key)
+        release.yield()
+        while replies.phases[key] == .sending { await Task.yield() }
+        #expect(replies.phases[key] == .sent)
+        #expect(await sent.lines == ["one"])
+        replies.discard(key)
+        #expect(replies.phases[key] == nil)
+    }
+
     @Test func nothingIsTypedWhileWorkingOrIntoAnUnaddressableTab() throws {
         let working = TerminalReplyController(sessions: try store(at: "working")) { _, _ in true }
         working.setDraft("hello", for: key)
