@@ -12,10 +12,10 @@ subscribers, or behind a gateway with a spend limit, and only after the session'
 original input to the original command, so its output, working directory and environment stay the same.
 
 The wrapper extracts `rate_limits.five_hour` and `rate_limits.seven_day`, each with `used_percentage` and
-`resets_at` in Unix seconds, along with reported token totals. It sends one reading to the app over a separate private
-datagram socket. A reading with no windows still counts as a receipt, marked as awaiting its source. The app stamps
-its own receipt time and keeps the source's previous quota windows if they are still cached. Accepted token totals
-reach [Statistics](../telemetry/statistics.md) even when the reading has no quota windows.
+`resets_at` in Unix seconds. It sends one reading to the app over a separate private datagram socket. A reading with no
+windows still counts as a receipt, marked as awaiting its source. The app stamps its own receipt time and keeps the
+source's previous quota windows if they are still cached. [Token statistics](../telemetry/statistics.md) do not use the
+status line.
 
 Each Claude session is a separate anonymous source, named by a hash of its session ID. Sources expire after 24 hours,
 and new ones are refused visibly when the store is full. Settings shows the quota receiver's state, forwarding

@@ -25,8 +25,8 @@ inside it takes the pointer. `IslandGeometry` computes the frame. Exact values a
   collapses it.
 - **Open:** the panel is as wide as **Maximum panel width** (724 points by default, 500 to 800) and grows with its content up to 280 points by
   default. A saved maximum height wins. The top row has the [quota badges](allowance-strip.md) left of the notch, and
-  today's tokens, **Clear all sessions**, a sound button and **Settings** on the right. Clicking today's tokens opens
-  **Statistics** in Settings. The sound button switches the same setting as **Sound → Enable sounds**. When a narrow
+  today's tokens, **Clear all sessions**, a sound button and **Settings** on the right. Today's tokens show while
+  counting is on ([token statistics](../telemetry/statistics.md)), and clicking them opens **Statistics** in Settings. The sound button switches the same setting as **Sound → Enable sounds**. When a narrow
   panel has no room beside the notch, the token count is left out. Each side keeps its width when it is empty, so the
   buttons stay at the right edge when no quota badge shows.
 - **Alerts:** new approvals, questions and completions open the panel without taking focus. Completions, and requests

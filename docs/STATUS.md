@@ -12,11 +12,14 @@ question expands its project.
 The closed island is 56 points wider than the notch, like the reference island 0.1.50: 241 points on a MacBook Pro with a
 185-point notch. **Notch width** adjusts it, and saved values are kept.
 
-Bunlet checks delayed resumes against the end event, keeps token baselines through Reset, and counts
-accepted Claude token readings without quota windows. Quota hover names the first failure, and switch-session
+Bunlet checks delayed resumes against the end event. Quota hover names the first failure, and switch-session
 registration follows the visible row count while the island is open. Permission shortcuts, selection and hiding follow
-the listed rows, so a removed row's request is never answered by a shortcut. Claude token totals reach Statistics through
-the usage socket. Each trimmed answer blocks Submit on its own, and a typed reply cannot be cancelled midway.
+the listed rows, so a removed row's request is never answered by a shortcut. Each trimmed answer blocks Submit on its
+own, and a typed reply cannot be cancelled midway.
+
+Settings → Statistics can count Claude Code and Codex tokens from their local session files, behind a switch that is off
+by default ([0040](decisions/0040-count-tokens-from-local-transcripts.md)). On 2026-12-03 its totals matched a separate
+count of the development Mac's files. It has not been used in the running app.
 
 The user reports that session tracking works for Codex in ChatGPT, Claude Code in Claude Desktop, and sessions
 started in the Cursor Agents window. A Cursor row shows the project name, submitted prompt preview and elapsed timer.
@@ -35,9 +38,8 @@ is locked, is proposed and not accepted.
 ## Next
 
 1. Check on screen that clicks just outside the open island's edges reach the app underneath.
-2. Build token counting from local transcripts, off by default
-   ([0040](decisions/0040-count-tokens-from-local-transcripts.md)). The reader and daily totals exist. The app does not
-   use them yet, so it opens no transcript.
+2. Check on screen: turn on **Count tokens from local sessions**, see the island's count rise after a reply, and turn it
+   off again.
 3. Check on screen: interrupt a turn with an open approval and send a new prompt (the row turns blue), leave
    Claude quiet for over 5 minutes (the badge keeps its color), click outside the island with hover-to-open off (it
    closes), and restart Bunlet with a quiet Codex session open (the Codex badge shows).
@@ -49,7 +51,6 @@ is locked, is proposed and not accepted.
 - After 128 sessions in one run, new sessions are refused even if the earlier ones have ended. Restarting Bunlet or
   turning monitoring off clears them. The [event contract](contracts/agent-events-v1.md) sets this limit, so changing it
   needs a decision.
-- Claude token totals undercount ([statistics](specs/telemetry/statistics.md)). Codex has no token totals.
 - A usage observation can expire another provider's last quota reading after 24 hours
   ([quota badge retention proposal](specs/notch/allowance-strip.md#open-work)).
 - Two tests fail intermittently when the full suite runs in parallel on a busy machine

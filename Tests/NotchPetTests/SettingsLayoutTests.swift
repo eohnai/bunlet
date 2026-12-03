@@ -124,7 +124,7 @@ struct SettingsLayoutTests {
             let navigation = TerminalNavigation(defaults: defaults, sessions: SessionStore())
             let library = PetLibraryModel(defaults: defaults, root: petRoot, onChange: { _ in })
             self.library = library
-            let ledger = TokenLedger(defaults: defaults)
+            let statistics = TokenStatistics(defaults: defaults, folders: [:])
             let quota = self.quota
             actions = AppSettingsActions(resizePet: { _ in }, close: {}, showPet: {}, returnPet: {},
                                          showNotch: {}, health: { [] }, selectPage: { _ in }, removeAllHooks: {},
@@ -132,7 +132,7 @@ struct SettingsLayoutTests {
                                          codex: { providers[.codex] },
                                          claude: { providers[.claude] }, cursor: { providers[.cursor] },
                                          monitoring: { monitoring }, quota: { quota }, petLibrary: { library },
-                                         navigation: { navigation }, tokens: { ledger })
+                                         navigation: { navigation }, tokens: { statistics })
         }
 
         func cleanUp() {

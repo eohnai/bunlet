@@ -46,7 +46,7 @@ final class NotchPanelController: NSObject, AppFeatureService, NSWindowDelegate 
     init(sessionStore: SessionStore, usageStore: UsageStore,
          features: FeatureSettingsModel, onOpenFeatures: @escaping () -> Void,
          actions: LocalActionController? = nil, navigation: TerminalNavigation? = nil,
-         replies: TerminalReplyController? = nil, tokens: TokenLedger? = nil, settings: BunletSettings,
+         replies: TerminalReplyController? = nil, tokens: TokenStatistics? = nil, settings: BunletSettings,
          onOpenSettings: @escaping () -> Void = {}, onOpenStatistics: @escaping () -> Void = {},
          onPillDragOut: @escaping () -> Bool = { false }) {
         self.sessionStore = sessionStore

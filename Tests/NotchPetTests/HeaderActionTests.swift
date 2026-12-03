@@ -26,6 +26,13 @@ struct HeaderActionTests {
         #expect(header.log.entries == ["settings"])
     }
 
+    @Test func theCountIsHiddenWhileCountingIsOff() async throws {
+        let header = try Header(tokensToday: 38_200_000, countingIsOn: false)
+        defer { header.cleanUp() }
+        try await header.clickAcrossTheRightSide()
+        #expect(header.log.entries == ["settings"])
+    }
+
     @Test func theSoundButtonSwitchesTheSavedSoundSetting() async throws {
         let header = try Header(tokensToday: 0)
         defer { header.cleanUp() }
@@ -65,19 +72,18 @@ struct HeaderActionTests {
         let state = NotchWindowState()
         let window: NSWindow
 
-        init(tokensToday: Int64, panelWidth: CGFloat = IslandMetrics.panelMaxWidth) throws {
+        init(tokensToday: Int64, countingIsOn: Bool = true, panelWidth: CGFloat = IslandMetrics.panelMaxWidth) throws {
             let defaults = try #require(UserDefaults(suiteName: suite))
             self.defaults = defaults
             let settings = BunletSettings(defaults: defaults)
             self.settings = settings
-            let ledger = TokenLedger(defaults: defaults)
-            if tokensToday > 0 {
-                var reading = UsageObservation(provider: "claude", sourceID: "fictional", accountID: nil,
-                                               receivedAtMs: Int64(Date().timeIntervalSince1970 * 1000),
-                                               measuredAtMs: nil, windows: [], failure: nil)
-                reading.tokens = TokenTotals(input: tokensToday, output: 0)
-                ledger.record(reading)
-            }
+            defaults.set(countingIsOn, forKey: TokenStatistics.switchKey)
+            let today = TranscriptTokenCounter.dayString(.now, calendar: .current)
+            // Both agents' tokens make up the count. Nothing is started, so no file is read.
+            let tokens = TokenStatistics(defaults: defaults, folders: [:], snapshot: TokenSnapshot(days: tokensToday == 0 ? [] : [
+                TokenDay(day: today, agent: .claude, usage: TokenUsage(cacheRead: tokensToday / 2)),
+                TokenDay(day: today, agent: .codex, usage: TokenUsage(input: tokensToday / 2))
+            ]))
             state.expanded = true
             state.hasNotch = true
             state.notchWidth = 179
@@ -88,7 +94,7 @@ struct HeaderActionTests {
             let view = NotchSessionView(sessionStore: SessionStore(), usageStore: UsageStore(),
                                         features: FeatureSettingsModel { _, _ in [] }, onOpenFeatures: {},
                                         windowState: state, onExpand: { _ in }, isVisible: true, isSleeping: false,
-                                        tokens: ledger, onOpenSettings: { log.add("settings") },
+                                        tokens: tokens, onOpenSettings: { log.add("settings") },
                                         onOpenStatistics: { log.add("statistics") }, settings: settings)
             let host = NSHostingView(rootView: view)
             host.sizingOptions = []

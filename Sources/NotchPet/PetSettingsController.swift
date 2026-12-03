@@ -27,7 +27,7 @@ final class PetSettingsController {
     private let readDesktopPetMode: () -> Bool?
     private let onReturnPet: () -> Void
     private let readLocalActions: () -> LocalActionController?
-    private let readTokens: () -> TokenLedger?
+    private let readTokens: () -> TokenStatistics?
     private let readCursor: () -> ProviderSetupController?
 
     init(defaults: UserDefaults, features: FeatureSettingsModel, settings: BunletSettings, updater: BunletUpdater,
@@ -44,7 +44,7 @@ final class PetSettingsController {
          readDesktopPetMode: @escaping () -> Bool? = { nil },
          readPetLibrary: @escaping () -> PetLibraryModel? = { nil },
          readNavigation: @escaping () -> TerminalNavigation? = { nil },
-         readTokens: @escaping () -> TokenLedger? = { nil }) {
+         readTokens: @escaping () -> TokenStatistics? = { nil }) {
         self.readTokens = readTokens
         self.readCursor = readCursor
         self.defaults = defaults

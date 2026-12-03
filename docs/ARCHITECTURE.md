@@ -23,7 +23,7 @@ working.
 | --- | --- | --- |
 | `EventBridge` | Agent and hook identities, the version-1 envelope, per-agent adapters, terminal detection, lossless JSON scanning and the Unix socket | nothing |
 | `SessionState` | `SessionStore`, its inbox, and pure presentation rules: ordering, listing, geometry and alerts | `EventBridge` |
-| `Usage` | `UsageStore`, the Codex App Server reader, the Claude status-line parser, quota transport and `TokenLedger` | `EventBridge` |
+| `Usage` | `UsageStore`, the Codex App Server reader, the Claude status-line parser, quota transport, and the transcript watcher, reader and `TranscriptTokenCounter` | `EventBridge` |
 | `Integration` | Health probes, agent path lookup, setup planners, owned transactions and recovery | `EventBridge` |
 | `AgentActions` | Action requests and replies, per-agent reply formats and the interactive transport | `EventBridge`, `SessionState` |
 | `Pet` | Artwork, packs, imports, preferences, placement and playback rules | nothing |
@@ -33,7 +33,7 @@ working.
 
 ## Ownership
 
-`PetAppController` starts at launch and owns the shared `SessionStore`, `UsageStore` and `TokenLedger`.
+`PetAppController` starts at launch and owns the shared `SessionStore`, `UsageStore` and `TokenStatistics`.
 `FeatureSettingsModel` starts every runtime and reports any that failed so Settings can offer a retry
 ([0020](decisions/0020-one-app-with-pet-mode.md)). `ProviderMonitoringModel` saves one on or off choice per agent.
 
@@ -73,10 +73,13 @@ watermark, and a later start or prompt passes the ordering and turn checks befor
 **Quota.** For Codex, `AgentUsageController` reads the App Server once when agent services start, then every 120
 seconds while a Codex session is active. For Claude,
 `NotchPetStatusLine` sends each reading over a separate private datagram socket to `UsageInbox`
-([quota intake](contracts/usage-intake.md)). Both feed `UsageStore`. `AgentServices` passes each accepted Claude
-reading to `TokenLedger` at intake, including readings with tokens and no quota windows. The badge shows the last
-cached reading with windows and reports failed reads in its details
-([0036](decisions/0036-keep-the-last-quota-reading.md)).
+([quota intake](contracts/usage-intake.md)). Both feed `UsageStore`. The badge shows the last cached reading with
+windows and reports failed reads in its details ([0036](decisions/0036-keep-the-last-quota-reading.md)).
+
+**Tokens.** `TokenStatistics` owns the switch in Settings → Statistics. While it is on, `TranscriptWatcher` reports
+changed session files, and `TranscriptTokenCounter` reads only what was added to them, off the main actor. One loop runs
+every command in order, so switching off comes after any read that began earlier. While it is off, no session file is
+opened ([0040](decisions/0040-count-tokens-from-local-transcripts.md)).
 
 **Replies.** `NotchPetActionHook` streams a held request to the app over its own socket
 ([local actions](contracts/local-actions-v1.md)). `LocalActionController` shows it, rechecks it against
@@ -90,7 +93,8 @@ pane or activates the app. Navigation never affects monitoring.
 | Data | Where | Why |
 | --- | --- | --- |
 | Sessions, requests, quota readings | Memory | They describe live processes. A restart needs fresh evidence. |
-| Preferences, monitoring choices, pet size and placement, daily token totals (90 days), recent token baselines | `UserDefaults` | Small values |
+| Preferences, monitoring choices, pet size and placement | `UserDefaults` | Small values |
+| Daily token totals (90 days). While counting is on, read positions and hashed response IDs | `~/Library/Application Support/NotchPet/Statistics/` | Too large for preferences |
 | Imported pets | `~/Library/Application Support/NotchPet/Pets/` | Validated data files |
 | Hook ownership records and journals | `~/Library/Application Support/NotchPet/Integrations/<agent>/` | Lets Bunlet remove only what it added |
 | Credentials | The agents' own storage | Bunlet never reads or copies them |
