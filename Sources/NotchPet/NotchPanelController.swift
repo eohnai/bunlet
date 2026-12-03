@@ -601,6 +601,7 @@ final class NotchPanelController: NSObject, AppFeatureService, NSWindowDelegate 
     /// open the island without taking focus.
     private func sessionsChanged(_ sessions: [SessionSnapshot]) {
         defer { lastSessions = sessions }
+        state.updateCollapsedProjects(previous: lastSessions, listed: settings.visibleSessions(sessions))
         updateVisibility()
         guard running, !sleeping else { return }
         if !IslandAutoOpen.newSessions(previous: lastSessions, current: sessions).isEmpty { settings.play(.sessionStart) }

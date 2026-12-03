@@ -7,6 +7,10 @@ struct IslandSessionList {
         case flat
         case project(String)
 
+        init(projectOf session: SessionSnapshot) {
+            self = .project(session.projectPath ?? "")
+        }
+
         var title: String {
             switch self {
             case .flat: ""
@@ -47,7 +51,7 @@ struct IslandSessionList {
         var order: [SectionID] = []
         var members: [SectionID: [SessionSnapshot]] = [:]
         for session in ordered {
-            let id = SectionID.project(session.projectPath ?? "")
+            let id = SectionID(projectOf: session)
             if members[id] == nil { order.append(id) }
             members[id, default: []].append(session)
         }

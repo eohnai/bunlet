@@ -75,6 +75,33 @@ struct VisibleSessionActionTests {
         #expect(list().rows.isEmpty)
     }
 
+    @Test func newRequestsRevealEveryAffectedProjectButAnExistingRequestStaysCollapsed() throws {
+        let fixture = try Fixture()
+        defer { fixture.cleanUp() }
+        let state = NotchWindowState()
+        for id in ["a", "b", "quiet"] {
+            try fixture.apply("UserPromptSubmit", to: id, path: "/projects/" + id)
+            state.toggleProject(.project("/projects/" + id))
+        }
+        let working = fixture.sessions.sessions
+        try fixture.apply("PermissionRequest", to: "a", tool: "Bash")
+        try fixture.apply("PermissionRequest", to: "b", tool: "AskUserQuestion")
+        state.updateCollapsedProjects(previous: working, listed: fixture.visible)
+        #expect(state.collapsedProjects == [.project("/projects/quiet")])
+
+        state.toggleProject(.project("/projects/a"))
+        let waiting = fixture.sessions.sessions
+        state.updateCollapsedProjects(previous: waiting, listed: fixture.visible)
+        #expect(state.collapsedProjects.contains(.project("/projects/a")))
+        try fixture.apply("PermissionRequest", to: "a", tool: "Read", toolID: "second")
+        state.updateCollapsedProjects(previous: waiting, listed: fixture.visible)
+        #expect(state.collapsedProjects == [.project("/projects/quiet")])
+
+        try fixture.apply("SessionEnd", to: "quiet")
+        state.updateCollapsedProjects(previous: waiting, listed: fixture.visible)
+        #expect(state.collapsedProjects.isEmpty)
+    }
+
     @Test func approveNeverTargetsARemovedRow() async throws {
         let fixture = try Fixture()
         defer { fixture.cleanUp() }
@@ -187,13 +214,13 @@ struct VisibleSessionActionTests {
         }
 
         func apply(_ hook: String, to session: String, tool: String? = nil, reply: String? = nil,
-                   path: String? = nil) throws {
+                   path: String? = nil, toolID: String = "call") throws {
             var fields: [String: Any] = ["version": 1, "event_id": UUID().uuidString.lowercased(), "agent": "claude",
                                          "session_id": session, "hook_event_name": hook, "observed_at_ms": nowMs]
             if hook != "SessionEnd" { fields["turn_id"] = "turn" }
             if let tool {
                 fields["tool_name"] = tool
-                fields["tool_use_id"] = "call"
+                fields["tool_use_id"] = toolID
             }
             if let path { fields["cwd"] = path }
             if let reply { fields["reply_preview"] = reply }

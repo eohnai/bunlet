@@ -55,12 +55,18 @@ reports new activity. A removed row's request stays open, but the approve, alway
 card on an expanded row. Hiding, the pet panel and the pet's mood use the complete listed set. While the island is open, adding or removing a row
 can enable or disable the configured shortcut as the list crosses two visible sessions.
 
-**Project groups.** The open island groups rows by their reported working directory across agents. Headers show the folder name and session count. Hovering the header shows the path. Sessions without a directory share **Project not observed**. The list button switches to a flat list and remembers the choice across launches. Groups appear in the order of their highest-priority session. Within each project, and across the flat list, sessions follow the order below.
+**Project groups.** The open island groups rows by their reported working directory across agents. Headers show the
+folder name and session count. Hovering the header shows the path. Sessions without a directory share **Project not
+observed**. The list button switches to a flat list and remembers the choice across launches. Groups appear in the
+order of their highest-priority session. Within each project, and across the flat list, sessions follow the order
+below.
 
 Click a project header to collapse or expand it. The group keeps its count when collapsed. The closed pill count,
 **Hide when no sessions** and **Clear all sessions** include collapsed sessions. Selection, return, switch-session and
 permission shortcuts use only rows shown in the current layout. Switching to flat mode shows every listed row.
-Returning to grouped mode restores the collapsed projects for this run.
+Returning to grouped mode restores the collapsed projects for this run. A new approval or question expands its
+project, even when automatic panel opening is off. A user can collapse it again while the request is pending.
+Another request in that project expands it again. Ordinary updates and completions leave the group as chosen.
 
 **Order.** Sessions waiting for an approval or answer come first, then response ready, working, idle, and ended last.
 There is no unknown state ([0035](../../decisions/0035-remove-the-unknown-session-state.md)). The selected session stays selected while updates arrive. When its row leaves, the first
