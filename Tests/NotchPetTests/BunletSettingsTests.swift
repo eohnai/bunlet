@@ -11,7 +11,7 @@ struct BunletSettingsTests {
     @Test func defaultsMatchTheShippedBehavior() {
         let settings = settings()
         #expect(settings.panelMaxHeight == 280 && settings.panelMaxWidth == 724)
-        #expect(settings.notchWidthExtra == 0 && settings.hoverDelay == 0.2)
+        #expect(settings.notchWidthExtra == 30 && settings.hoverDelay == 0.2)
         #expect(!settings.autoHideAtIdle)
         #expect(settings.label(for: .toggleIsland) == "⌃I")
         #expect(settings.label(for: .collapse) == "Esc")
@@ -92,7 +92,7 @@ struct BunletSettingsTests {
 
         let settings = BunletSettings(defaults: defaults)
         #expect(settings.panelMaxHeight == 280 && settings.panelMaxWidth == 724)
-        #expect(settings.notchWidthExtra == 0 && settings.hoverDelay == 0.2)
+        #expect(settings.notchWidthExtra == 30 && settings.hoverDelay == 0.2)
         #expect(settings.hoverOpenDelay == .milliseconds(200))
         defaults.set(0.26, forKey: "island.hoverDelay")
         #expect(BunletSettings(defaults: defaults).hoverOpenDelay == .milliseconds(300))

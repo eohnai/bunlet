@@ -13,7 +13,9 @@ inside it takes the pointer. `IslandGeometry` computes the frame. Exact values a
 
 - **Closed:** a pill as tall as the notch with the phase icon, the session count, and a label on screens without a
   notch. On a notched screen it reaches up to 1 pt below the safe area, to hide the step where the cutout meets the
-  sides. Edges align to display pixels at the screen's backing scale. **Notch width** adds 0 to 30 points.
+  sides. Edges align to display pixels at the screen's backing scale. **Notch width** adds 0 to 30 points and defaults
+  to 30. On a 179-point notch with a 33-point menu bar, the default body is 281 × 33 points without a listed session
+  and 287 × 33 with a listed session. The top flares sit outside the body. Saved width settings take precedence.
 - **Opening:** clicking the pill opens the panel. With **Open by** set to Hover (the default), resting the pointer on
   the pill for the **Hover delay** (0.2 seconds by default) opens it too.
 - **Closing:** a click anywhere outside the island closes it, whether **Open by** is Hover or Click. This includes clicks

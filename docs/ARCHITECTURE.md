@@ -50,7 +50,8 @@ through pure functions such as `NotchPresentation`, `NotchAllowancePresentation`
 ([D3](DECISIONS.md#d3-add-view-models-only-where-a-view-owns-state)). Controllers observe stores through
 `ObservationLoop` ([D5](DECISIONS.md#d5-observe-stores-from-controllers-with-withobservationtracking)).
 
-The island window is 760 points wide, or wider when **Maximum panel width** needs more room. `IslandVisibility`
+The island window is 760 points wide, or wider when **Maximum panel width** needs more room. The closed shape uses
+the same dimensions for drawing and hit testing. **Notch width** adds 30 points by default. `IslandVisibility`
 decides whether a closed island shows, waits for the pointer to reveal it, or stays hidden. For **Auto-hide at idle**,
 `NotchPanelController` measures quiet time from `SessionStore.lastEventReceiptNs`, the receipt time of the last
 accepted event ([0037](decisions/0037-revamp-settings-to-match-reference-0-1-49.md)).

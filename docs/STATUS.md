@@ -5,6 +5,9 @@
 Since `v0.1.8`, the open island fits two full quota badges beside the notch on the development
 MacBook Air ([session island](specs/notch/session-island.md#decisions)).
 
+The closed island defaults to 281 × 33 points without a listed session and 287 × 33 with one on the development
+MacBook Air. Saved extra-width values take precedence.
+
 Bunlet checks delayed resumes against the end event, keeps token baselines through Reset, and counts
 accepted Claude token readings without quota windows. Quota hover names the first failure, and switch-session
 registration follows the visible row count while the island is open.
