@@ -25,6 +25,7 @@ show as untested ([0026](../../decisions/0026-any-agent-version-and-any-terminal
 ## Requirements
 
 - Repeating Connect on matching entries changes nothing and adds no duplicates.
+- A record still matches after a restart renumbers the disk ([0042](../../decisions/0042-match-setup-records-without-the-device-number.md)).
 - Unrelated handlers, their order and all other JSON values are preserved byte for byte.
 - Edited, missing, copied or ambiguous Bunlet entries are a conflict and are left untouched.
 - Unsupported versions, disabled hooks, a missing helper, unsafe paths and invalid configuration produce a short
@@ -49,4 +50,5 @@ The [setup contract](../../contracts/codex-hook-setup.md) holds the ownership sc
 [0023](../../decisions/0023-connect-agents-automatically.md),
 [0024](../../decisions/0024-repair-hooks-and-connect-quota-at-launch.md),
 [0026](../../decisions/0026-any-agent-version-and-any-terminal.md),
-[0029](../../decisions/0029-automate-desktop-agent-setup.md).
+[0029](../../decisions/0029-automate-desktop-agent-setup.md),
+[0042](../../decisions/0042-match-setup-records-without-the-device-number.md).

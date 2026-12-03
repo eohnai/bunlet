@@ -13,6 +13,12 @@ public struct HookSetupTarget: Codable, Equatable, Sendable {
         self.parentInode = parentInode
         self.helperPath = helperPath
     }
+
+    /// Whether a saved target names this folder and helper. macOS can number a disk differently after a restart,
+    /// so a saved device number is not compared. The path and the folder's inode still identify it.
+    func sameLocation(as other: HookSetupTarget) -> Bool {
+        configurationPath == other.configurationPath && parentInode == other.parentInode && helperPath == other.helperPath
+    }
 }
 
 /// Explicit producer evidence. A pure planner cannot establish any of these facts itself.

@@ -39,6 +39,13 @@ and a visible **Custom Pet** section with the current artwork and one import but
 [0038](decisions/0038-reply-through-telegram-when-the-screen-is-locked.md), replying through Telegram while the screen
 is locked, is proposed and not accepted.
 
+Hook setup records keep matching after a restart renumbers the disk
+([0042](decisions/0042-match-setup-records-without-the-device-number.md)). Before this, every Remove and Connect on the
+development Mac reported a conflict. The development build and the installed app still take hook ownership from each
+other, because the hooks name the helper inside whichever copy connected last.
+
+Check for Updates fails in 0.2.0 because the repository is private, so the feed URL returns 404 to Sparkle.
+
 ## Next
 
 1. Check on screen that clicks just outside the open island's edges reach the app underneath.
