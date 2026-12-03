@@ -75,6 +75,15 @@ struct NotchSessionCard: View {
     }
 
     private var headline: some View {
+        let host = SessionHost.name(snapshot.terminal)
+        // The pet panel is narrow. There the chip gives way before the folder name does.
+        return ViewThatFits(in: .horizontal) {
+            if let host { headline(host: host, titleIdeal: true) }
+            headline(host: nil, titleIdeal: false)
+        }
+    }
+
+    private func headline(host: String?, titleIdeal: Bool) -> some View {
         HStack(spacing: 8) {
             HStack(spacing: 8) {
                 ProviderBadge(agent: snapshot.key.agent)
@@ -83,6 +92,7 @@ struct NotchSessionCard: View {
                     .foregroundStyle(.white)
                     .lineLimit(1)
                     .truncationMode(.middle)
+                    .fixedSize(horizontal: titleIdeal, vertical: false)
                 if let shortID = presentation.shortSessionID {
                     IslandChip(text: shortID, size: 10)
                 }
@@ -95,6 +105,9 @@ struct NotchSessionCard: View {
                 if snapshot.runningSubagents > 0 {
                     IslandChip(text: snapshot.runningSubagents == 1 ? "1 subagent" : "\(snapshot.runningSubagents) subagents")
                         .help("Subagents running in this turn")
+                }
+                if let host {
+                    IslandChip(text: host).help("Runs in \(host)")
                 }
                 if let timer = presentation.timer {
                     IslandChip(text: NotchPresentation.timerText(seconds: timer.elapsedSeconds(at: nowMs)), monospaced: true)
@@ -144,6 +157,7 @@ struct NotchSessionCard: View {
 
     private var accessibilityLabel: String {
         var parts = [snapshot.key.agent.displayName, presentation.folderName, spokenStatus]
+        if let host = SessionHost.name(snapshot.terminal) { parts.append("in \(host)") }
         if let timer = presentation.timer {
             parts.append("Prompt duration \(NotchPresentation.timerText(seconds: timer.elapsedSeconds(at: nowMs)))")
         }

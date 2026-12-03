@@ -167,6 +167,7 @@ All cards use the card border/fill from the palette. Headers are 5×8 padding wi
 | Usage percentage | Percent **left** ([D6](../DECISIONS.md#d6-show-allowance-as-percent-left-not-percent-used)); color levels mirror the reference's (≤20% left red, ≤50% yellow) |
 | Usage hover popup | Same, per [0018](../decisions/0018-restore-usage-hover-details.md) |
 | Prompt and activity lines | Short previews per [0019](../decisions/0019-show-prompt-and-reply-previews.md); activity shows the last reply |
+| Terminal app chip | Names the terminal or installed app, or tmux. Unknown hosts show no chip |
 | Elapsed chip | Bunlet times the current prompt turn, from `UserPromptSubmit` to `Stop` |
 | Status word | Only failed (red) and ended show a word. Neither app has an unknown state ([0035](../decisions/0035-remove-the-unknown-session-state.md)) |
 | Session order and visibility | Confirmed requests first. Listing follows the reference's rules ([0032](../decisions/0032-list-sessions-like-the-reference.md)), but waiting requests are never removed |
