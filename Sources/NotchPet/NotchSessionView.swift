@@ -24,12 +24,12 @@ struct NotchSessionView: View {
     var onOpenSettings: () -> Void = {}
     var onOpenStatistics: () -> Void = {}
     var settings: BunletSettings? = nil
-    @State private var selection: SessionKey?
     @State private var listContentHeight: CGFloat = 0
     @State private var detailsKey: SessionKey?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var sessions: [SessionSnapshot] { settings?.visibleSessions(sessionStore.sessions) ?? sessionStore.sessions }
+    private var list: IslandSessionList { windowState.sessionList(sessions, settings: settings) }
     private var attentionCount: Int {
         sessions.filter { IslandPhase.dominant([$0]) == .attention }.count
     }
@@ -66,14 +66,8 @@ struct NotchSessionView: View {
             onExpand(false)
             endInput()
         }
-        .onAppear {
-            selection = NotchPresentation.selection(selection, sessions: sessions)
-        }
-        .onChange(of: sessions.map(\.key)) {
-            selection = NotchPresentation.selection(selection, sessions: sessions)
-        }
-        .onChange(of: windowState.focusedSession) { _, key in
-            if let key { selection = key }
+        .onChange(of: list.rows.map(\.key), initial: true) {
+            windowState.selectedSession = list.selection(windowState.selectedSession)
         }
     }
 
@@ -114,7 +108,7 @@ struct NotchSessionView: View {
                 VStack(alignment: .leading, spacing: 16) {
                     notices
                     if NotchPresentation.shouldTickPromptTimers(expanded: expanded && isVisible && !isSleeping,
-                                                              sessions: sessions) {
+                                                              sessions: list.rows) {
                         TimelineView(.periodic(from: .now, by: 1)) { context in
                             sessionCards(at: Int64(context.date.timeIntervalSince1970 * 1000))
                         }
@@ -171,6 +165,10 @@ struct NotchSessionView: View {
     private var panelActions: some View {
         HStack(spacing: 12) {
             if let settings, !sessions.isEmpty {
+                IslandIconButton(systemImage: settings.groupSessionsByProject ? "list.bullet" : "folder",
+                                 label: settings.groupSessionsByProject ? "Show flat list" : "Group by project") {
+                    settings.groupSessionsByProject.toggle()
+                }
                 IslandIconButton(systemImage: "xmark.bin", label: "Clear all sessions") {
                     settings.removeFromList(sessions, current: sessionStore.sessions)
                 }
@@ -232,52 +230,77 @@ struct NotchSessionView: View {
 
     private func sessionCards(at nowMs: Int64) -> some View {
         LazyVStack(alignment: .leading, spacing: 24) {
-            ForEach(NotchPresentation.ordered(sessions)) { snapshot in
-                VStack(alignment: .leading, spacing: 12) {
-                    NotchSessionCard(snapshot: snapshot,
-                                     presentation: NotchPresentation.card(for: snapshot, among: sessions),
-                                     nowMs: nowMs, isActive: selection == snapshot.key,
-                                     detailsOpen: detailsKey == snapshot.key,
-                                     animates: expanded && isVisible && !isSleeping,
-                                     onJump: navigation.map { navigation in { jump(to: snapshot.key, using: navigation) } },
-                                     onRemove: settings.map { settings in
-                                         { settings.removeFromList([snapshot], current: sessionStore.sessions) }
-                                     },
-                                     onToggleDetails: {
-                                         detailsKey = detailsKey == snapshot.key ? nil : snapshot.key
-                                         selection = snapshot.key
-                                     })
-                    VStack(alignment: .leading, spacing: 8) {
-                        if detailsKey == snapshot.key, let navigation {
-                            TerminalNavigationView(controller: navigation, session: snapshot.key)
+            ForEach(list.sections) { section in
+                if case .project(let path) = section.id {
+                    Button {
+                        windowState.toggleProject(section.id)
+                    } label: {
+                        HStack(spacing: 6) {
+                            Image(systemName: section.isCollapsed ? "chevron.right" : "chevron.down")
+                                .frame(width: 10)
+                            Text(section.id.title).lineLimit(1)
+                            Text(section.sessions.count, format: .number).monospacedDigit()
                         }
-                        // A request with a verified local channel is shown by its action card instead.
-                        ForEach(snapshot.pendingRequests.filter { request in
-                            actions?.store.snapshots.contains {
-                                $0.observedRequestID == request.eventID &&
-                                    SessionKey(agent: $0.offer.provider, sessionID: $0.offer.sessionID) == snapshot.key &&
-                                    $0.phase == .available
-                            } != true
-                        }, id: \.eventID) { request in
-                            NotchRequestCard(request: request,
-                                             onJump: navigation.map { navigation in { jump(to: snapshot.key, using: navigation) } })
-                        }
-                        if selection == snapshot.key, snapshot.status == .responseReady, snapshot.lastReply != nil {
-                            CompletionCard(snapshot: snapshot,
-                                           onJump: navigation.map { navigation in { jump(to: snapshot.key, using: navigation) } })
-                        }
-                        if let actions {
-                            ForEach(actions.store.snapshots.filter {
-                                SessionKey(agent: $0.offer.provider, sessionID: $0.offer.sessionID) == snapshot.key
-                            }) { action in
-                                LocalActionView(snapshot: action, controller: actions, beginInput: beginInput)
-                            }
-                        }
-                        // Claude's own Stop-hook reply wins while it is open (decision 0025).
-                        if let replies, selection == snapshot.key, replies.canReply(snapshot), !hasOpenFollowUp(snapshot.key) {
-                            TerminalReplyView(session: snapshot, controller: replies, beginInput: beginInput)
-                        }
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(IslandPalette.secondaryText)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .contentShape(Rectangle())
                     }
+                    .buttonStyle(.plain)
+                    .accessibilityValue(section.isCollapsed ? "Collapsed" : "Expanded")
+                    .help(path.isEmpty ? section.id.title : path)
+                }
+                ForEach(section.rows) { snapshot in
+                    sessionCard(snapshot, at: nowMs)
+                }
+            }
+        }
+    }
+
+    private func sessionCard(_ snapshot: SessionSnapshot, at nowMs: Int64) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            NotchSessionCard(snapshot: snapshot,
+                             presentation: NotchPresentation.card(for: snapshot, among: sessions),
+                             nowMs: nowMs, isActive: windowState.selectedSession == snapshot.key,
+                             detailsOpen: detailsKey == snapshot.key,
+                             animates: expanded && isVisible && !isSleeping,
+                             onJump: navigation.map { navigation in { jump(to: snapshot.key, using: navigation) } },
+                             onRemove: settings.map { settings in
+                                 { settings.removeFromList([snapshot], current: sessionStore.sessions) }
+                             },
+                             onToggleDetails: {
+                                 detailsKey = detailsKey == snapshot.key ? nil : snapshot.key
+                                 windowState.selectedSession = snapshot.key
+                             })
+            VStack(alignment: .leading, spacing: 8) {
+                if detailsKey == snapshot.key, let navigation {
+                    TerminalNavigationView(controller: navigation, session: snapshot.key)
+                }
+                // A request with a verified local channel is shown by its action card instead.
+                ForEach(snapshot.pendingRequests.filter { request in
+                    actions?.store.snapshots.contains {
+                        $0.observedRequestID == request.eventID &&
+                            SessionKey(agent: $0.offer.provider, sessionID: $0.offer.sessionID) == snapshot.key &&
+                            $0.phase == .available
+                    } != true
+                }, id: \.eventID) { request in
+                    NotchRequestCard(request: request,
+                                     onJump: navigation.map { navigation in { jump(to: snapshot.key, using: navigation) } })
+                }
+                if windowState.selectedSession == snapshot.key, snapshot.status == .responseReady, snapshot.lastReply != nil {
+                    CompletionCard(snapshot: snapshot,
+                                   onJump: navigation.map { navigation in { jump(to: snapshot.key, using: navigation) } })
+                }
+                if let actions {
+                    ForEach(actions.store.snapshots.filter {
+                        SessionKey(agent: $0.offer.provider, sessionID: $0.offer.sessionID) == snapshot.key
+                    }) { action in
+                        LocalActionView(snapshot: action, controller: actions, beginInput: beginInput)
+                    }
+                }
+                // Claude's own Stop-hook reply wins while it is open (decision 0025).
+                if let replies, windowState.selectedSession == snapshot.key, replies.canReply(snapshot), !hasOpenFollowUp(snapshot.key) {
+                    TerminalReplyView(session: snapshot, controller: replies, beginInput: beginInput)
                 }
             }
         }
@@ -294,7 +317,7 @@ struct NotchSessionView: View {
     private func jump(to key: SessionKey, using navigation: TerminalNavigation) {
         guard navigation.jump(to: key) else {
             detailsKey = key
-            selection = key
+            windowState.selectedSession = key
             return
         }
         onExpand(false)

@@ -97,6 +97,7 @@ final class BunletSettings {
 
     @ObservationIgnored private let defaults: UserDefaults
 
+    var groupSessionsByProject: Bool { didSet { defaults.set(groupSessionsByProject, forKey: Key.groupSessionsByProject) } }
     var expandOnSessionEnd: Bool { didSet { defaults.set(expandOnSessionEnd, forKey: Key.expandOnSessionEnd) } }
     var expandOnActionNeeded: Bool { didSet { defaults.set(expandOnActionNeeded, forKey: Key.expandOnActionNeeded) } }
     var focusAwareSuppression: Bool { didSet { defaults.set(focusAwareSuppression, forKey: Key.focusAware) } }
@@ -142,6 +143,7 @@ final class BunletSettings {
                   range.contains(number.doubleValue) else { return fallback }
             return number.doubleValue
         }
+        groupSessionsByProject = bool(Key.groupSessionsByProject, true)
         expandOnSessionEnd = bool(Key.expandOnSessionEnd, true)
         expandOnActionNeeded = bool(Key.expandOnActionNeeded, true)
         focusAwareSuppression = bool(Key.focusAware, true)
@@ -298,6 +300,7 @@ final class BunletSettings {
     }
 
     private enum Key {
+        static let groupSessionsByProject = "island.groupSessionsByProject"
         static let expandOnSessionEnd = "island.expandOnSessionEnd"
         static let expandOnActionNeeded = "island.expandOnActionNeeded"
         static let focusAware = "island.focusAwareSuppression"

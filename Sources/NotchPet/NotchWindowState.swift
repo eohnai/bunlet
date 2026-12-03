@@ -21,8 +21,34 @@ final class NotchWindowState {
     var panelMaxWidth: CGFloat = IslandMetrics.panelMaxWidth
     var notchWidthExtra: CGFloat = 0
     var hasKeyboardFocus = false
-    /// The session a notification opened the island for; the view makes it the active row.
-    var focusedSession: SessionKey?
+    var selectedSession: SessionKey?
+    private(set) var collapsedProjects: Set<IslandSessionList.SectionID> = []
+
+    func toggleProject(_ id: IslandSessionList.SectionID) {
+        if !collapsedProjects.insert(id).inserted { collapsedProjects.remove(id) }
+    }
+
+    /// A fresh request reveals its project even when another project wins the island notification.
+    func updateCollapsedProjects(previous: [SessionSnapshot], listed: [SessionSnapshot]) {
+        guard !collapsedProjects.isEmpty else { return }
+        let before = Dictionary(uniqueKeysWithValues: previous.map { ($0.key, $0) })
+        var retained = Set(listed.map(IslandSessionList.SectionID.init(projectOf:))).intersection(collapsedProjects)
+        for session in listed {
+            let project = IslandSessionList.SectionID(projectOf: session)
+            guard retained.contains(project), IslandPhase.dominant([session]) == .attention else { continue }
+            if let old = before[session.key], old.projectPath == session.projectPath,
+               IslandPhase.dominant([old]) == .attention {
+                let oldRequests = Set(old.pendingRequests.map(\.eventID))
+                if session.pendingRequests.allSatisfy({ oldRequests.contains($0.eventID) }) { continue }
+            }
+            retained.remove(project)
+        }
+        if retained != collapsedProjects { collapsedProjects = retained }
+    }
+
+    func sessionList(_ listed: [SessionSnapshot], settings: BunletSettings?) -> IslandSessionList {
+        IslandSessionList(listed: listed, grouped: settings?.groupSessionsByProject ?? true, collapsed: collapsedProjects)
+    }
 
     func pillWidth(sessions: [SessionSnapshot]) -> CGFloat {
         let width = IslandGeometry.pillBodyWidth(notchWidth: notchWidth, hasNotch: hasNotch, visibleCount: sessions.count,

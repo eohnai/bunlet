@@ -12,6 +12,96 @@ import Usage
 /// Fictional data only.
 @MainActor
 struct VisibleSessionActionTests {
+    @Test func projectsUseTheWholePathAndFlatModeKeepsTheOriginalOrder() throws {
+        let fixture = try Fixture()
+        defer { fixture.cleanUp() }
+        try fixture.apply("UserPromptSubmit", to: "a", path: "/first/app")
+        try fixture.apply("UserPromptSubmit", to: "b", path: "/second/app")
+        try fixture.apply("UserPromptSubmit", to: "c", path: "/first/app")
+        try fixture.apply("UserPromptSubmit", to: "d")
+
+        let state = NotchWindowState()
+        let grouped = state.sessionList(fixture.visible, settings: fixture.settings)
+        #expect(grouped.sections.map(\.id) == [.project("/first/app"), .project("/second/app"), .project("")])
+        #expect(grouped.rows.map(\.key.sessionID) == ["a", "c", "b", "d"])
+        fixture.settings.groupSessionsByProject = false
+        let saved = BunletSettings(defaults: fixture.defaults)
+        let flat = state.sessionList(fixture.visible, settings: saved)
+        #expect(flat.sections.map(\.id) == [.flat])
+        #expect(flat.rows.map(\.key.sessionID) == ["a", "b", "c", "d"])
+    }
+
+    @Test func collapsingChangesKeyboardTargetsButKeepsSessionsListed() async throws {
+        let fixture = try Fixture()
+        defer { fixture.cleanUp() }
+        for id in ["a", "b"] {
+            try fixture.apply("UserPromptSubmit", to: id, path: "/projects/" + id)
+            try fixture.apply("PermissionRequest", to: id, tool: "Bash")
+            try fixture.offerPermission(for: id)
+        }
+
+        let state = NotchWindowState()
+        state.expanded = true
+        let host = fixture.host(state)
+        try await settle(host)
+        let list = { state.sessionList(fixture.visible, settings: fixture.settings) }
+        let controller = LocalActionController(store: fixture.actions, sessions: fixture.sessions)
+        var targets: [String?] = []
+        let loop = NotchPanelController.observeShortcutInputs(settings: fixture.settings, actions: controller,
+                                                              sessions: fixture.sessions, windowState: state) {
+            targets.append(NotchPanelController.answerablePermission(fixture.actions.snapshots,
+                                                                     visible: list().rows)?.offer.sessionID)
+        }
+        defer { loop.cancel() }
+        #expect(list().next(after: state.selectedSession)?.sessionID == "b")
+        state.toggleProject(.project("/projects/a"))
+        try await settle(host)
+        #expect(state.selectedSession?.sessionID == "b")
+        #expect(list().next(after: state.selectedSession)?.sessionID == "b")
+        state.toggleProject(.project("/projects/b"))
+        try await settle(host)
+        #expect(state.selectedSession == nil)
+        #expect(list().next(after: nil) == nil)
+        #expect(list().sections.map(\.sessions.count) == [1, 1])
+        #expect(!IslandVisibility.ListState(fixture.visible).isEmpty)
+        #expect(targets == ["a", "b", nil])
+
+        fixture.settings.groupSessionsByProject = false
+        try await settle(host)
+        #expect(targets.last == "a")
+        #expect(list().rows.count == 2)
+        fixture.settings.groupSessionsByProject = true
+        try await settle(host)
+        #expect(list().rows.isEmpty)
+    }
+
+    @Test func newRequestsRevealEveryAffectedProjectButAnExistingRequestStaysCollapsed() throws {
+        let fixture = try Fixture()
+        defer { fixture.cleanUp() }
+        let state = NotchWindowState()
+        for id in ["a", "b", "quiet"] {
+            try fixture.apply("UserPromptSubmit", to: id, path: "/projects/" + id)
+            state.toggleProject(.project("/projects/" + id))
+        }
+        let working = fixture.sessions.sessions
+        try fixture.apply("PermissionRequest", to: "a", tool: "Bash")
+        try fixture.apply("PermissionRequest", to: "b", tool: "AskUserQuestion")
+        state.updateCollapsedProjects(previous: working, listed: fixture.visible)
+        #expect(state.collapsedProjects == [.project("/projects/quiet")])
+
+        state.toggleProject(.project("/projects/a"))
+        let waiting = fixture.sessions.sessions
+        state.updateCollapsedProjects(previous: waiting, listed: fixture.visible)
+        #expect(state.collapsedProjects.contains(.project("/projects/a")))
+        try fixture.apply("PermissionRequest", to: "a", tool: "Read", toolID: "second")
+        state.updateCollapsedProjects(previous: waiting, listed: fixture.visible)
+        #expect(state.collapsedProjects == [.project("/projects/quiet")])
+
+        try fixture.apply("SessionEnd", to: "quiet")
+        state.updateCollapsedProjects(previous: waiting, listed: fixture.visible)
+        #expect(state.collapsedProjects.isEmpty)
+    }
+
     @Test func approveNeverTargetsARemovedRow() async throws {
         let fixture = try Fixture()
         defer { fixture.cleanUp() }
@@ -123,14 +213,16 @@ struct VisibleSessionActionTests {
             NotchPanelController.answerablePermission(actions.snapshots, visible: visible)?.offer.sessionID
         }
 
-        func apply(_ hook: String, to session: String, tool: String? = nil, reply: String? = nil) throws {
+        func apply(_ hook: String, to session: String, tool: String? = nil, reply: String? = nil,
+                   path: String? = nil, toolID: String = "call") throws {
             var fields: [String: Any] = ["version": 1, "event_id": UUID().uuidString.lowercased(), "agent": "claude",
                                          "session_id": session, "hook_event_name": hook, "observed_at_ms": nowMs]
             if hook != "SessionEnd" { fields["turn_id"] = "turn" }
             if let tool {
                 fields["tool_name"] = tool
-                fields["tool_use_id"] = "call"
+                fields["tool_use_id"] = toolID
             }
+            if let path { fields["cwd"] = path }
             if let reply { fields["reply_preview"] = reply }
             let frame = try JSONSerialization.data(withJSONObject: fields, options: [.sortedKeys]) + Data([10])
             let result = sessions.apply(SessionObservationV1(envelope: try HookEnvelopeV1.decode(frame: frame),
