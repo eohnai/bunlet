@@ -1,88 +1,60 @@
 # Bunlet specs
 
-Bunlet is a native macOS app for one person's MacBook. It shows local coding-agent sessions (Codex, Claude Code and
-Cursor CLI, in a terminal or in the ChatGPT and Claude desktop apps) in an island around the camera notch. From the
-island the user can see what each agent is doing, answer its requests, check quota, and jump back to it. A pet rabbit
-lives in the island and reacts to the sessions.
+Use this index to find the behavior, decisions and open work for the feature you're changing. Each spec describes the
+current implementation. When code and prose disagree, check the code. For earlier designs, see Git history and the
+[documentation policy](../decisions/0033-docs-describe-the-present.md).
 
-Bunlet observes agents only through their official hooks and status line. It never reads credentials, and it changes
-agent configuration only through its own recorded, reversible entries. It opens transcripts only to count tokens, and
-only while the user turns that on ([0040](../decisions/0040-count-tokens-from-local-transcripts.md)).
+For build instructions, see the [contributor guide](../../CONTRIBUTING.md). The [project status](../STATUS.md) lists
+known issues and current priorities. The [architecture guide](../ARCHITECTURE.md) maps features to modules.
 
-Each spec describes how a feature works now and what is left to do. Code is the source of truth when they disagree.
-Git history holds earlier versions and the work that led here ([0033](../decisions/0033-docs-describe-the-present.md)).
-Start with [STATUS.md](../STATUS.md) for current priorities and [ARCHITECTURE.md](../ARCHITECTURE.md) for how the code
-fits together.
+Bunlet reads local transcripts only while token counting is on. It changes agent configuration through its own
+reversible entries and never reads credentials. [Token counting policy](../decisions/0040-count-tokens-from-local-transcripts.md)
 
 ## Sessions
 
-- [Observe local agent events](sessions/observation-bridge.md): the bundled hook helper delivers allowed agent event
-  fields to the running app over a private Unix socket.
-- [Track agent session state](sessions/session-state.md): one in-memory store turns events into per-session state.
-  The latest event decides, and there is no unknown state.
-- [Report integration health](sessions/integration-health.md): Settings shows version, hook configuration, helper,
-  receiver and last delivery as separate evidence per agent.
-- [Connect Codex](sessions/codex-setup.md): Bunlet installs, repairs and removes its own Codex lifecycle hooks without
-  touching anything else in `hooks.json`.
-- [Connect Claude Code](sessions/claude-setup.md): Bunlet installs, repairs and removes its Claude Code lifecycle hooks
-  and, separately, its quota status-line wrapper.
-- [Per-agent monitoring](sessions/monitoring-controls.md): each agent has its own switch that pauses or resumes
-  monitoring without losing pending requests.
-- [Jump to a session's terminal](sessions/pane-navigation.md): clicking a session jumps to the pane or app it runs in.
-  Navigation is optional and never needed for monitoring.
-- [Desktop coding sessions](sessions/desktop-coding-sessions.md): Bunlet tracks Codex in the ChatGPT app and Claude
-  Code in the Claude app, and clicks return to that app.
+- [Event bridge](sessions/observation-bridge.md) lists the hook fields the helper sends over the local socket.
+- [Session state](sessions/session-state.md) describes how accepted events change a session's status.
+- [Integration health](sessions/integration-health.md) explains what each connection check measures.
+- [Codex setup](sessions/codex-setup.md) covers hook installation, repair and removal.
+- [Claude Code setup](sessions/claude-setup.md) also covers the status-line wrapper for quota.
+- [Monitoring controls](sessions/monitoring-controls.md) describes what happens when you pause or resume an agent.
+- [Pane navigation](sessions/pane-navigation.md) explains how Bunlet finds the terminal pane or app for a session.
+- [Desktop coding sessions](sessions/desktop-coding-sessions.md) covers setup and return navigation for ChatGPT and Claude Desktop.
 
 ## Notch
 
-- [Session island](notch/session-island.md): a pill around the camera notch that opens into a panel listing agent
-  sessions, without taking keyboard focus.
-- [Session rows](notch/session-cards.md): each session row shows its agent, folder, prompt timer and previews. A
-  request with no reply channel gets its own card.
-- [Quota badges](notch/allowance-strip.md): badges left of the notch show each active agent's 5-hour or weekly
-  allowance, with details on hover.
-- [Desktop behavior and focus](notch/desktop-recovery.md): the island keeps its state across displays, Spaces,
-  fullscreen and sleep, and follows native focus and keyboard rules.
-- [Resource efficiency](notch/resource-efficiency.md): Bunlet stays cheap at idle on a 16 GB M2 MacBook Air. Its
-  budgets are proposed and not yet measured.
+- [Session island](notch/session-island.md) covers opening and hiding the island, project grouping and shortcut targets.
+- [Session rows](notch/session-cards.md) describes agent and host labels, prompt timers, previews and request cards.
+- [Quota badges](notch/allowance-strip.md) covers the displayed limit, the last successful reading and hover details.
+- [Desktop behavior and focus](notch/desktop-recovery.md) covers displays, Spaces, fullscreen and sleep.
+- [Resource efficiency](notch/resource-efficiency.md) lists proposed idle budgets for the M2 MacBook Air. Measurements are pending.
 
 ## Usage
 
-- [Codex allowance](usage/codex-allowance.md): Bunlet reads Codex's 5-hour and weekly limits from the read-only App
-  Server while a Codex session is active.
-- [Claude allowance](usage/claude-allowance.md): Claude Code's status line forwards its 5-hour and weekly limits to
-  Bunlet through a wrapper that keeps the original output.
-- [Token statistics](telemetry/statistics.md): Settings → Statistics shows daily Claude Code and Codex token
-  totals from local session files, when the user turns counting on.
+- [Codex allowance](usage/codex-allowance.md) covers the startup check and polling through the Codex App Server.
+- [Claude allowance](usage/claude-allowance.md) describes how the status-line wrapper forwards quota and preserves the original output.
+- [Token statistics](telemetry/statistics.md) describes opt-in counting from local Claude Code and Codex session files.
 
 ## Actions
 
-- [Local responses](actions/local-responses.md): approve or deny, answer questions and send follow-ups from the island,
-  only through verified local channels.
+- [Local responses](actions/local-responses.md) describes which agents support approvals, questions and follow-ups, and when a reply must go through the terminal.
 
 ## Pet
 
-- [The pet](pets/pet.md): a white lionhead rabbit docks in the island, comes out onto the desktop when dragged, and
-  reacts to agent sessions.
-- [Custom pet artwork](pets/custom-artwork.md): users replace the rabbit with a pet pack, an animated PNG or a sprite
-  sheet, all converted offline into one pack format.
+- [Pet behavior](pets/pet.md) covers docking, dragging and reactions to session events.
+- [Custom artwork](pets/custom-artwork.md) describes the PNG, sprite sheet and pet pack formats and how Bunlet imports them.
 
 ## App
 
-- [Settings](settings/settings.md): one native Settings window with General, Agents, Notifications, Display,
-  Pets and Icons, Sound, Shortcuts, Statistics and About pages.
-- [Software updates](settings/software-updates.md): Settings → About → Check for Updates installs signed releases
-  through Sparkle, and a GitHub workflow packages them.
-- [Continuous integration](automation/ci.md): every pull request and push to `main` builds, tests and checks Bunlet on
-  GitHub Actions, with one strict Required result.
+- [Settings](settings/settings.md) lists the controls on each page and how Bunlet saves preferences.
+- [Software updates](settings/software-updates.md) covers packaging a release and updating through Sparkle.
+- [Continuous integration](automation/ci.md) describes the GitHub Actions checks for pull requests and pushes to `main`.
 
 ## Contracts and notes
 
-- [Agent events v1](../contracts/agent-events-v1.md): the wire format between the hook helper and the app.
-- [Codex hook setup](../contracts/codex-hook-setup.md) and [provider setup](../contracts/provider-setup.md): ownership,
-  journal and removal rules for hooks Bunlet installs.
-- [Local actions v1](../contracts/local-actions-v1.md): identities, limits and failure rules for replies to agents.
-- [Quota intake](../contracts/usage-intake.md): the private socket that carries Claude quota readings.
-- [Pet workflows](../contracts/pet-workflows.md): artwork limits, fallbacks and failure rules.
-- [Reference adoption](../notes/reference-adoption.md) and [reference UI](../notes/reference-ui.md): what Bunlet
-  adopted from the reference island, described so the reference app is not needed.
+- [Agent events v1](../contracts/agent-events-v1.md) defines the messages the hook helper sends to the app.
+- [Codex hook setup](../contracts/codex-hook-setup.md) and [provider setup](../contracts/provider-setup.md) define which configuration entries Bunlet can change or remove.
+- [Local actions v1](../contracts/local-actions-v1.md) defines how Bunlet matches replies to requests and handles delivery failures.
+- [Quota intake](../contracts/usage-intake.md) defines the socket messages for Claude quota readings.
+- [Pet workflows](../contracts/pet-workflows.md) specifies artwork limits and what happens when an import fails.
+- [Reference adoption](../notes/reference-adoption.md) records which behaviors Bunlet adopted. [Reference UI](../notes/reference-ui.md) records layout measurements and interactions.
