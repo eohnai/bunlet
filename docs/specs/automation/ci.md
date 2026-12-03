@@ -44,9 +44,11 @@ coverage, read test results and compute the Required result. Build archives are 
   formatting and selected SwiftLint rules ([0015](../../decisions/0015-adopt-swift-format-and-selected-swiftlint-rules.md)),
   coverage thresholds, an Intel and multi-version matrix, sanitizers and repeated tests, secret and dependency scanning,
   automated app startup checks, and merge gates.
-- Three tests fail intermittently when the suite runs in parallel on a busy machine, and pass alone:
-  `versionProbeBoundsItsProcessAndOutput(agent: .codex)`, `waitsForDesktopRuntimeAndHonorsPause` (seen with `.claude`
-  and `.codex`, `pauseBeforeInstall: true`) and `connectsAndRemovesHooksFromCleanDesktopConfiguration(agent: .claude)`.
+- Two tests fail intermittently when the suite runs in parallel on a busy machine, and pass alone:
+  `versionProbeBoundsItsProcessAndOutput(agent: .codex)` and
+  `connectsAndRemovesHooksFromCleanDesktopConfiguration(agent: .claude)`.
+- The Settings page renders hold the main actor for 10 to 15 seconds on a CI machine. A test that waits for main-actor
+  work needs a limit well above that, such as 60 seconds. It returns as soon as the work is done.
 
 ## Decisions
 
