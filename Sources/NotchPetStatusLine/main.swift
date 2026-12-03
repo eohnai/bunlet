@@ -14,6 +14,8 @@ guard arguments.count == 2, arguments.first == "--command", let command = argume
 guard getenv(guardVariable) == nil else { exit(0) }
 setenv(guardVariable, "1", 1)
 // Replacing this process keeps the command's input, output, signals and exit status exactly as they are.
-var argv: [UnsafeMutablePointer<CChar>?] = ["sh", "-c", command].map { strdup($0) } + [nil]
+let words: [String] = ["sh", "-c", command]
+var argv: [UnsafeMutablePointer<CChar>?] = words.map { strdup($0) }
+argv.append(nil)
 execv("/bin/sh", &argv)
 exit(1)
