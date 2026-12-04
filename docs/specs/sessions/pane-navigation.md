@@ -8,8 +8,8 @@ summary: Clicking a session jumps to the pane or app it runs in. Navigation is o
 
 The helper reports where the agent runs: a tmux, Otty, iTerm2, WezTerm or kitty pane when the environment identifies
 one, an editor, or otherwise the nearest parent app bundle, found by walking up to 12 parent processes
-([0025](../../decisions/0025-adopt-more-reference-behavior.md),
-[0026](../../decisions/0026-any-agent-version-and-any-terminal.md)). Clicking a session jumps in this order:
+([0025](../actions/local-responses.md#decisions),
+[0026](#decisions)). Clicking a session jumps in this order:
 
 1. The exact pane or window the hook reported.
 2. An iTerm2 pane the user linked to that session by hand.
@@ -44,6 +44,12 @@ iTerm2, WezTerm and kitty are unavailable on the development Mac.
 
 ## Decisions
 
-[0012](../../decisions/0012-support-terminal-independent-operation.md),
-[0025](../../decisions/0025-adopt-more-reference-behavior.md),
-[0026](../../decisions/0026-any-agent-version-and-any-terminal.md).
+- **0012. Make monitoring and pet reactions independent of Otty.** The user wanted Otty to be optional. An exact pane,
+  opening the host app and having no target are distinct results because exact-pane support varies by terminal.
+  (2026-10-30)
+- **0026. Discover the host app from a bounded parent walk and use exact adapters where available.** A fixed list
+  missed terminals. Keep app activation and the manual iTerm2 link as fallbacks, and keep typing limited to Otty and
+  tmux. (2026-11-16)
+- **0025. Use the terminal identity carried by each hook.** Selecting the observed pane, tab or editor project gives a
+  better target than always opening the chosen app. Manual iTerm2 linking and app activation remain fallbacks.
+  (2026-11-16)

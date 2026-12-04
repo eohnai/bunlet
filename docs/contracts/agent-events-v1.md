@@ -1,6 +1,6 @@
 # Agent event contract, version 1
 
-Accepted with [decision 0008](../decisions/0008-define-event-ordering.md).
+Accepted with [decision 0008](../specs/sessions/session-state.md#decisions).
 
 When Claude requests command approval, the app must identify the session and distinguish that request from an old message.
 This contract defines the helper's message and the receiver's handling rules.
@@ -46,25 +46,37 @@ Two invocations for the same source hook can have different IDs. The store must 
 
 | Field | Required | Rule |
 |---|---|---|
-| `version` | yes | Integer `1`; booleans are not integers |
+| `version` | yes | Integer `1`. Reject boolean values |
 | `event_id` | yes | Lowercase canonical UUID text, 36 ASCII bytes |
 | `agent` | yes | `codex` or `claude` |
-| `session_id` | yes | Source session ID; 1–256 UTF-8 bytes |
+| `session_id` | yes | Source session ID, 1–256 UTF-8 bytes |
 | `hook_event_name` | yes | One hook name from the mapping table below |
 | `observed_at_ms` | yes | Integer from 0 through 9007199254740991 |
-| `turn_id` | no | Source turn identity; 1–256 UTF-8 bytes |
-| `tool_use_id` | no | Source tool-call identity; 1–256 UTF-8 bytes |
-| `tool_name` | for tool hooks | Source tool name; 1–128 UTF-8 bytes |
-| `cwd` | no | Absolute source project path; 1–4096 UTF-8 bytes |
-| `terminal` | no | `kind` and `pane_selector`, plus `socket` and `app` where the kind allows them (decisions 0025, 0026): `otty` (1–256-byte selector); `tmux` (`%N`, absolute `socket`, optional outer `app`); `apple_terminal` (`/dev/ttysN`); `iterm` (session UUID); `wezterm` (pane number); `kitty` (window number, absolute `socket`); `editor` and `app` (bundle identifier) |
-| `prompt_preview` | no | `UserPromptSubmit` only; display preview of the prompt, 1–1024 UTF-8 bytes |
-| `reply_preview` | no | `Stop` only; display preview of the last assistant message, 1–1024 UTF-8 bytes |
+| `turn_id` | no | Source turn identity, 1–256 UTF-8 bytes |
+| `tool_use_id` | no | Source tool-call identity, 1–256 UTF-8 bytes |
+| `tool_name` | for tool hooks | Source tool name, 1–128 UTF-8 bytes |
+| `cwd` | no | Absolute source project path, 1–4096 UTF-8 bytes |
+| `terminal` | no | `kind` and `pane_selector`, plus `socket` and `app` where the kind allows them. See the selector rules below. |
+| `prompt_preview` | no | `UserPromptSubmit` only. The prompt preview is 1–1024 UTF-8 bytes |
+| `reply_preview` | no | `Stop` only. The last assistant message preview is 1–1024 UTF-8 bytes |
+
+The selector depends on the terminal kind. [Terminal targets](../specs/sessions/pane-navigation.md#decisions)
+
+| Kind | Selector and extra fields |
+| --- | --- |
+| `otty` | A 1–256-byte selector |
+| `tmux` | `%N`, an absolute `socket` and an optional outer `app` |
+| `apple_terminal` | `/dev/ttysN` |
+| `iterm` | Session UUID |
+| `wezterm` | Pane number |
+| `kitty` | Window number and an absolute `socket` |
+| `editor` and `app` | Bundle identifier |
 
 Reject unknown fields, explicit nulls, duplicate object keys, invalid UTF-8, and non-finite JSON numbers.
 All strings must exclude Unicode control characters and unpaired surrogates.
 Count encoded UTF-8 bytes, rather than characters.
 Reject oversized fields. Never truncate an identity or path.
-The only nested object allowed is `terminal`; arrays are not allowed.
+The contract allows only `terminal` as a nested object. It rejects arrays.
 There is no free-form payload field.
 
 For Claude, project `prompt_id` into `turn_id`. For Codex, project `turn_id` unchanged.
@@ -76,12 +88,12 @@ It is forbidden for the other hooks. `tool_use_id` is also forbidden for non-too
 Omit commands, file contents, question text, answers, transcript paths, credentials, and raw tool input.
 Do not open a transcript to fill a missing field.
 
-Since [decision 0019](../decisions/0019-show-prompt-and-reply-previews.md), two display previews are the only conversation text:
+Since [decision 0019](../specs/notch/session-cards.md#decisions), two display previews are the only conversation text:
 the helper projects the source `prompt` into `prompt_preview` and `last_assistant_message` into `reply_preview`.
 It collapses whitespace and control characters to single spaces, drops format characters, and cuts the text to
 200 characters (ending with `…`), then to 1024 UTF-8 bytes. Unlike identities and paths, previews may be truncated.
-A non-string or empty source value is omitted. The app keeps previews in memory for display only;
-they are never logged, persisted, or used as lifecycle or health evidence.
+The helper skips empty values and values that are not strings. The app keeps previews in memory for display.
+It never logs or saves them, or uses them as lifecycle or health evidence.
 
 ### Hook mapping: SourceHookV1
 
@@ -131,12 +143,12 @@ Hooks do not supply a verified total source order.
 The helper's timestamp records when it read the hook, not when the agent produced it.
 Receipt order and UUID order cannot establish source order.
 There is no unknown state. The latest event decides a session's state
-([0035](../decisions/0035-remove-the-unknown-session-state.md)). A wrong state lasts only until the next event.
+([0035](../specs/sessions/session-state.md#decisions)). A wrong state lasts only until the next event.
 
 The store keeps a capture-time watermark, current turn, known retired turns, pending requests, and seen event IDs per session.
 It also keeps receipt time.
 A session keeps its last state until a new observation changes it. Elapsed time alone never changes it
-([0034](../decisions/0034-keep-the-last-session-state.md)).
+([0034](../specs/sessions/session-state.md#decisions)).
 
 Apply these rules in order:
 
@@ -154,14 +166,14 @@ Apply these rules in order:
 
 | Incoming event | Transition |
 |---|---|
-| First `SessionStart`, or a start that reopens the session | Idle; a later start in a live session changes nothing |
-| `UserPromptSubmit` | Working with a new turn; retire the previous turn and close its requests |
+| First `SessionStart`, or a start that reopens the session | Idle. A later start in a live session changes nothing |
+| `UserPromptSubmit` | Working with a new turn. Retire the previous turn and close its requests |
 | Repeated submit for the current turn | Leave state unchanged |
-| Non-question `PreToolUse` | Working, unless a request is open; also after a stop |
-| Question opening or approval request | Add or merge the request; question needed or approval needed; also after a stop |
-| `PostToolUse` | Close its request as described above; working if no requests remain |
-| `PostToolUse` after a stop | A late copy; leave state unchanged |
-| `Stop`, for any turn or none | Response ready; close every request |
+| Non-question `PreToolUse` | Working unless a request is open. This also applies after a stop |
+| Question opening or approval request | Add or merge the request. The state becomes question needed or approval needed, even after a stop |
+| `PostToolUse` | Close its request as described above. The session is working if no requests remain |
+| `PostToolUse` after a stop | A late copy. The app leaves state unchanged |
+| `Stop`, for any turn or none | Response ready. Close every request |
 
 Question requests take priority over approval requests when both are open.
 A session first seen in the middle of a turn takes its state from that event.
@@ -179,10 +191,10 @@ Changing them requires updating this contract and its cases together.
 | JSON object depth | 2 | Reject deeper input |
 | Maximum delivery age | 30000 ms | Reject older helper observations |
 | Allowed future clock difference | 2000 ms | Reject observations further ahead |
-| Sessions per app run | 128 | Refuse new session keys; do not evict a live session or terminal record |
+| Sessions per app run | 128 | Refuse new session keys. Do not evict a live session or terminal record |
 | Event IDs per session | 4096 | At capacity, forget old event and turn IDs and keep applying events |
 | Distinct turn IDs per session | 256 | At capacity, forget old event and turn IDs and keep applying events |
-| Pending requests per session | 64 | Refuse new requests; retain existing requests without evicting one |
+| Pending requests per session | 64 | Refuse new requests. Retain existing requests without evicting one |
 
 At receipt, record local wall time and monotonic time separately.
 Reject an observation older than 30000 ms or more than 2000 ms in the future.
@@ -203,7 +215,7 @@ A new app process has no knowledge of earlier sessions. Each session takes its s
 Use `/private/tmp/notch-pet-<uid>/events-v1.sock`, outside the repository.
 `<uid>` is the current user's numeric ID.
 The app owns the directory with mode `0700` and socket with mode `0600`.
-Verify directory ownership and type; refuse a symlink or an unexpected owner.
+Verify directory ownership and type. Refuse a symlink or an unexpected owner.
 Both endpoints check that the peer has the same user ID.
 Same-user access does not authenticate the provider. The app must never authorize agent actions.
 
@@ -236,12 +248,12 @@ For every handled failure, the hook helper returns exit `0` with empty stdout.
 It must never output an approval result, change an agent decision, or send terminal input.
 Routine stderr is also empty. Optional diagnostics use fixed reason codes without payloads or source identifiers.
 The future setup task must also bound execution through each agent's hook configuration.
-These are implementation requirements; this documentation task does not test real process deadlines.
+These are implementation requirements. This documentation task does not test real process deadlines.
 
 ## Version changes and checks
 
 Reject any version other than integer `1`, including boolean `true`.
-Version 1 rejects new fields and hook names; coordinate any wire extension through a new version.
+Version 1 rejects new fields and hook names. Coordinate any wire extension through a new version.
 Keep the socket suffix aligned with the wire version.
 Do not reinterpret old version-1 fields after deployment.
 

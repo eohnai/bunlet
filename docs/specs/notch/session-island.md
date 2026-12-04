@@ -35,7 +35,7 @@ inside it takes the pointer. `IslandGeometry` computes the frame. Exact values a
   is in front.
 - **Pet:** dragging the closed pill down more than 50 points pulls the pet out.
 
-**Hiding** ([0037](../../decisions/0037-revamp-settings-to-match-reference-0-1-49.md)). An open island is always
+**Hiding** ([0037](../settings/settings.md#decisions)). An open island is always
 shown. A closed island can be hidden in two ways:
 
 - **Hide when no sessions** removes it while no session is listed. Nothing reveals it.
@@ -47,7 +47,7 @@ shown. A closed island can be hidden in two ways:
   - Under **Always hide**, alerts do not open the panel on their own unless the pointer has revealed the island.
     Shortcuts, **Open Sessions** and the menu bar still open it.
 
-**Which sessions are listed** ([0032](../../decisions/0032-list-sessions-like-the-reference.md)). A session waiting for
+**Which sessions are listed** ([0032](#decisions)). A session waiting for
 an approval or answer is always listed. Otherwise an ended session leaves at once, an idle session stays out until its
 first accepted prompt, and any session quiet longer than **Clear quiet sessions after** (7 days by default)
 leaves. Hovering a row shows a bin icon that removes it from the list. Removed rows stay hidden until the session
@@ -69,7 +69,7 @@ project, even when automatic panel opening is off. A user can collapse it again 
 Another request in that project expands it again. Ordinary updates and completions leave the group as chosen.
 
 **Order.** Sessions waiting for an approval or answer come first, then response ready, working, idle, and ended last.
-There is no unknown state ([0035](../../decisions/0035-remove-the-unknown-session-state.md)). The selected session stays selected while updates arrive. When its row leaves, the first
+There is no unknown state ([0035](../sessions/session-state.md#decisions)). The selected session stays selected while updates arrive. When its row leaves, the first
 row shown in the panel is selected. With every group collapsed, there is no selection.
 
 ## Requirements
@@ -78,7 +78,7 @@ row shown in the panel is selected. With every group collapsed, there is no sele
   pending close and notification reminder. A leave timer checks again for active text editing when it fires.
 - Pressing the closed pill to drag, hiding it for the pet, sleep and stopping the panel invalidate its pending hover
   timer. Changing the open mode or delay re-evaluates the current pointer position. An outside press closes the
-  panel with focus restoration disabled so the clicked app receives keyboard input. [Hover timing](../../decisions/0044-pilot-island-hover-timing.md)
+  panel with focus restoration disabled so the clicked app receives keyboard input. [Hover timing](#decisions)
 - New alerts never take keyboard focus. Only Open Sessions and Respond do.
 - Transparent areas pass clicks through to the windows below.
 - Sessions without terminal metadata are listed normally.
@@ -96,6 +96,8 @@ row shown in the panel is selected. With every group collapsed, there is no sele
 
 - The list is recomputed when a session or setting changes, not as time passes. A session that goes quiet past **Clear
   quiet sessions after** can stay listed, and keep an otherwise empty island shown, until the next change.
+- [ ] Decide whether an alert's reminder may close an island the user opened. Today it does, unless the pointer is inside
+  or a text field is being edited. The proposal is to keep it open.
 - [ ] Check on screen: click-through at transparent corners, keyboard expansion and focus during notification-open.
 - [ ] Check on screen: a click outside closes the island with **Open by** set to Click, and leaving closes it after
   **Open Sessions**.
@@ -107,18 +109,31 @@ row shown in the panel is selected. With every group collapsed, there is no sele
 
 ## Decisions
 
-[0017](../../decisions/0017-match-reference-island-ui.md) island UI,
-[0030](../../decisions/0030-keep-requests-visible-and-report-failures.md) requests stay visible,
-[0032](../../decisions/0032-list-sessions-like-the-reference.md) listing rules,
-[0037](../../decisions/0037-revamp-settings-to-match-reference-0-1-49.md) opening, width and hiding settings.
-
 - **Make the open island 20 points wider than the reference (700 to 724, window 760).** Two full quota badges with
   countdowns need 234 points, and the reference width left 223.5 beside the 179-point notch on a 1470-point screen.
   The badge gap was narrowed from 12 to 6 points so 10 points per side is enough. Showing the countdown in place of the
   `5h` label was rejected, because the user preferred a wider island. (2026-11-28) Since
-  [0037](../../decisions/0037-revamp-settings-to-match-reference-0-1-49.md) the width is **Maximum panel width**, with
-  724 as its default; below about 700 the badges drop their countdowns again.
+  [0037](../settings/settings.md#decisions) the width is **Maximum panel width**, with
+  724 as its default. Below about 700 the badges drop their countdowns again.
 - **Make the closed island the notch plus 56 points, like the reference 0.1.50.** The earlier target of 281 points was
   measured while the reference showed its update icon, which makes it 40 points wider. It was also read against a
   179-point notch, but the screen's notch is 185. The reference also lets the width shrink by 30 points. Bunlet does not,
   because its icon needs 26 of the 28 points beside the notch. (2026-12-03)
+- **0017. Match the reference island 0.1.25 in the pill, panel, Settings and pet UI while keeping Bunlet's Swift
+  core.** The user chose its layout over the earlier two-reference design. Retaining the core preserves tested
+  behavior. (replaces the 2026-11-02 [UI
+  choice](https://github.com/eohnai/bunlet/blob/9eda5eba3a6d6ae574e036aa07cfcf51bf52a58b/docs/notes/companion-ui-direction.md#accepted-product-choices))
+  (2026-11-12)
+- **0030. Keep waiting requests visible, scope focus suppression to the session's app, show failures and let users
+  remove rows.** A completion can cover an unanswered request, and an unrelated frontmost app should not silence it.
+  Failed turns need their own red state. (2026-11-24)
+- **0032. Adopt the reference's session ordering and seven-day sweep, with waiting requests exempt.** The reference
+  sweep could remove an unanswered request. Keep those rows even when the other listing rules would hide them.
+  (2026-11-25)
+- **0044. Group app files by feature and use a plain Swift state machine for hover-open and leave-to-close.** Timer
+  events and identities let tests cover re-entry without a window or real delays. One AppKit controller owns window
+  effects. Review other timing flows separately. (2026-12-04)
+- **0025. Enable opening on turn completion by default.** The reference's separate four-second setting was unused.
+  Bunlet already had a reminder duration. Receiving SessionEnd still never opens the island. (2026-11-16)
+
+See [Settings decisions](../settings/settings.md#decisions) for the width and visibility controls.

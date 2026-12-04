@@ -8,7 +8,7 @@ summary: Users replace the rabbit with a pet pack, an animated PNG or a sprite s
 
 Settings → Pets and Icons → Custom Pet shows a preview of the current artwork. **Change** lists the available pets
 when there are imports. **Import** offers three formats. Each produces the same pack format
-([0006](../../decisions/0006-import-asset-only-pet-packs.md)): a `manifest.json` with named PNG frames. Packs hold data
+([0006](#decisions)): a `manifest.json` with named PNG frames. Packs hold data
 only, never executable code.
 
 - **Import Pet Pack** loads a folder with `manifest.json` and its frames.
@@ -43,5 +43,7 @@ validation, an exclusive rename, then a saved selection. One import runs at a ti
 
 ## Decisions
 
-[0006](../../decisions/0006-import-asset-only-pet-packs.md),
-[pet workflow contract](../../contracts/pet-workflows.md).
+- **0006. Use a versioned JSON manifest and transparent PNG frames.** Frame sequences are easier to author than an
+  atlas with frame coordinates. One idle frame can serve as the fallback for missing animations. (2026-10-22)
+
+The [pet workflow contract](../../contracts/pet-workflows.md) defines the limits and fallbacks.

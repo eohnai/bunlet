@@ -40,9 +40,9 @@ The code uses value types, enums, and two small protocols. It has no class hiera
 |---|---|---|
 | Two concurrent sessions stay distinct, also in one folder | `SessionKey` is agent plus session ID. The project path is not part of identity. `concurrentInboxProducersKeepSessionsSeparate` passes for 64 sessions. That test sets no `cwd`, so the same-folder case is met by construction, not by a test. | Met |
 | Finished response gives a response-ready notice, not success | `Stop` maps to `.responseReady`. No success state exists. | Met |
-| Unknown and ended stay distinct; retained requests are unconfirmed | Separate `.unknown` and `.ended` states. `SessionRequest.isConfirmed` is false while unknown. | Met |
+| Unknown and ended stay distinct. The retained requests are unconfirmed | Separate `.unknown` and `.ended` states. `SessionRequest.isConfirmed` is false while unknown. | Met |
 | Closed pane or restart cannot show a stale session as working | State is in memory only. Records expire to unknown after 120 s without evidence. | Met |
-| Ordering, identity, freshness, and memory limits; 37 sequences and 4 limits as Swift tests | `allContractStateSequences` reads `docs/contracts/agent-events-v1-cases.json`. Four capacity tests pass. | Met |
+| Ordering, identity, freshness, and memory limits, 37 sequences and 4 limits as Swift tests | `allContractStateSequences` reads `docs/contracts/agent-events-v1-cases.json`. Four capacity tests pass. | Met |
 | Sleep, wake, and clock changes stop old evidence restoring fresh state | `AgentServices` observes the three notifications. Clock tests pass. Physical sleep/wake belongs to R3, as the spec's My calls state. | Met for this spec |
 | Production bridge delivers both providers through the inbox to the store | `actualBridgeCallbackReachesSharedStore(agent:)` runs a real `EventBridgeServer` for `codex` and `claude`. | Met with fictional events. Live providers belong to N6 and R6–R7. |
 
@@ -191,4 +191,4 @@ These are proposals. None is approved or added to a spec.
 
 - The user closed `sessions/session-state` with `Status: done`.
 - The user accepted all six follow-ups. They are tasks R1–R6 in [codex-setup](../specs/sessions/codex-setup.md).
-- For M4, the user chose view models only where a view owns state. See [D3](../DECISIONS.md#d3-add-view-models-only-where-a-view-owns-state).
+- For M4, the user chose view models only where a view owns state. See [D3](../specs/notch/session-cards.md#decisions).

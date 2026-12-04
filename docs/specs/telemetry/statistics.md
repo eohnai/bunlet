@@ -8,8 +8,16 @@ summary: Settings → Statistics shows daily Claude Code and Codex token totals 
 
 **Count tokens from local sessions**, at the top of **Settings → Statistics**, is off by default. While it is off, Bunlet
 opens no session file. While it is on, Bunlet reads token counts from the files Claude Code and Codex keep on the Mac, and
-uses them for nothing else ([0040](../../decisions/0040-count-tokens-from-local-transcripts.md) lists the files and
-fields).
+uses them only to count tokens.
+
+| Agent | Files | Fields read |
+| --- | --- | --- |
+| Claude Code | `projects/**/*.jsonl` under the Claude Code configuration folder | Record type, timestamp, request ID, message ID and model, and input, cache write, cache read and output counts |
+| Codex | `sessions/**/*.jsonl` under the Codex configuration folder | Record type, timestamp, running totals and last-response counts from token records |
+
+Bunlet skips lines without a usage marker and lines over 16 MB. It opens files read-only and keeps reads within the
+two session folders. Claude Code writes counts alongside reply text, so the line passes through memory while Bunlet
+extracts the counts.
 
 - **When it reads.** macOS reports changed files, and Bunlet reads what was added to them about 3 seconds later. It does
   not poll. Reports for a folder come only when a file is closed, and Codex keeps its file open for a whole session, so
@@ -51,19 +59,22 @@ Cursor, cost, totals per project or session, and compressed Codex files (`.jsonl
 ## Delivered
 
 - [x] Count Claude Code and Codex tokens from local session files when counting is enabled.
-- [x] Show per-agent totals in Statistics and today’s combined count in the island.
+- [x] Show per-agent totals in Statistics and today's combined count in the island.
 
 ## Open work
 
-- [ ] Enable local counting and check the Statistics page shows each agent’s totals.
-- [ ] With today’s tokens enabled in Display, finish a reply and watch the island count rise.
+- [ ] Enable local counting and check the Statistics page shows each agent's totals.
+- [ ] With today's tokens enabled in Display, finish a reply and watch the island count rise.
 - [ ] Turn local counting off and confirm the island token count disappears.
 - Codex compresses old session files. Whether it can compress one before Bunlet reads its end is not known.
-- Proposed but not planned: a background collector that keeps observing with the app closed, local SQLite history,
-  and skill-run telemetry ([D2](../../DECISIONS.md#d2-collect-and-inspect-telemetry-locally-with-an-optional-background-process)).
 
 ## Decisions
 
-[0025](../../decisions/0025-adopt-more-reference-behavior.md),
-[0040](../../decisions/0040-count-tokens-from-local-transcripts.md),
-[D2](../../DECISIONS.md#d2-collect-and-inspect-telemetry-locally-with-an-optional-background-process).
+- **0040. Count only token usage from opted-in Claude Code and Codex session files.** Status-line counting missed
+  desktop sessions and subagents. One default-off switch controls both agents, and the island total includes cached
+  input. (2026-12-03)
+- **0025. Start token statistics with Claude's status line.** The status line already reported counts, so a first
+  version could keep 90 days of daily totals without reading transcripts (replaced 2026-12-03 by 0040). (2026-11-16)
+
+See [resource efficiency decisions](../notch/resource-efficiency.md#decisions) for event-driven reads and [skill
+history decisions](skill-history.md#decisions) for the separate collector direction.

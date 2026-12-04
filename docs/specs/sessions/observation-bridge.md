@@ -7,7 +7,7 @@ summary: The bundled hook helper delivers allowed agent event fields to the runn
 ## How it works
 
 Codex, Claude Code and Cursor CLI run Bunlet's bundled helper, `NotchPetHook`, from their lifecycle hooks, through a
-launcher that runs the helper of the copy that started last ([0043](../../decisions/0043-run-hooks-through-fixed-launchers.md)). The helper
+launcher that runs the helper of the copy that started last ([0043](codex-setup.md#decisions)). The helper
 reads the hook's JSON from stdin, keeps only the fields the [version-1 contract](../../contracts/agent-events-v1.md)
 allows, and makes one attempt to send them to the app. It always exits 0 with no output, so it never changes what the
 agent decides.
@@ -24,8 +24,8 @@ version-1 events, and Claude's `prompt_id` becomes the turn ID. Accepted events 
 - A successful helper exit does not count as delivery. Only an event that reaches the app does.
 - Quitting stops the receiver and removes only the socket it owns. Other files, symlinks and live listeners are left alone.
 - The helper never forwards transcripts, commands or raw tool input. Prompt and reply previews are display-only
-  ([0019](../../decisions/0019-show-prompt-and-reply-previews.md)).
-- Missing terminal metadata is valid ([0012](../../decisions/0012-support-terminal-independent-operation.md)).
+  ([0019](../notch/session-cards.md#decisions)).
+- Missing terminal metadata is valid ([0012](pane-navigation.md#decisions)).
 
 ## Out of scope
 
@@ -42,11 +42,15 @@ version-1 events, and Claude's `prompt_id` becomes the turn ID. Accepted events 
 
 - [ ] On a Mac without Otty installed, send a prompt from Claude and from Codex in another terminal and confirm both events arrive.
 - [ ] Launch Cursor from a terminal, submit a prompt and confirm its session appears.
-- [ ] Check that Cursor’s `afterAgentResponse` supplies the reply preview after a real response.
+- [ ] Check that Cursor's `afterAgentResponse` supplies the reply preview after a real response.
 
 ## Decisions
 
-[0004](../../decisions/0004-receive-agent-hook-events.md) hooks,
-[0005](../../decisions/0005-use-a-local-unix-socket.md) helper and socket,
-[0008](../../decisions/0008-define-event-ordering.md) ordering,
-[0012](../../decisions/0012-support-terminal-independent-operation.md) terminal independence.
+- **0004. Use official lifecycle hooks and keep agent events separate from terminal navigation.** Controlled checks
+  found structured events. Parsing transcripts or terminal output would tie live state to their formats. (2026-10-22)
+- **0005. Send events through a small helper and a user-scoped Unix socket.** A socket needs no network port. A file
+  spool would add cleanup and stale-event handling. (2026-10-22)
+- **0025. Add Cursor CLI as an observation-only source.** The silent helper can show Cursor activity while leaving its
+  existing prompts in the terminal. (2026-11-16)
+
+See [session ordering](session-state.md#decisions) and [terminal independence](pane-navigation.md#decisions).

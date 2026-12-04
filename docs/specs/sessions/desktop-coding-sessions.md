@@ -8,7 +8,7 @@ summary: Bunlet tracks Codex in the ChatGPT app and Claude Code in the Claude ap
 
 Bunlet finds the coding runtimes bundled with the ChatGPT and Claude desktop apps, even with no standalone CLI, and
 sets up the same owned hooks as for the CLIs. If Claude's runtime is not downloaded yet, opening Claude's Code tab once
-downloads it, and Bunlet picks it up while running ([0029](../../decisions/0029-automate-desktop-agent-setup.md)).
+downloads it, and Bunlet picks it up while running ([0029](monitoring-controls.md#decisions)).
 Codex still asks the user to review the new hooks. After that, a fresh thread, or an existing one after a config
 reload, sends events.
 
@@ -33,5 +33,8 @@ the ChatGPT app when macOS rejects the URL. A Claude desktop session brings the 
 
 ## Decisions
 
-[0027](../../decisions/0027-support-local-desktop-coding-sessions.md),
-[0029](../../decisions/0029-automate-desktop-agent-setup.md).
+- **0027. Use the local coding runtimes bundled with ChatGPT and Claude Desktop.** The user wanted desktop sessions to
+  work without installing separate CLIs. Reuse the local hooks and return to the observed thread or host. (2026-11-24)
+
+See [monitoring decisions](monitoring-controls.md#decisions) for setup triggers and the retry when a runtime is
+missing.

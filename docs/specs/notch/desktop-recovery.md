@@ -31,7 +31,7 @@ monitoring keeps running.
 
 ## Delivered
 
-- [x] Keep the island’s hosting view across display and Space changes so its selection and draft survive.
+- [x] Keep the island's hosting view across display and Space changes so its selection and draft survive.
 
 ## Open work
 
@@ -41,3 +41,12 @@ monitoring keeps running.
 - [ ] Click through the transparent corners and check the underlying window receives the click.
 - [ ] Enable Reduce Motion and verify transitions stop.
 - [ ] Check that hidden or sleeping surfaces stop their timers.
+
+## Decisions
+
+- **0001. Use SwiftUI and AppKit.** The user preferred the native stack over Electron. AppKit gives Bunlet direct
+  control over window placement, focus and dragging. ^[inferred] (2026-10-22)
+- **D4. Target macOS 14 and use `@Observable` for stores and controllers.** The user chose the platform that supports
+  the Swift practices guide and current observation APIs over retaining macOS 13. (2026-10-31)
+- **D8. Exclude VoiceOver and screen-reader testing from feature acceptance.** The user chose to remove it instead of
+  deferring a required check. Keep native labels, keyboard controls, Reduce Motion and focus behavior. (2026-11-02)

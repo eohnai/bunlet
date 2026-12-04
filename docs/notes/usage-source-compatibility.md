@@ -5,7 +5,7 @@ Checked on 2026-10-22. The [Codex](../specs/usage/codex-allowance.md) and [Claud
 Codex returned account usage through its installed App Server without starting a thread or turn.
 Claude Code supports the documented status-line fields, but this investigation did not obtain a live quota payload.
 Bunlet now asks Claude Code directly instead ([below](#claude-get_usage-request)).
-The installed Claude account is eligible according to documentation; runtime forwarding still needs verification.
+The installed Claude account is eligible according to documentation. Runtime forwarding still needs verification.
 
 This investigation adds no application code and accepts no architecture proposal.
 Read the [event compatibility record](agent-event-compatibility.md) for session and pane findings.
@@ -50,7 +50,7 @@ No Otty command or configuration change was needed.
 | Codex, other ChatGPT plans or workspaces | **Installed**, **unverified** per plan | The schema supports plan metadata and optional quota fields. An enum member does not prove a plan supplies particular windows. |
 | Codex, externally managed ChatGPT authentication | **Documented**, **unverified** | A host must manage its own authentication lifecycle. This investigation did not supply or copy tokens. |
 | Codex, Bedrock or another model provider | **Unverified** | This investigation establishes no supported subscription-allowance source for these modes. Do not substitute model token totals or API throttling limits. |
-| Claude, Pro | **Runtime** account check; **installed/documented** fields | Normal-access authentication status reported a signed-in Pro account. Live quota payload and forwarding remain unverified. |
+| Claude, Pro | **Runtime** account check, **installed/documented** fields | Normal-access authentication status reported a signed-in Pro account. Live quota payload and forwarding remain unverified. |
 | Claude, Max | **Documented**, **unverified** locally | Eligible for subscription windows after an API response. No Max account was tested. |
 | Claude, Team or Enterprise | **Unverified** for subscription windows | The status-line documentation does not promise these windows for these plans. Missing fields must remain unavailable. |
 | Claude, Console/API key, Bedrock, Google Cloud, or Foundry | **Unverified** locally | No subscription-window support was established through this source. Account access alone does not establish quota availability. |
@@ -75,7 +75,7 @@ account/rateLimits/read      {"excludeResetCreditDetails": true}
 ```
 
 `initialize` supplied a probe client name and version, with experimental API access disabled.
-`initialized` was a notification; the other entries were requests.
+`initialized` was a notification. The other entries were requests.
 Skipping reset-credit detail lookup avoids an unnecessary additional lookup during this investigation.
 No reset credit was consumed, and no account login or logout method was called.
 
@@ -83,7 +83,7 @@ Both successful responses contained a multi-bucket map with one bucket.
 Each contained a primary window of `300` minutes and a secondary window of `10080` minutes.
 All four observed percentages were numeric and within 0–100.
 All four reset values had the shape of Unix timestamps in seconds.
-The account identifier was present; its value was discarded.
+The account identifier was present. Its value was discarded.
 These observed window lengths must not become assumptions for every account.
 
 The installed schemas establish these details:
@@ -91,7 +91,7 @@ The installed schemas establish these details:
 | Field | Meaning and handling implication |
 |---|---|
 | `rateLimitsByLimitId` | Optional map of metered buckets. The compatibility `rateLimits` view is not an additional allowance to add. |
-| `accountId` | Optional identity on the full response. It permits account grouping when available; provider alone is insufficient. |
+| `accountId` | Optional identity on the full response. It permits account grouping when available. Provider alone is insufficient. |
 | `primary`, `secondary` | Optional windows. Either may be missing or null. |
 | `usedPercent` | Required integer within a present window. Its label is **used**. |
 | `windowDurationMins`, `resetsAt` | Optional or null. A known percentage does not guarantee a known reset time. |
@@ -147,7 +147,7 @@ Live fields, output preservation, cancellation, and app-unavailable behavior rem
 ## Claude `get_usage` request
 
 Checked on 2026-12-03 with Claude Code 2.1.332. Bunlet uses this source
-([0041](../decisions/0041-read-claude-limits-through-claude-code.md)).
+([0041](../specs/usage/claude-allowance.md#decisions)).
 
 `claude --print` with `--input-format stream-json` and `--output-format stream-json` accepts a `control_request` whose
 `request` is `{"subtype":"get_usage","skip_behaviors":true}`. The matching `control_response` holds:

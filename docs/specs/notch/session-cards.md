@@ -12,11 +12,11 @@ the badge. Cursor has no bundled logo, so its badge is text only. A chip before 
 session runs in, such as Otty, tmux or ChatGPT. It is left out when the host is unknown or its app is not installed, and
 when a long folder name needs the room in the narrow pet panel. Inside tmux the chip says tmux, because the outer
 terminal's name can be out of date. Below the headline are "You: {prompt preview}", then
-"Using {tool}" while working or the reply preview when done ([0019](../../decisions/0019-show-prompt-and-reply-previews.md)). Paths inside the session
+"Using {tool}" while working or the reply preview when done ([0019](#decisions)). Paths inside the session
 folder are shown relative to it. A failed Claude turn shows **Failed**.
 
 The phase icon is a hare: blue while working, orange while waiting for an approval or answer, green when the response
-is ready, and red when the turn failed ([0035](../../decisions/0035-remove-the-unknown-session-state.md)). Status
+is ready, and red when the turn failed ([0035](../sessions/session-state.md#decisions)). Status
 words appear only for failed (red) and ended. Every state is still in the row's accessibility label.
 
 Clicking a row jumps to the session's terminal or app ([pane navigation](../sessions/pane-navigation.md)) and collapses
@@ -45,6 +45,13 @@ terminal guidance and **Jump to terminal**. A request with a verified channel sh
 
 ## Decisions
 
-[0017](../../decisions/0017-match-reference-island-ui.md),
-[0019](../../decisions/0019-show-prompt-and-reply-previews.md),
-[D3](../../DECISIONS.md#d3-add-view-models-only-where-a-view-owns-state).
+- **0019. Show short previews of the latest prompt and reply from hooks.** The user wanted rows that read like the
+  reference. Bounded previews extend metadata-only events without storing conversation logs.
+  [0040](../telemetry/statistics.md#decisions) permits transcript reads solely for token counts. (2026-11-12)
+- **D3. Let read-only views observe stores and use pure formatting. Add presentation models for owned workflow state.**
+  One model per view repeats state and risks stale copies. Use a model for async actions, drafts or validation.
+  `ObservableObject` was [replaced 2026-10-31](desktop-recovery.md#decisions). (2026-10-30)
+- **0025. Show Claude subagents as a parent-row count.** The reference comparison exposed missing activity. Separate
+  rows would split that activity from the session it belongs to. ^[inferred] (2026-11-16)
+
+See the [island UI decision](session-island.md#decisions) for the reference layout.

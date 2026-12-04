@@ -409,7 +409,9 @@ def check_document() -> None:
         match = re.search(r"^\| " + re.escape(label) + r" \| (\d+)", text, re.MULTILINE)
         assert match and int(match[1]) == POLICY[key], f"Document policy differs: {label}"
     for target in re.findall(r"\[[^\]]+\]\(([^)]+)\)", text):
-        assert (contract.parent / target).is_file(), f"Missing contract link: {target}"
+        filename, _, _ = target.partition("#")
+        destination = contract.parent / filename if filename else contract
+        assert destination.is_file(), f"Missing contract link: {target}"
 
 
 def main() -> None:

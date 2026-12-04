@@ -9,13 +9,13 @@ summary: A white lionhead rabbit docks in the island, comes out onto the desktop
 Bunlet ships an original white lionhead rabbit as its default pet. The pet lives in the island. Dragging the closed
 pill down more than 50 points, or choosing **Show Pet**, brings it out onto the desktop and hides the island. Dragging
 the pet back over the island, or choosing **Return Pet**, docks it again and shows the island
-([0020](../../decisions/0020-one-app-with-pet-mode.md)). The pet takes the pointer only where its artwork is opaque.
+([0020](#decisions)). The pet takes the pointer only where its artwork is opaque.
 The **Show pet on desktop** switch in Settings performs the same actions and follows docking changes made by dragging.
 The switch is disabled if the app has no artwork or no island to dock with.
 
 `PetSessionAdapter` turns session snapshots into a mood: idle, working, attention, response ready, failed or ended.
 Attention wins over working, working over failed, and failed over response ready. Failed shows a red badge.
-The mood follows the sessions the island lists ([0032](../../decisions/0032-list-sessions-like-the-reference.md)), so
+The mood follows the sessions the island lists ([0032](../notch/session-island.md#decisions)), so
 a hidden session does not change it. Ended sessions are never listed, so Ended shows when every session has ended.
 The pet panel lists the same sessions as the island.
 Each mood picks a pose from the artwork's seven rows: idle, play, sleep, running, attention, complete and drag. A
@@ -52,6 +52,11 @@ display changes, wake and Space changes.
 
 ## Decisions
 
-[0006](../../decisions/0006-import-asset-only-pet-packs.md) asset-only packs,
-[0020](../../decisions/0020-one-app-with-pet-mode.md) one app with a pet mode,
-[pet workflow contract](../../contracts/pet-workflows.md) limits and fallbacks.
+- **0013. Ship one native app with an independent pet module and optional agent setup.** The pet must work for people
+  without coding agents. A separate download would add another release path (replaced 2026-11-12 by 0020). (2026-10-30)
+- **0020. Ship one app with pet mode and a built-in white lionhead rabbit.** The user wanted the reference's
+  dock-and-detach behavior in one install. Replace feature installation, keeping optional per-agent connections.
+  (2026-11-12)
+
+See the [artwork decisions](custom-artwork.md#decisions) and the [pet workflow
+contract](../../contracts/pet-workflows.md).

@@ -30,7 +30,7 @@ durations keep their own labels.
 ## Out of scope
 
 - Showing the badges: [allowance-strip](../notch/allowance-strip.md).
-- Private endpoints, credentials and token-based estimates ([0007](../../decisions/0007-read-supported-usage-data.md)).
+- Private endpoints, credentials and token-based estimates ([0007](#decisions)).
 
 ## Delivered
 
@@ -39,14 +39,18 @@ durations keep their own labels.
 ## Open work
 
 - [ ] Reread the full snapshot when the App Server sends a rate-limit update notification.
-- [ ] Handle account changes without displaying the previous account’s quota.
+- [ ] Handle account changes without displaying the previous account's quota.
 - [ ] Check reconnects, sparse updates and account changes against a live Codex App Server.
 
 ## Decisions
-
-[Supported quota sources](../../decisions/0007-read-supported-usage-data.md).
 
 - **Read Codex limits once at start, without a session.** A Codex session that is open and quiet sends no event after
   Bunlet starts, so its badge stayed hidden. Keeping the last reading on disk across restarts, for every agent, was
   considered and dropped by the user. The cost is one short App Server process each time agent services start.
   (2026-11-28)
+- **0007. Read limits from Codex App Server and, originally, Claude's status line.** Private endpoints add credential
+  handling, and token counts cannot establish limits. Keep Claude readings account-unverified without supported
+  identity. Claude's source was [replaced 2026-12-03](claude-allowance.md#decisions). (2026-10-22)
+- **D5. Use one `ObservationLoop` around `withObservationTracking` outside views.** Polling must follow sessions even
+  if the UI is hidden. This keeps the store API intact on macOS 14 and observes the final value from each main-actor
+  turn. (2026-10-31)

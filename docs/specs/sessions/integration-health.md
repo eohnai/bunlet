@@ -29,7 +29,7 @@ and helper. Receiver and delivery values come from the running app, so a probe n
 
 ## Delivered
 
-- [x] Show each agent’s version, hook configuration, helper, receiver and last delivery separately.
+- [x] Show each agent's version, hook configuration, helper, receiver and last delivery separately.
 
 ## Open work
 
@@ -37,7 +37,5 @@ and helper. Receiver and delivery values come from the running app, so a probe n
 - [ ] Deliver a real event and check the last-delivery time updates independently of a manual Check.
 - `versionProbeBoundsItsProcessAndOutput` sometimes times out when the full suite runs in parallel.
 
-## Decisions
-
-[0004](../../decisions/0004-receive-agent-hook-events.md) hooks,
-[0012](../../decisions/0012-support-terminal-independent-operation.md) navigation is not health.
+See [event bridge decisions](observation-bridge.md#decisions) for lifecycle hooks and
+[pane navigation decisions](pane-navigation.md#decisions) for why navigation and integration health are independent.

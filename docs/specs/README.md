@@ -1,8 +1,8 @@
 # Bunlet specs
 
-Use this index to find the behavior, decisions and open work for the feature you're changing. Each spec describes the
-current implementation. When code and prose disagree, check the code. For earlier designs, see Git history and the
-[documentation policy](../decisions/0033-docs-describe-the-present.md).
+Use this index to find the behavior, decisions and open work for the feature you're changing. Specs describe
+current behavior and label work that has yet to ship. When code and prose disagree, check the code. For earlier
+designs, see Git history. [Documentation policy](automation/project-records.md#decisions)
 
 Feature specs use checked tasks for delivered work. Unchecked tasks under **Open work** cover remaining implementation and verification.
 
@@ -10,7 +10,7 @@ For build instructions, see the [contributor guide](../../CONTRIBUTING.md). The 
 known issues and current priorities. The [architecture guide](../ARCHITECTURE.md) maps features to modules.
 
 Bunlet reads local transcripts only while token counting is on. It changes agent configuration through its own
-reversible entries and never reads credentials. [Token counting policy](../decisions/0040-count-tokens-from-local-transcripts.md)
+reversible entries and never reads credentials. [Token counting policy](telemetry/statistics.md#decisions)
 
 ## Sessions
 
@@ -36,10 +36,12 @@ reversible entries and never reads credentials. [Token counting policy](../decis
 - [Codex allowance](usage/codex-allowance.md) covers the startup check and polling through the Codex App Server.
 - [Claude allowance](usage/claude-allowance.md) describes how Bunlet asks Claude Code for the account's limits, and when.
 - [Token statistics](telemetry/statistics.md) describes opt-in counting from local Claude Code and Codex session files.
+- [Local skill history](telemetry/skill-history.md) records the accepted direction for an optional collector.
 
 ## Actions
 
 - [Local responses](actions/local-responses.md) describes which agents support approvals, questions and follow-ups, and when a reply must go through the terminal.
+- [Replies while the screen is locked](actions/locked-screen-replies.md) is an open proposal.
 
 ## Pet
 
@@ -51,6 +53,7 @@ reversible entries and never reads credentials. [Token counting policy](../decis
 - [Settings](settings/settings.md) lists the controls on each page and how Bunlet saves preferences.
 - [Software updates](settings/software-updates.md) covers packaging a release and updating through Sparkle.
 - [Continuous integration](automation/ci.md) describes the GitHub Actions checks for pull requests and pushes to `main`.
+- [Project records](automation/project-records.md) describes where to find and record decisions.
 
 ## Contracts and notes
 

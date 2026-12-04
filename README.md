@@ -1,8 +1,8 @@
 # Bunlet
 
-Bunlet shows your local Codex, Claude Code and Cursor sessions in the MacBook notch. Open the island to see which agent
-is working, which project it belongs to and whether it needs an answer. The rabbit reacts to your sessions and can
-live in the notch or on your desktop.
+Bunlet shows your local Codex, Claude Code and Cursor sessions in the MacBook notch. Open the island to see each
+session's project, whether it's still working, and whether it needs an answer. The rabbit reacts to your sessions.
+You can keep it in the notch or move it to your desktop.
 
 ## Install Bunlet
 
@@ -30,11 +30,12 @@ Hover over the notch or click it to open your sessions. Each row shows the agent
 the time spent on the current turn. Click a row to return to the session. Bunlet can open the Codex thread in ChatGPT,
 bring Claude Desktop forward or select a terminal pane when the agent reports one.
 
-In builds with project grouping, click a project name to collapse its rows or use the list button to see all
-sessions together. A new approval or question expands its project. Permission shortcuts act only on visible rows.
+When sessions are grouped by project, click a project name to collapse its rows. Use the list button to see all
+sessions in one list. A new approval or question expands its project. Permission shortcuts act on visible rows only.
 
-With local responses enabled, you can approve Claude Code requests and answer its questions in the island. To answer Codex requests here,
-choose Bunlet under **Codex approval location**. If a request needs an answer in the terminal, its card lets you jump there.
+With local responses enabled, you can approve Claude Code requests and answer its questions in the island.
+Choose Bunlet under **Codex approval location** to respond to Codex requests in the island too. If a request
+needs a terminal reply, its card lets you jump there.
 
 The badges show the remaining allowance that Claude Code and Codex report. Hover over a badge to see when the limit
 resets.
