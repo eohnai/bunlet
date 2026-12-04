@@ -7,7 +7,7 @@ summary: Settings shows version, hook configuration, helper, receiver and last d
 ## How it works
 
 For the selected agent, Settings → Agents → Connection Settings shows separate values: the agent's version, whether Bunlet's hooks are
-installed and match its record, whether the bundled helper is usable, the receiver's state and the time of the last
+installed and match its record, whether the hook launcher is usable, the receiver's state and the time of the last
 delivered event. There is no single connected flag. **Check** runs bounded, read-only probes for version, configuration
 and helper. Receiver and delivery values come from the running app, so a probe never overwrites them.
 

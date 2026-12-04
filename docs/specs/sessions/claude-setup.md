@@ -30,7 +30,9 @@ failure stays paused and says what already happened.
 ## Requirements
 
 - Edited, missing or duplicated owned entries conflict and are not rebuilt over the user's edits.
-- Remove works from the ownership record even if the CLI or old helper is gone. A moved app may need Remove, then Connect.
+- Remove works from the ownership record even if the CLI or old helper is gone.
+- Hooks run a launcher, so a moved or updated app needs no Remove and Connect. Entries from versions that named the
+  helper inside the app move to the launcher at the next launch ([0043](../../decisions/0043-run-hooks-through-fixed-launchers.md)).
 - A record still matches after a restart renumbers the disk ([0042](../../decisions/0042-match-setup-records-without-the-device-number.md)).
 - Setup never adopts an unowned entry that only looks like Bunlet's.
 - Any Claude Code version connects. Version 2.1.306 is recorded as tested.
@@ -48,4 +50,5 @@ failure stays paused and says what already happened.
 [0029](../../decisions/0029-automate-desktop-agent-setup.md),
 [0031](../../decisions/0031-recover-a-replaced-claude-status-line.md),
 [0041](../../decisions/0041-read-claude-limits-through-claude-code.md),
-[0042](../../decisions/0042-match-setup-records-without-the-device-number.md).
+[0042](../../decisions/0042-match-setup-records-without-the-device-number.md),
+[0043](../../decisions/0043-run-hooks-through-fixed-launchers.md).

@@ -222,7 +222,11 @@ public struct ProviderSetupService: Sendable {
             try ProviderSetupPlanners.verifyInstalled(hooks, ownership: owner, target: target, agent: context.agent,
                                                       scope: context.scope)
             // A status-line wrapper is only ever removed, so it may name a copy of Bunlet that has moved or gone.
-            guard context.scope == .claudeQuota || record.target.helperPath == context.helperURL.path else { return .conflict }
+            // Entries that run a helper inside an app are still owned: Connect moves them to the launcher (decision 0043).
+            let current = HookSetupTarget(configurationPath: target.configurationPath, parentDevice: target.parentDevice,
+                                          parentInode: target.parentInode, helperPath: context.helperURL.path)
+            guard context.scope == .claudeQuota || record.target.helperPath == context.helperURL.path ||
+                  current.accepts(movingFrom: record.target) else { return .conflict }
             return .owned
         } catch {
             return .conflict

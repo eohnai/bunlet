@@ -104,6 +104,7 @@ final class PetAppController: NSObject, NSApplicationDelegate {
         petLibrary.start()
         petReactions.start()
         tokens.start()
+        installHookLaunchers()
         features.start()
         settings = PetSettingsController(defaults: defaults, features: features, settings: preferences, updater: updater,
             onRemoveAllHooks: { [weak self] in self?.removeAllHooks() }, onSizeChange: { [weak self] size in
@@ -127,6 +128,14 @@ final class PetAppController: NSObject, NSApplicationDelegate {
             self.pet?.writeEvidence(phase: "launched", agentsEnabled: self.monitoringEnabled,
                                     focusBefore: self.focusBefore)
         }
+    }
+
+    /// Points the hook launchers at this copy's helpers before automatic setup checks them (decision 0043).
+    /// On failure, setup reports the helper as unavailable.
+    private func installHookLaunchers() {
+        guard let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first,
+              let helpers = Bundle.main.executableURL?.deletingLastPathComponent() else { return }
+        try? HookLaunchers.install(in: support.appendingPathComponent(HookLaunchers.folder), helpers: helpers)
     }
 
     func showPet() {

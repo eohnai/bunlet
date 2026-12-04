@@ -19,6 +19,37 @@ public struct HookSetupTarget: Codable, Equatable, Sendable {
     func sameLocation(as other: HookSetupTarget) -> Bool {
         configurationPath == other.configurationPath && parentInode == other.parentInode && helperPath == other.helperPath
     }
+
+    /// Whether a record whose entries run a helper inside an app may move to this target's launcher, which has the same
+    /// name and is not inside an app. Older Bunlet versions wrote the app's own path, so an update or a moved copy
+    /// needs no Remove and Connect (decision 0043). Entries never move from one app to another.
+    func accepts(movingFrom recorded: HookSetupTarget) -> Bool {
+        let from = URL(fileURLWithPath: recorded.helperPath)
+        let to = URL(fileURLWithPath: helperPath)
+        return configurationPath == recorded.configurationPath && parentInode == recorded.parentInode &&
+            helperPath != recorded.helperPath && from.lastPathComponent == to.lastPathComponent &&
+            Self.insideApp(from) && !Self.insideApp(to)
+    }
+
+    /// The target to check a saved record against: the record's own helper when its entries may move here.
+    func checking(_ recorded: HookSetupTarget) -> HookSetupTarget {
+        guard accepts(movingFrom: recorded) else { return self }
+        return HookSetupTarget(configurationPath: configurationPath, parentDevice: parentDevice,
+                               parentInode: parentInode, helperPath: recorded.helperPath)
+    }
+
+    private static func insideApp(_ helper: URL) -> Bool {
+        let folder = helper.deletingLastPathComponent()
+        return folder.lastPathComponent == "MacOS" && folder.deletingLastPathComponent().lastPathComponent == "Contents" &&
+            folder.deletingLastPathComponent().deletingLastPathComponent().pathExtension == "app"
+    }
+}
+
+extension HookSetupTarget {
+    /// The target saved in an ownership record, read before the record's full validation.
+    static func recorded(in ownership: Data) throws -> HookSetupTarget {
+        try JSONDecoder().decode(HookOwnershipHeader.self, from: ownership).target
+    }
 }
 
 /// Explicit producer evidence. A pure planner cannot establish any of these facts itself.

@@ -102,4 +102,24 @@ struct ReferenceAdoptionPlannerTests {
         #expect(CursorHookPlanner.plan(input(.cursor, version: "2026.10.1-0000000", configuration: nil))
                 == .unavailable(.unsupportedVersion))
     }
+
+    @Test func cursorHooksThatRunTheAppsHelperMoveToTheLauncher() throws {
+        let id = UUID()
+        let user = Data(#"{"version":1,"hooks":{"stop":[{"command":"afplay /System/Library/Sounds/Glass.aiff"}]}}"#.utf8)
+        guard case .update(let installed, let ownership) = CursorHookPlanner.plan(input(.cursor, version: "2026.09.18-9a7762b",
+                                                                                         configuration: user, id: id))
+        else { Issue.record("expected an install"); return }
+        let launcher = HookSetupTarget(configurationPath: "/Users/fictional/.agent/hooks.json", parentDevice: 1, parentInode: 1,
+            helperPath: "/Users/fictional/Library/Application Support/NotchPet/Launchers/NotchPetHook")
+        let moving = HookSetupInput(agent: .cursor, configuration: installed, ownership: ownership, target: launcher,
+            support: .documented(version: "2026.09.18-9a7762b", helperAvailable: true), installationID: id)
+        guard case .update(let moved, let next) = CursorHookPlanner.plan(moving) else { Issue.record("expected a move"); return }
+        let hooks = try #require(try object(moved)["hooks"] as? [String: [[String: Any]]])
+        #expect(hooks["sessionStart"]?.map { $0["command"] as? String }
+                == ["'/Users/fictional/Library/Application Support/NotchPet/Launchers/NotchPetHook' --agent cursor"])
+        #expect(hooks["stop"]?.first?["command"] as? String == "afplay /System/Library/Sounds/Glass.aiff")
+        guard case .update(let removed, _) = CursorHookPlanner.remove(configuration: moved, ownership: next, target: launcher)
+        else { Issue.record("expected removal"); return }
+        #expect(try object(removed) as NSDictionary == (try object(user)) as NSDictionary)
+    }
 }

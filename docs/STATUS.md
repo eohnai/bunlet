@@ -41,22 +41,30 @@ is locked, is proposed and not accepted.
 
 Hook setup records keep matching after a restart renumbers the disk
 ([0042](decisions/0042-match-setup-records-without-the-device-number.md)). Before this, every Remove and Connect on the
-development Mac reported a conflict. The development build and the installed app still take hook ownership from each
-other, because the hooks name the helper inside whichever copy connected last.
+development Mac reported a conflict.
+
+Hooks run launchers in `~/Library/Application Support/NotchPet/Launchers/`, which each launch points at that copy's
+helpers ([0043](decisions/0043-run-hooks-through-fixed-launchers.md)). Updates, moved copies and switching between the
+development build and the installed app no longer change hook entries. Entries that named a helper inside the app move
+to the launcher at the next launch. This has passed tests but has not run against real agents.
 
 Check for Updates fails in 0.2.0 because the repository is private, so the feed URL returns 404 to Sparkle.
 
 ## Next
 
-1. Check on screen that clicks just outside the open island's edges reach the app underneath.
-2. Check on screen: turn on **Count tokens from local sessions**, see the island's count rise after a reply, and turn it
+1. Check on the development Mac: start the development build, confirm Claude Code and Codex hooks move to the
+   launchers, accept Codex's trust review once, and see events from both agents. After the next release, start it and
+   confirm the hook files do not change. Until then, the installed 0.2.0 reports these entries as a conflict and leaves
+   them alone.
+2. Check on screen that clicks just outside the open island's edges reach the app underneath.
+3. Check on screen: turn on **Count tokens from local sessions**, see the island's count rise after a reply, and turn it
    off again.
-3. Check on screen: interrupt a turn with an open approval and send a new prompt (the row turns blue), leave
+4. Check on screen: interrupt a turn with an open approval and send a new prompt (the row turns blue), leave
    Claude quiet for over 5 minutes (the badge keeps its color), click outside the island with hover-to-open off (it
    closes), and restart Bunlet with a quiet Codex session open (the Codex badge shows).
-4. Check on screen: the Claude badge next to the Codex one, **Check** under **Usage Limits**, and removing the old
+5. Check on screen: the Claude badge next to the Codex one, **Check** under **Usage Limits**, and removing the old
    status line.
-5. Check on screen: the token chip, short badge labels, the switch-session shortcut as rows come and go, and desktop
+6. Check on screen: the token chip, short badge labels, the switch-session shortcut as rows come and go, and desktop
    alerts and return navigation.
 
 ## Known problems

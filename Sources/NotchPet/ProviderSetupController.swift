@@ -283,10 +283,15 @@ final class ProviderSetupController {
             throw ProviderSetupFailure.unsafePath
         }
         let identity = SHA256.hash(data: Data(directory.path.utf8)).map { String(format: "%02x", $0) }.joined()
+        // Hooks run a launcher, so they survive a move or another copy of Bunlet (decision 0043). The old status-line
+        // wrapper is only removed, and its record names the app's own helper.
+        let helper = scope == .claudeQuota
+            ? executableDirectory.appendingPathComponent("NotchPetStatusLine")
+            : support.appendingPathComponent(HookLaunchers.folder)
+                .appendingPathComponent(scope == .lifecycle ? "NotchPetHook" : "NotchPetActionHook")
         return ProviderSetupContext(configurationDirectory: directory,
             ownershipDirectory: support.appendingPathComponent(Self.ownershipFolder(agent)).appendingPathComponent(identity),
-            helperURL: executableDirectory.appendingPathComponent(scope == .lifecycle ? "NotchPetHook" : (scope == .claudeQuota ? "NotchPetStatusLine" : "NotchPetActionHook")),
-            executableURL: executable, agent: agent, scope: scope)
+            helperURL: helper, executableURL: executable, agent: agent, scope: scope)
     }
 
     private func environmentValue(_ key: String, limit: Int) throws -> String? {
