@@ -50,6 +50,9 @@ to the launcher at the next launch. This has passed tests but has not run agains
 
 Check for Updates fails in 0.2.0 because the repository is private, so the feed URL returns 404 to Sparkle.
 
+Hover-open and leave-to-close run through a small state machine, `IslandHoverTiming`
+([0044](decisions/0044-pilot-island-hover-timing.md)). The user checked hovering and keyboard focus in the running app.
+
 `python3 scripts/check-swift-size.py` checks Swift file and folder sizes locally and in CI
 ([0045](decisions/0045-check-swift-file-and-folder-sizes.md)). It has not run in hosted CI.
 
@@ -69,6 +72,10 @@ Check for Updates fails in 0.2.0 because the repository is private, so the feed 
    status line.
 6. Check on screen: the token chip, short badge labels, the switch-session shortcut as rows come and go, and desktop
    alerts and return navigation.
+7. Review the hover timing pilot before extending it to notification auto-close, reveal or idle hiding.
+8. For agent setup, test cancelling a write, retrying while it is still busy, and waiting for the worker to finish.
+   Start with [ProviderSetupController](../Sources/NotchPet/ProviderSetupController.swift).
+9. Split the files in the [size exception list](../scripts/swift-size-exceptions.json) by responsibility.
 
 ## Known problems
 

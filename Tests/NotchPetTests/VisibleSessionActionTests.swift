@@ -41,7 +41,7 @@ struct VisibleSessionActionTests {
         }
 
         let state = NotchWindowState()
-        state.expanded = true
+        state.setExpanded(true)
         let host = fixture.host(state)
         try await settle(host)
         let list = { state.sessionList(fixture.visible, settings: fixture.settings) }
@@ -165,7 +165,7 @@ struct VisibleSessionActionTests {
             try fixture.apply("Stop", to: session, reply: "Done.")
         }
         let state = NotchWindowState()
-        state.expanded = true
+        state.setExpanded(true)
         state.panelMaxHeight = 800
         state.windowHeight = 900
         let host = fixture.host(state)
@@ -176,7 +176,7 @@ struct VisibleSessionActionTests {
         let afterEnd = state.panelContentHeight
 
         let fresh = NotchWindowState()
-        fresh.expanded = true
+        fresh.setExpanded(true)
         fresh.panelMaxHeight = 800
         fresh.windowHeight = 900
         let freshHost = fixture.host(fresh)

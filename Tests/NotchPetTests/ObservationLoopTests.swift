@@ -60,7 +60,7 @@ struct ObservationLoopTests {
         settings.setKey(.j, for: .switchSession)
         let sessions = SessionStore()
         let windowState = NotchWindowState()
-        windowState.expanded = true
+        windowState.setExpanded(true)
 
         func apply(_ hook: String, to session: String) throws {
             let nowMs = Int64(Date().timeIntervalSince1970 * 1000)

@@ -35,6 +35,10 @@ app.
 
 ## Ownership
 
+`IslandHoverTiming` decides when pointer entry or departure schedules, cancels or completes an open or close.
+`NotchPanelController` owns the timer task, reads the current pointer and editing state, and applies window and focus
+changes. `NotchWindowState.expanded` is the single stored expansion value. [Hover timing](decisions/0044-pilot-island-hover-timing.md)
+
 The [size policy](decisions/0045-check-swift-file-and-folder-sizes.md) applies across Swift targets.
 
 `PetAppController` starts at launch and owns the shared `SessionStore`, `UsageStore` and `TokenStatistics`.

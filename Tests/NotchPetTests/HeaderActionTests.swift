@@ -84,7 +84,7 @@ struct HeaderActionTests {
                 TokenDay(day: today, agent: .claude, usage: TokenUsage(cacheRead: tokensToday / 2)),
                 TokenDay(day: today, agent: .codex, usage: TokenUsage(input: tokensToday / 2))
             ]))
-            state.expanded = true
+            state.setExpanded(true)
             state.hasNotch = true
             state.notchWidth = 179
             state.panelMaxWidth = panelWidth

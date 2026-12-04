@@ -74,6 +74,11 @@ row shown in the panel is selected. With every group collapsed, there is no sele
 
 ## Requirements
 
+- Each hover-open or leave-to-close delay belongs to the pointer visit that scheduled it. Re-entry cancels a
+  pending close and notification reminder. A leave timer checks again for active text editing when it fires.
+- Pressing the closed pill to drag, hiding it for the pet, sleep and stopping the panel invalidate its pending hover
+  timer. Changing the open mode or delay re-evaluates the current pointer position. An outside press closes the
+  panel with focus restoration disabled so the clicked app receives keyboard input. [Hover timing](../../decisions/0044-pilot-island-hover-timing.md)
 - New alerts never take keyboard focus. Only Open Sessions and Respond do.
 - Transparent areas pass clicks through to the windows below.
 - Sessions without terminal metadata are listed normally.
@@ -83,13 +88,13 @@ row shown in the panel is selected. With every group collapsed, there is no sele
 
 - The list is recomputed when a session or setting changes, not as time passes. A session that goes quiet past **Clear
   quiet sessions after** can stay listed, and keep an otherwise empty island shown, until the next change.
-- Check on screen: focus, click-through, keyboard expansion, hover-open and notification-open.
+- Check on screen: click-through at transparent corners, keyboard expansion and focus during notification-open.
 - Check on screen: a click outside closes the island with **Open by** set to Click, and leaving closes it after
   **Open Sessions**.
 - Check on screen: the closed pill's height on the 13-inch MacBook Air and with an auto-hidden menu bar.
 - Check on screen: response-ready, failed and ended states, and the listing rules from decision 0032.
 - Check on screen: clicks just outside the wider open island's left and right edges reach the app underneath.
-- Check on screen: Hover and Click opening, hover delays, revealing a hidden island, auto-hide at idle, panel widths
+- Check on screen: Click opening, changing the hover delay, revealing a hidden island, auto-hide at idle, panel widths
   from 500 to 800 and notch widths from 0 to 30.
 
 ## Decisions

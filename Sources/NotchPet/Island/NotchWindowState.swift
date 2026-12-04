@@ -7,7 +7,10 @@ import SwiftUI
 @MainActor
 @Observable
 final class NotchWindowState {
-    var expanded = false
+    private(set) var expanded = false
+
+    func setExpanded(_ value: Bool) { expanded = value }
+
     var headerHeight: CGFloat = IslandMetrics.fallbackHeaderHeight
     var notchWidth: CGFloat = 0
     var hasNotch = false

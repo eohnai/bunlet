@@ -2,6 +2,7 @@
 
 - Status: accepted
 - Date: 2026-10-22
+- Amended for island hover timing by [0044](0044-pilot-island-hover-timing.md).
 
 ## Context
 
