@@ -69,7 +69,7 @@ def production_sources() -> set[Path]:
 
 def declaration_only_sources(sources: set[Path]) -> set[Path]:
     # LLVM emits no coverage mapping for this declaration. Any source change must be reviewed again.
-    feature = ROOT / "Sources/NotchPet/AppFeature.swift"
+    feature = ROOT / "Sources/BunletApp/AppFeature.swift"
     require(feature in sources, "missing feature declaration")
     expected = ("/// The runtimes Bunlet starts. All always run (decision 0020); the split only orders start and stop.\n"
                 "enum AppFeature: String, CaseIterable, Hashable, Sendable {\n"
@@ -135,7 +135,8 @@ def normalize_report(report: dict, sources: set[Path]) -> tuple[dict, dict]:
         require(type(summary) is dict, "missing file coverage summary")
         for value in summary.values():
             validated_metric(value)
-        module = path.relative_to(ROOT / "Sources").parts[0]
+        source_directory = path.relative_to(ROOT / "Sources").parts[0]
+        module = "NotchPet" if source_directory == "BunletApp" else source_directory
         module_row = modules.setdefault(module, {"files": [], "counts": {name: [0, 0] for name in METRICS}})
         module_row["files"].append(relative)
         for name in METRICS:

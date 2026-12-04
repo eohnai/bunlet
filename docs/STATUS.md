@@ -74,7 +74,7 @@ Hover-open and leave-to-close run through a small state machine, `IslandHoverTim
    alerts and return navigation.
 7. Review the hover timing pilot before extending it to notification auto-close, reveal or idle hiding.
 8. For agent setup, test cancelling a write, retrying while it is still busy, and waiting for the worker to finish.
-   Start with [ProviderSetupController](../Sources/NotchPet/ProviderSetupController.swift).
+   Start with [ProviderSetupController](../Sources/BunletApp/Settings/Connections/ProviderSetupController.swift).
 9. Split the files in the [size exception list](../scripts/swift-size-exceptions.json) by responsibility.
 
 ## Known problems

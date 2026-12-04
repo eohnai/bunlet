@@ -33,6 +33,10 @@ app.
 
 `Pet` imports no session or event types. The app translates session snapshots into pet moods.
 
+The `NotchPet` target takes its sources from `Sources/BunletApp/`. The app entry point and shared wiring sit at
+the target root. `Island/`, `DesktopPet/` and `Terminal/` hold their feature code. `Settings/Connections/` holds
+provider setup screens and controls. `Agents/` holds app-side services for usage, local responses and token counts.
+
 ## Ownership
 
 `IslandHoverTiming` decides when pointer entry or departure schedules, cancels or completes an open or close.

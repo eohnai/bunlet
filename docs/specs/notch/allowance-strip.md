@@ -21,7 +21,7 @@ overstating the allowance. Settings can show percent used instead. The color fol
 The countdown updates every 30 seconds while the panel is open. Two full badges fit beside a 179-point notch on a
 1470-point screen. As space narrows, the badges drop the countdown first, then the window label. A dash marks missing
 data in either compact layout. Today's token count sits on the other side of the notch with the panel buttons.
-[Island dimensions](session-island.md#decisions) and [logo sources](../../../Sources/NotchPet/Resources/Logos/SOURCES.md).
+[Island dimensions](session-island.md#decisions) and [logo sources](../../../Sources/BunletApp/Resources/Logos/SOURCES.md).
 
 ## Last reading and hover details
 

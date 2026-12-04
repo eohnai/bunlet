@@ -34,7 +34,7 @@ let package = Package(
         .target(name: "AgentActions", dependencies: ["EventBridge", "SessionState"]),
         .executableTarget(name: "NotchPet",
                           dependencies: ["Pet", "EventBridge", "SessionState", "Usage", "Integration", "AgentActions"] + sparkleDependencies,
-                          resources: [.process("Resources")], linkerSettings: sparkleLinkerSettings),
+                          path: "Sources/BunletApp", resources: [.process("Resources")], linkerSettings: sparkleLinkerSettings),
         .executableTarget(name: "NotchPetHook", dependencies: ["EventBridge"]),
         .executableTarget(name: "NotchPetStatusLine"),
         .executableTarget(name: "NotchPetActionHook", dependencies: ["AgentActions"]),
