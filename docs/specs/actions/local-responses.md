@@ -12,10 +12,11 @@ open and streams it to the app. `LocalActionController` shows an action card, re
 against current store state when the user presses Send, and writes one reply. Lifecycle events, terminal input and
 transcripts are never used to respond.
 
-**Permissions.** Claude's `PermissionRequest` and, when **Approve in** is set to Bunlet, Codex's `PermissionRequest`
+**Permissions.** Claude's `PermissionRequest` and, when **Codex approval location** is Bunlet, Codex's `PermissionRequest`
 show **Allow once** and **Deny** ([0025](#decisions)). **Always allow**
-appears only when Claude sends permission suggestions. The card shows bounded tool-input details first. The reply
-never changes persistent permissions or modes, and other agent policy still applies.
+appears only when Claude sends permission suggestions. The card shows bounded tool-input details first. Allow once
+and Deny never change saved permissions. Always allow returns Claude's own suggestions unchanged, which can save a rule in
+Claude Code. Other agent policy still applies.
 
 **Questions.** Claude's `AskUserQuestion` is held at `PreToolUse`. The card shows up to four questions with their
 options, single or multiple choice, and custom text. An answer over 2000 bytes is trimmed, and Submit stays off until

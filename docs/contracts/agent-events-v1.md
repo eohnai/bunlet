@@ -10,12 +10,12 @@ This contract defines the helper's message and the receiver's handling rules.
 The helper reads one hook payload and projects only the fields listed below.
 The app's agent adapter translates that projection into a shared session event.
 The shared store applies the ordering rules.
-Usage snapshots use a separate future contract.
+Quota readings do not use this message ([quota intake](usage-intake.md)).
 
-Version 1 supports the seven hook names exercised in the [event investigation](../notes/agent-event-compatibility.md).
-Controlled hook dispatch does not establish normal interactive Otty behavior.
-`Interrupt`, `StopFailure`, notifications, MCP elicitation, and subagent lifecycle messages are outside this version.
-They need coverage checks and a contract revision before acceptance.
+Version 1 supports the ten hook names in the mapping table. The first seven were exercised in the
+[event investigation](../notes/agent-event-compatibility.md), in controlled runs rather than a normal terminal session.
+Bunlet installs the last three only for Claude Code.
+`Interrupt`, notifications and MCP elicitation are outside this version.
 A response stop means response ready. It does not mean task success.
 
 ## Wire message: HookEnvelopeV1
@@ -48,7 +48,7 @@ Two invocations for the same source hook can have different IDs. The store must 
 |---|---|---|
 | `version` | yes | Integer `1`. Reject boolean values |
 | `event_id` | yes | Lowercase canonical UUID text, 36 ASCII bytes |
-| `agent` | yes | `codex` or `claude` |
+| `agent` | yes | `codex`, `claude` or `cursor` |
 | `session_id` | yes | Source session ID, 1–256 UTF-8 bytes |
 | `hook_event_name` | yes | One hook name from the mapping table below |
 | `observed_at_ms` | yes | Integer from 0 through 9007199254740991 |
@@ -59,6 +59,7 @@ Two invocations for the same source hook can have different IDs. The store must 
 | `terminal` | no | `kind` and `pane_selector`, plus `socket` and `app` where the kind allows them. See the selector rules below. |
 | `prompt_preview` | no | `UserPromptSubmit` only. The prompt preview is 1–1024 UTF-8 bytes |
 | `reply_preview` | no | `Stop` only. The last assistant message preview is 1–1024 UTF-8 bytes |
+| `agent_id` | for subagent hooks | `SubagentStart` and `SubagentStop` only. The subagent's identity, 1–256 UTF-8 bytes |
 
 The selector depends on the terminal kind. [Terminal targets](../specs/sessions/pane-navigation.md#decisions)
 
@@ -80,6 +81,9 @@ The contract allows only `terminal` as a nested object. It rejects arrays.
 There is no free-form payload field.
 
 For Claude, project `prompt_id` into `turn_id`. For Codex, project `turn_id` unchanged.
+For Cursor, project `conversation_id` into `session_id` and `generation_id` into `turn_id`. Translate its event names into
+the hooks below, with `Shell`, `MCP`, `Read` or `Edit` as the tool name. Cursor sends no `PermissionRequest` and no reply
+preview.
 Project `tool_use_id` only when the source supplies it.
 Do not invent missing source identities or a source sequence number.
 `tool_name` is required for `PreToolUse`, `PermissionRequest`, and `PostToolUse`.
@@ -106,6 +110,8 @@ It never logs or saves them, or uses them as lifecycle or health evidence.
 | `PostToolUse` | Tool finished | Clears only a matching request |
 | `Stop` | Response ready | Clears requests only for the matching current turn |
 | `SessionEnd` | Session ended | Creates a terminal record for this app run |
+| `StopFailure` | Response ready, marked as failed | Claude only. Without a turn ID it changes nothing |
+| `SubagentStart`, `SubagentStop` | A subagent started or stopped | Changes only the running count on a live session |
 
 Codex `request_user_input` and Claude `AskUserQuestion` identify structured questions.
 A `PreToolUse` or `PermissionRequest` for either provider's matching tool means question needed.
@@ -126,16 +132,16 @@ Different requests must not overwrite each other.
 A repeated opening with the same request key merges into the existing request.
 If its request kind or tool name changes, the latest opening replaces the request.
 A matching `PostToolUse` has the same turn, tool-call ID, and tool name, and closes that request.
-A `PostToolUse` with no exact match closes the oldest unidentified request with the same tool name.
+A `PostToolUse` with no exact match closes one unidentified request with the same tool name.
+If there are several, the one with the lowest event ID closes, which is not always the oldest.
 Display needs no exact match. Local replies stay safe because each reply returns to the exact waiting hook
 ([local actions](local-actions-v1.md)).
 Any `Stop` closes every open request, because the agent then waits for the user.
 
 `terminal` is an unverified navigation hint.
 It never proves activity, working state, account identity, or permission.
-The future terminal adapter must validate it against live Otty state and this source session.
-Absent, closed, stale, or ambiguous matches make navigation unavailable.
-Never open a replacement pane automatically.
+Bunlet uses it only when the user clicks a session or sends a typed reply. If the pane is gone, it falls back as
+[pane navigation](../specs/sessions/pane-navigation.md) describes. It never opens a replacement pane.
 
 ## Ordering and shared state: SessionObservationV1
 
@@ -174,6 +180,7 @@ Apply these rules in order:
 | `PostToolUse` | Close its request as described above. The session is working if no requests remain |
 | `PostToolUse` after a stop | A late copy. The app leaves state unchanged |
 | `Stop`, for any turn or none | Response ready. Close every request |
+| `StopFailure` with a turn ID | Response ready, marked as failed. Close every request |
 
 Question requests take priority over approval requests when both are open.
 A session first seen in the middle of a turn takes its state from that event.
@@ -221,7 +228,7 @@ Same-user access does not authenticate the provider. The app must never authoriz
 
 Only the app creates the listening socket.
 Never unlink an arbitrary existing path. Recover only an owned socket after establishing that no listener is active.
-Detailed socket race handling belongs to bridge implementation and verification.
+The app holds a lock file while it checks and replaces an old socket, so two copies cannot both listen.
 
 Each connection carries one message. Read at most one bounded frame, then close the connection.
 Reject extra bytes if they are already buffered after LF. Never process a second frame on that connection.
@@ -239,7 +246,7 @@ There is no version fallback and no negotiation.
 | Receiver frame read after accept | 100 ms total, not reset by each byte |
 
 Enforce a single total helper deadline as well as the phase deadlines.
-Process launch time is outside that executable deadline and still needs adapter measurement.
+Process launch time is outside that deadline.
 There is one connection attempt and no retry, acknowledgement, queue, or disk spool.
 An absent app, busy socket, broken connection, parse error, or timeout drops the message.
 A successful write does not prove that the app applied the message.
@@ -247,18 +254,18 @@ A successful write does not prove that the app applied the message.
 For every handled failure, the hook helper returns exit `0` with empty stdout.
 It must never output an approval result, change an agent decision, or send terminal input.
 Routine stderr is also empty. Optional diagnostics use fixed reason codes without payloads or source identifiers.
-The future setup task must also bound execution through each agent's hook configuration.
-These are implementation requirements. This documentation task does not test real process deadlines.
+Setup also gives each Codex and Claude Code lifecycle hook a 3-second timeout. Cursor entries have no timeout.
 
 ## Version changes and checks
 
 Reject any version other than integer `1`, including boolean `true`.
-Version 1 rejects new fields and hook names. Coordinate any wire extension through a new version.
+The receiver rejects any field or hook name that is not listed here. Version 1 has gained some since it was accepted,
+because the app and its helper ship together.
 Keep the socket suffix aligned with the wire version.
 Do not reinterpret old version-1 fields after deployment.
 
 The [fictional cases](agent-events-v1-cases.json) contain no captured session data.
 Run `python3 scripts/check-event-contract.py` from the repository root.
 It checks message validation and a small reference state model against independent expected results.
-The checker is a design aid, not the production parser, adapter, or store.
-The next tasks must test their actual implementations against these same requirements.
+The checker is a separate model, not the app's own parser, adapter or store. It covers Codex and Claude, the first seven
+hooks and Otty terminals. The Swift tests cover the app's code, including the other agents, hooks and terminals.

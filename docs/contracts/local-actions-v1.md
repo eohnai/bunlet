@@ -6,10 +6,11 @@ user-facing behavior.
 
 ## Concrete provider channels
 
-Claude Code 2.1.306's documented hook shapes provide the initial concrete bindings:
+Claude Code answers through three hooks:
 
-- PermissionRequest: an explicit approve-once/deny returns the hook decision's behavior. Never emit
-  updatedPermissions, permission-mode changes or persistent rules. Provider deny/ask policy still applies.
+- PermissionRequest: Allow once and Deny return only the decision. Always allow appears when Claude sends
+  `permission_suggestions`, and returns them unchanged as `updatedPermissions`. Bunlet never writes rules of its own or
+  changes the permission mode. Provider deny/ask policy still applies.
 - PreToolUse for AskUserQuestion: return the original questions/input plus user answers in updatedInput,
   paired with allow. That allow answers this tool invocation. It is not a persistent permission grant.
 - Stop: an explicitly submitted follow-up is returned as the blocking reason for this waiting Stop
@@ -17,9 +18,12 @@ Claude Code 2.1.306's documented hook shapes provide the initial concrete bindin
   It is available only during the bounded Stop reply window. After that, return manually to the session.
   stop_hook_active=true never opens another window, preventing an automatic continuation loop.
 
-These are [documented hook interfaces](https://code.claude.com/docs/en/hooks), not a transcript reader,
-CLI resume/new-session launcher, terminal key injection or background automatic reply. Codex action
-capabilities remain unavailable until a separate documented existing-session channel is implemented.
+Codex answers through PermissionRequest only, when **Codex approval location** is Bunlet
+([0025](../specs/actions/local-responses.md#decisions)). It offers Allow once and Deny. Cursor has no local replies.
+
+These are documented hook interfaces ([Claude](https://code.claude.com/docs/en/hooks),
+[Codex](https://learn.chatgpt.com/docs/hooks)), not a transcript reader, a new-session launcher, typing into a terminal or an
+automatic reply.
 Missing terminal metadata never disables a valid held Claude callback.
 
 ## Identity and authority
@@ -65,27 +69,27 @@ carry across a different request/session. Completed/expired records are bounded 
 ## Integration
 
 The app owns the optional action receiver/store beside lifecycle/usage services. Native request controls
-read both stores and submit through the action service. Actions are independently opt-in configuration:
-three separately owned Claude groups invoke the interactive helper for PermissionRequest,
-PreToolUse/AskUserQuestion and Stop. They must use the existing guarded writer, separate ownership/journal
-scope and normal trust flow. Lifecycle installation/removal remains separate. Disconnect must
-remove all unchanged owned scopes while preserving unrelated settings/Otty configuration.
+read both stores and submit through the action service. Actions are independently opt-in configuration.
+Three separately owned Claude groups invoke the interactive helper for PermissionRequest,
+PreToolUse/AskUserQuestion and Stop. Codex has one group, for PermissionRequest. They use the existing guarded writer, separate ownership/journal
+scope and normal trust flow. Lifecycle installation/removal remains separate. Disconnect
+removes all unchanged owned scopes while preserving unrelated settings/Otty configuration.
 
-Source implementation and native controls must be audited before this criterion is called implemented.
-Runtime hook dispatch, policy, output preservation and provider behavior remain unverified by request.
+Replies have not been checked against real Claude Code and Codex requests
+([open work](../specs/actions/local-responses.md#open-work)).
 
 ## Guarded setup and consent
 
-Interactive actions use a third Claude setup scope with actions-ownership-v1.json and
-actions-pending-v1.json under the existing private records directory/writer lock. Its exact three
+Interactive actions use their own setup scope with actions-ownership-v1.json and
+actions-pending-v1.json under the agent's private records directory/writer lock. Its exact
 groups have a 75-second command timeout. PreToolUse matches only AskUserQuestion. Any known pending
 scope recovers before another Claude settings write. Unknown/edited entries remain conflicts.
 
 Connect actions is explicit and separate from lifecycle Connect. Its confirmation explains
 that Stop can wait up to 60 seconds for follow-up feedback, including while the user opens Settings.
-Settings offers the same pending response controls when Notch is absent. Installation never opens a
-composer or sends an action. A separate app-owned local-response consent defaults off and persists
-only after explicit Connect/Resume. The receiver starts only with that consent, Claude monitoring and
-the Agents runtime. Pause responses closes pending callbacks while retaining normal monitoring/hooks.
+Settings offers the same pending response controls as the island. Installation never opens a
+composer or sends an action. A separate consent per agent defaults off and persists
+only after explicit Connect/Resume, or after Codex approvals are set to Bunlet. The receiver runs while at least one
+agent has both consent and monitoring on. Pause responses closes pending callbacks while retaining normal monitoring/hooks.
 Remove actions disables consent before owned removal. Claude Disconnect disables it and removes actions,
 any old status-line wrapper and lifecycle hooks in separate guarded operations. Partial removal remains paused.

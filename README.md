@@ -13,7 +13,8 @@ You'll need an Apple silicon Mac running macOS 14 or later.
 3. Open Bunlet. If macOS blocks the first launch, open **Privacy & Security** in System Settings, click **Open Anyway**
    next to Bunlet, then open it again.
 
-Look for the island at the top of the screen. The rabbit in the menu bar opens Settings. To update Bunlet, choose
+Look for the island at the top of the screen. The rabbit in the menu bar has a menu with **Open Sessions** and
+**Settings**. To update Bunlet, choose
 **Check for Updates** on the About page.
 
 ## Connect your agents

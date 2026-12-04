@@ -6,8 +6,8 @@ summary: Clicking a session jumps to the pane or app it runs in. Navigation is o
 
 ## How it works
 
-The helper reports where the agent runs: a tmux, Otty, iTerm2, WezTerm or kitty pane when the environment identifies
-one, an editor, or otherwise the nearest parent app bundle, found by walking up to 12 parent processes
+The helper reports where the agent runs: a tmux, Otty, iTerm2, WezTerm or kitty pane, or an Apple Terminal tab, when it can
+identify one, an editor, or otherwise the nearest parent app bundle, found by walking up to 12 parent processes
 ([0025](../actions/local-responses.md#decisions),
 [0026](#decisions)). Clicking a session jumps in this order:
 
@@ -19,15 +19,16 @@ one, an editor, or otherwise the nearest parent app bundle, found by walking up 
 For tmux, Bunlet selects the pane, then activates the app of the most recently active client showing that session.
 iTerm2 panes are selected by session unique ID through AppleScript, WezTerm through `wezterm cli activate-pane`, kitty
 through `kitten @ focus-window` (which needs kitty's remote control), and Otty through `otty-cli pane focus`. Apple
-Terminal jumps need macOS Automation approval. Typed follow-ups work only for Otty and tmux panes at a finished turn.
+Terminal tabs are selected through AppleScript too. Both need macOS Automation approval. Typed follow-ups work only for Otty and tmux panes at a finished turn.
 
 ## Requirements
 
 - Monitoring, alerts, quota and pet reactions work without any terminal metadata or terminal app.
-- Bunlet never launches an app or creates a pane as a fallback, and never reads terminal content or history.
+- Bunlet never launches a terminal app or creates a pane as a fallback, and never reads terminal content or history. For a
+  session in an editor, it opens the project folder in that editor, which starts the editor if it is closed.
 - A user link is kept in memory under the exact session key and dropped when the session ends.
 - A stale, conflicting or missing target fails closed. A timeout is reported as uncertain and is not retried.
-- At most 128 links and one navigation worker with a 3-second deadline.
+- At most 128 links and one navigation at a time. Each command it runs has a 3-second deadline.
 
 ## Delivered
 

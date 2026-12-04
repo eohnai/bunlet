@@ -42,7 +42,8 @@ version-1 events, and Claude's `prompt_id` becomes the turn ID. Accepted events 
 
 - [ ] On a Mac without Otty installed, send a prompt from Claude and from Codex in another terminal and confirm both events arrive.
 - [ ] Launch Cursor from a terminal, submit a prompt and confirm its session appears.
-- [ ] Check that Cursor's `afterAgentResponse` supplies the reply preview after a real response.
+- [ ] Decide whether to show Cursor's replies. Its rows have no reply preview, because Bunlet does not install Cursor's
+  `afterAgentResponse` hook.
 
 ## Decisions
 

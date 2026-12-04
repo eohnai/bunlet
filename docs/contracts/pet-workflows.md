@@ -1,89 +1,73 @@
 # Pet workflows
 
-Limits, fallbacks and failure rules for pet reactions, movement and imported artwork, within decision
+Limits, fallbacks and failure rules for pet reactions, movement and imported artwork, within decisions
 [0006](../specs/pets/custom-artwork.md#decisions) and [0020](../specs/pets/pet.md#decisions).
 
 ## Reactions
 
-The app translates shared SessionStore snapshots into pet-owned moods. Pet imports no agent types.
-Open requests take priority, then working, a failed turn, response ready, observed ended and ordinary
-idle. Every mood has visible text/symbol even when optional art falls back to idle. Drag changes art only
-when it does not hide attention. No silence implies end. A master or provider pause removes that
-provider's sessions. Uninstalling Agents retains their observation state.
+The app turns session snapshots into pet moods. The `Pet` module imports no agent types. An open request comes first, then
+working, a failed turn, response ready, ended and idle. Every mood except idle has a text label, so the meaning survives
+artwork that has only an idle frame. The attention pose stays while the pet is dragged. A quiet session is not treated as
+ended. Pausing an agent removes its sessions.
 
-A completion cue means only an observed finished response. It requires a newly observed response-ready
-identity (agent/session/turn/first Stop time) with SessionStore's accepted submit baseline. Existing ready records
-at adapter startup/reinstallation do not cue. Deduplication is app-lifetime, at most 4096 identities.
-Saturation suppresses further cues. Hidden/asleep/disabled pets consume without replay. Cues last two
-seconds, use optional complete art (idle fallback) and at most one system Glass sound if enabled.
-Reduce Motion retains text and a stable frame. No event or action is sent by the adapter.
+A completion cue plays for two seconds when a session newly reports a finished response to a prompt that Bunlet saw. It uses
+the complete pose, or idle without one. Sessions that were already finished when the pet started do not cue. Each response
+cues once per app run. Bunlet remembers up to 4,096 of them and then stops cueing. A hidden or sleeping pet skips the cue
+and does not replay it. The cue is silent, because sounds have their own settings. Reduce Motion keeps the label and a
+still frame.
 
 ## Movement and return
 
-Pet works on the desktop without Notch or Agents. Pointer hits are limited to the rendered art's alpha
-and the visible status badge. Transparent padding passes through. Left drag uses native screen coordinates
-and never activates the app. The first drag movement hides installed Notch without destroying its view,
-selection, drafts or retained notices. Dropping over the collapsed island return rectangle restores
-Notch and places Pet beside/below it. Return Pet in the menu does the same. Without Notch it restores
-a clamped desktop position. Show Notch explicitly restores the island while leaving Pet usable.
+The pointer affects only the opaque pixels of the artwork and the status badge. Clicks on transparent padding pass
+through. Dragging never activates the app.
 
-Save display identity and normalized x/y within the display's visible frame, plus detached state and size.
-Use NSScreenNumber display identity, never absolute global coordinates. Missing displays fall back to main.
-Invalid data falls back to lower right. Clamp size/origin after resize/display/wake/Space changes.
-Use supported canJoinAllSpaces/fullScreenAuxiliary behavior. Sleep/hidden state cancels animation and
-suppresses sounds. Waking restores state without replaying cues. Screen-reader tests remain excluded.
+The first drag movement hides the island and keeps its view, selection, drafts and notices. Dropping the pet over the closed
+island docks it: the pet window hides and the island returns. The **Show pet on desktop** switch in Settings does the same.
+**Show Notch** brings the island back and leaves the pet out. If no display can show the island, the pet stays on the desktop.
+
+Bunlet saves the display's identifier, a relative position within its visible area, whether the pet is out, and its size. A
+missing display falls back to the main one. Invalid data falls back to the lower right corner. The position is clamped to the
+screen after a resize, display change, wake or Space change. Hiding or sleeping stops animation, and waking does not replay
+cues.
 
 ## Asset packs
 
-Version 1 JSON manifest uses name (1–80 UTF-8 bytes) and animations keyed by the seven PetPose names.
-Each animation has frames (simple ASCII basename without extension, PNG files in the same directory)
-and frameDurationMs (40–10000). Idle is required. Optional missing poses fall back to idle.
-Imported output contains no scripts, links, nested paths, atlases, archives or executable plugins.
-The importer reads and copies only PNGs named in the manifest. Later work added sprite sheet conversion and transforms
-for ordinary PNGs. [Custom artwork](../specs/pets/custom-artwork.md)
-
-The manifest can be up to 64 KiB. A pack can contain up to 64 frames per pose and 128 unique PNGs. Each PNG can be
-up to 2 MiB, with a total limit of 16 MiB for the encoded files and 32 MiB for decoded RGBA. Frames share the same
-dimensions, with each axis between 1 and 1024 pixels. Require each file to contain a single PNG image with alpha
-and to decode within those limits.
-Import copies only validated bytes into a private staged Application Support directory, revalidates,
-then atomically renames with exclusive-destination semantics to an app-generated UUID directory.
-Listing scans at most 256 entries and offers at most 32 valid pack records. Temporary/unrecognized
-entries are never selected. Cancellation or a save failure after rename may leave a valid unselected
-copy. The active selection and prior assets remain intact. Bunlet never deletes packs automatically. It changes
-the selection only after importing and saving the preference. An invalid or cancelled import keeps the current selection.
-Saved selection stores only generated UUID, never a source path. Missing/invalid assets show built-in
-fallback while preserving the saved preference and offering explicit recovery. Small selection, size,
-sound and screen-relative placement preferences use UserDefaults. No pack or session data enters Git.
-
-## Source provenance
-
-Use original implementation, existing repository code and public documentation only. Do not import
-company source, internal libraries, proprietary snippets or company-only dependencies (user instruction,
-2026-11-06). This applies to the full MVP, including provider and terminal adapters.
-
-
-Example custom pack (`manifest.json`, plus `idle-1.png` in the same folder):
+A pack is a folder with `manifest.json` and the PNG frames it names. For example, with `idle-1.png` in the same folder:
 
 ```json
 {"version":1,"name":"My pet","animations":{"idle":{"frames":["idle-1"],"frameDurationMs":150}}}
 ```
 
-The loader rejects unsupported manifest keys/poses, non-ASCII frame basenames and mismatched frame
-sizes. It validates PNG type, count, alpha and dimensions before bounded decoding. All frames in a
-pack share dimensions. Imported frames are immutable in-memory bytes during playback, with a bounded
-32 MiB/128-entry decoded image cache. Selecting a saved pack revalidates its assets. Failed selection
-retains the active pet. A missing/invalid startup selection temporarily falls back to bundled artwork
-and keeps its saved ID. Explicit Use Built-in Pet resets it even if pack storage is unavailable.
+| Part | Rule |
+| --- | --- |
+| Manifest | Version 1, at most 64 KiB, with only the keys shown above |
+| Name | 1 to 80 UTF-8 bytes, without control characters |
+| Poses | `idle`, `play`, `sleep`, `running`, `attention`, `complete` and `drag`. Only `idle` is required |
+| Frames per pose | 1 to 64, each a plain ASCII file name without its extension |
+| Frame duration | 40 to 10,000 ms |
+| Frames per pack | At most 128 different PNGs, all the same size |
+| One PNG | At most 2 MiB and 1 to 1,024 pixels per side, one image with alpha |
+| Whole pack | At most 16 MiB encoded and 32 MiB decoded |
 
+Missing poses fall back to idle. A pack holds no scripts, links, nested folders or archives.
 
-## Local-only imports
+Bunlet copies only the PNGs that the manifest names into a private staging folder in Application Support. It checks them
+again, then renames the folder to a new random ID. It scans at most 256 entries and offers at most 32 packs. Cancelling, or a
+failed save after the rename, can leave a valid pack that is not selected. Bunlet never deletes packs by itself.
 
-The user accepted offline PNG animation and sprite-sheet import and excluded the AI workflow.
-Both inputs use the existing asset-only pack format and import transaction. The import needs no new dependency,
-provider authentication, model call or generation prompt. The user paused the MVP goal while discussing the choice,
-then resumed it during implementation. Navigation and handoff were still open at that point.
+The selection changes only after the import and the preference are both saved, so a failed or cancelled import keeps the
+current pet. Bunlet saves the pack's ID, never the original path, and checks the pack again when it is selected. A missing or
+invalid pack at launch shows the built-in rabbit and keeps the saved choice. **Use Built-in Pet** resets it. The decoded
+image cache holds at most 128 images and 32 MiB.
 
-PNG source memory bounds account conservatively for 8/16-bit channels before ImageIO decode. Canonical
-RGBA and generated outputs use 8-bit channels. Opaque/empty ordinary PNGs are rejected. No background
-removal or new-pose synthesis is implied by local transforms.
+## Images and sprite sheets
+
+Both are converted on the Mac into the same pack format, without a network request or a new dependency. The
+[custom artwork spec](../specs/pets/custom-artwork.md) lists their limits. Opaque and empty images are rejected. Bunlet
+moves, rotates and scales the original pixels. It does not remove backgrounds or draw new poses.
+
+## Source provenance
+
+Use original work, existing repository code and public documentation only. Do not import company source, internal
+libraries, proprietary snippets or company-only dependencies. The user set this rule on 2026-11-06 for the whole app,
+including agent and terminal adapters.

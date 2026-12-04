@@ -39,7 +39,8 @@ protected file outside the repository.
 
 ## Open work
 
-- [ ] Restore the update feed and verify **Check for Updates** in a release build. Bunlet 0.2.0 receives HTTP 404 from the private feed.
+- [ ] Verify **Check for Updates** in a release build. The feed failed while the repository was private. It is public now
+  and the feed loads.
 
 ## Known limitation
 

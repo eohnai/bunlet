@@ -7,8 +7,9 @@ summary: Bunlet stays cheap at idle on a 16 GB M2 MacBook Air. Its budgets are p
 ## How it works
 
 Low idle energy use is a release requirement ([D1](#decisions)).
-The event receiver waits on socket readiness and native notifications rather than polling. The inbox and session store
-have capacity limits. Codex quota is read only while Codex is relevant, with retries after 5, 15, 30, 60 and 120
+The event receiver does not meet it yet. It checks its socket every 10 ms, about 100 times a second, even when no agent
+is running. The reply receiver and the app's other observers wait for events. The inbox and session store have capacity
+limits. Codex quota is read only while Codex is relevant, with retries after 5, 15, 30, 60 and 120
 seconds and a 120-second loop while active. Claude quota follows the same rule with a 5-minute loop, because each read
 starts Claude Code for a moment ([Claude allowance](../usage/claude-allowance.md)). Hidden or sleeping surfaces stop their animation and countdown timers.
 
@@ -17,13 +18,13 @@ starts Claude Code for a moment ([Claude allowance](../usage/claude-allowance.md
 - With no sessions and no user action, nothing wakes up to check for work. The one exception is a single quota read
   for each of Codex and Claude when agent services start ([Codex allowance](../usage/codex-allowance.md)).
 - A static pet pose schedules no animation tick. Optional animation is capped at 30 fps and stops when not visible.
-- Reduce Motion shows a stable pose. Low Power Mode reduces optional motion.
+- Reduce Motion shows a stable pose. Low Power Mode should reduce optional motion.
 - Queues, image resources and buffers have explicit bounds. Artwork is decoded once.
 - Quota reads are shared per agent and account, never repeated per session or surface, and never overlap.
 - A failed refresh keeps the last reading or shows unavailable, never a guess. A passed reset is shown
   as described in [quota badges](allowance-strip.md#last-reading-and-hover-details).
 - Sleep takes no keep-awake assertion. Wake does not replay history or fire a burst of catch-up requests.
-- Hooks do no network upload, database scan or wait for an approval decision.
+- Lifecycle hooks do no network upload or database scan, and never wait for an approval decision.
 
 ## Proposed budgets
 
@@ -39,10 +40,11 @@ These are targets to review against a first measurement, not results.
 
 ## Open work
 
+- [ ] Make `EventBridgeServer` wait for a connection or a stop request instead of polling every 10 ms.
 - [ ] Measure five-minute idle CPU and warm memory on the M2 Air in a release build and review the proposed budgets.
 - [ ] Profile visible animation, hidden surfaces, active agents, failures and event bursts.
 - [ ] Remove any unnecessary idle work found during profiling and repeat the measurement.
-- [ ] Check optional motion in Low Power Mode.
+- [ ] Reduce optional motion in Low Power Mode. Bunlet does not check for it yet.
 - [ ] Repeat the 30-minute fixed workload and check memory, queues, threads and file descriptors for steady growth.
 
 ## Decisions

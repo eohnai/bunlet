@@ -45,9 +45,9 @@ the work it starts.
   Example: `SessionState` owns sessions, `Usage` owns allowance data, and `AgentSetup` owns health evidence and probes.
 - Write each rule once.
   Example: `AgentPathLocator` implements executable search once, with explicit health/usage policies preserving the existing caller rules.
-  Other copies are listed in review L1.
+  **Not yet:** the 30-second delivery window is written in both `EventBridgeServer` and `SessionStore`.
 - Keep verification instrumentation in one type with one entry point.
-  **Not yet:** it is spread over `ServiceStartLedger`, `PetPanelController`, and `PetAppController`. R5 collects it.
+  **Not yet:** it is spread over `ServiceStartLedger`, `PetPanelController`, and `PetAppController`.
 - Add no package dependency without a recorded decision. [Decision 0028](specs/settings/software-updates.md#decisions) enables Sparkle in updater packages.
 
 ## State and observation
@@ -72,7 +72,7 @@ the work it starts.
   Example: `AgentUsageController.start()`.
 - Treat `CancellationError` as a normal exit, not a failure. Do not show it to the user.
 - When an owner stops, cancel its tasks and drop its queued work.
-  **Not yet:** after `AgentServices.stop()`, a batch already queued in the inbox can still reach the store (review L2).
+  Example: `AgentServices` gives each start a generation and ignores batches from an older one.
 
 ## Input and errors
 
@@ -85,14 +85,13 @@ the work it starts.
 ## Code style
 
 - Use no force unwraps outside tests. Use `guard let` and return a bounded result instead.
-  **Not yet:** three remain, in `EventBridgeServer`, `SocketSupport`, and `CodexUsageConnection`.
-  R3 removes both envelope unwraps. `SessionStore` already guards its tool name. Remove others when you next change their code.
+  **Not yet:** one remains, in `EventBridgeServer.start`. Remove it when you next change that code.
 - Write one statement per line.
-  **Not yet:** see review L5 for the known exceptions.
+  **Not yet:** a few older lines still join two. Split them when you next change them.
 - Comment the reason for a rule, not what the code does.
 - Use toolchain swift-format and selected SwiftLint rules under [0015](specs/automation/ci.md#decisions).
-  **Not yet:** neither tool is configured. automation/quality-gates owns rule review and a separate formatting migration.
-  Keep existing code style until that task is approved. CI checks must not change source files.
+  **Not yet:** neither tool is configured. [Continuous integration](specs/automation/ci.md#open-work) tracks the work.
+  Keep existing code style until then. CI checks must not change source files.
 
 ## Tests
 
@@ -103,4 +102,4 @@ the work it starts.
 
 ## Not used now
 
-- No architecture framework such as TCA. It would add the package's first dependency for little gain at this size.
+- No architecture framework such as TCA. It would add a large dependency for little gain at this size.

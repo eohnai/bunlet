@@ -15,6 +15,8 @@ trust or changes permissions.
   installation, with clear guidance that hooks may not run. No settings are enabled automatically.
 - Codex writes only hooks.json. Claude lifecycle writes only the hooks subtree in settings.json.
   Both use separately owned command groups, shell-quoted absolute launcher paths and timeout 3s.
+  Cursor writes only `~/.cursor/hooks.json`, with one plain command entry for each of ten events and no timeout. Cursor has
+  no hook policy that Bunlet can read, so its policy always shows as unverified.
   Each launcher runs the helper of the same name in the copy of Bunlet that started last ([0043](../specs/sessions/codex-setup.md#decisions)).
   The silent observer helper keeps its own 250ms deadline. Existing settings/statusLine are preserved
   byte for byte. No hook command is run during planning or setup.
@@ -37,11 +39,10 @@ trust or changes permissions.
   A known pending operation in any scope recovers before another settings change. Unknown states
   stop all scopes. Disconnect pauses and disables responses, removes interactive actions, the old wrapper,
   then lifecycle entries. Bunlet reports a failure between scopes as partial removal, never rolled back over edits or blindly replayed.
-- Monitoring preferences are per-provider, with the existing global Agents monitoring master switch.
-  Pause immediately drops that provider's queued events/refresh, removes its sessions and
+- Monitoring preferences are per-provider. Pause immediately drops that provider's queued events/refresh, removes its sessions and
   does not remove hooks. Resume starts a new receipt cutoff. Queued old evidence cannot restore
   session state. Disconnect pauses first, then explicitly removes only owned configuration. Failures
-  remain paused, with a recoverable message. Removing Agents stops everything without changing hooks.
+  remain paused, with a recoverable message.
 - Monitoring, allowance, hooks installed, policy, trust and actual delivery are separate evidence.
   No installed boolean means a provider session is connected. No silence means success.
 
@@ -67,7 +68,7 @@ and does not need that old helper or the provider executable to exist.
 
 Interactive Claude setup owns PermissionRequest, Stop and an AskUserQuestion-only PreToolUse group,
 using the separate action helper and 75-second provider timeout (60-second user window). Its exact
-groups, ownership and journal never adopt lifecycle entries. Consent defaults off and enables only after
-explicit opt-in. Master/provider pause cancels response channels. Settings supports responses without
-Notch. Resume alone does not install hooks. Action removal first disables responses. Failure stays disabled.
+groups, ownership and journal never adopt lifecycle entries. Codex approvals use the same scope with one
+PermissionRequest group. Consent defaults off and enables only after explicit opt-in. Pausing an agent cancels its
+response channels. Resume alone does not install hooks. Action removal first disables responses. Failure stays disabled.
 See [local actions](local-actions-v1.md) for the exact provider and receipt limits.

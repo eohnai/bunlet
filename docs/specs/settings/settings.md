@@ -25,7 +25,8 @@ reopen the last page you used.
   - **Quit Bunlet**, which quits as the menu bar's Quit does.
 - **Agents:** one row per agent shows its status and a monitoring switch. **Connection Settings** opens the setup view
   with an agent selector, evidence and lifecycle actions. **Check** runs a read-only probe for the selected agent.
-  Claude Code also shows usage forwarding and local response controls. Codex shows its approval location.
+  Claude Code also shows **Usage Limits**, **Local Responses** and, while an old wrapper is left, **Old Status Line**.
+  Codex shows **Codex approval location**.
   **All agents** returns to the list. [Integration health](../sessions/integration-health.md) describes the evidence.
 - **Notifications:**
   - Behavior: expand when a session ends or when action is needed, focus-aware suppression, haptic feedback, collapse

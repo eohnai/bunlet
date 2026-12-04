@@ -1,134 +1,83 @@
 # Codex lifecycle hook setup contract
 
-How Bunlet adds, repairs and removes its own Codex hooks. The [provider setup contract](provider-setup.md) extends the
-same rules to Claude Code and Cursor CLI. Known disabled or managed-only hook policy blocks setup, and unknown policy is
-labelled unverified. Bunlet grants no trust or permissions. The [Codex setup spec](../specs/sessions/codex-setup.md)
-describes the user-facing behavior.
+How Bunlet adds, repairs and removes its own Codex hooks. The [provider setup contract](provider-setup.md) covers what
+differs for Claude Code and Cursor, and the [Codex setup spec](../specs/sessions/codex-setup.md) describes what the user
+sees. Approvals answered in Bunlet use a separate hook group ([local actions](local-actions-v1.md)).
 
-## Existing requirements
+## Before any change
 
-The [Codex setup spec](../specs/sessions/codex-setup.md) requires reversible,
-idempotent setup that preserves unrelated settings and hook trust review.
-[Decision 0004](../specs/sessions/observation-bridge.md#decisions) accepts lifecycle hooks.
-[decision 0005](../specs/sessions/observation-bridge.md#decisions) accepts the silent observer helper.
-The [version-1 event contract](agent-events-v1.md) remains unchanged.
-Approval decisions, question answers, and follow-up submissions belong to A1–A2's separate action contract.
+- **Version.** Codex must report a version of 0.129.0 or newer. Versions without
+  [recorded evidence](../notes/agent-event-compatibility.md) still connect and show as untested
+  ([0026](../specs/sessions/codex-setup.md#decisions)).
+- **Hook policy.** Bunlet asks the Codex App Server for its configuration and requirements, and reads only the hook flags.
+  Disabled or managed-only hooks stop setup. An unknown policy is labelled unverified and does not.
+- **Folder.** Bunlet uses the effective `CODEX_HOME`. An invalid value stops setup instead of falling back to `~/.codex`. It
+  opens only `hooks.json` there, never `config.toml`, credentials or transcripts.
+- **Launcher.** The [launcher](../specs/sessions/codex-setup.md#decisions) must be an executable regular file that only its
+  owner can write.
+- **Files.** Symlinks, files owned by someone else, files that others can write and files with unexpected metadata are
+  refused. Configuration, ownership records and journals are each limited to 262,144 bytes.
+- **JSON.** Malformed JSON, duplicate keys and hook entries in an unknown shape stop setup without a change.
 
-I3 will provide setup services. I5 will implement removal, and I6 will expose user actions and
-verify isolated agent-to-menu delivery. This proposal describes the removal guarantees that
-installation must make possible. It does not move I5 or I6 into I3.
+## Owned entries
 
-## Version, path, and configuration gates
+Bunlet adds one group to each of seven events: `SessionStart`, `UserPromptSubmit`, `PreToolUse`, `PermissionRequest`,
+`PostToolUse`, `Stop` and `SessionEnd`. Each group holds one command, the launcher's quoted absolute path with
+`--agent codex`, and a timeout of 3 seconds.
 
-- Use the versions and limitations in the [compatibility record](../notes/agent-event-compatibility.md).
-  Its recorded Codex versions are evidence, not a supported version range or proof of complete
-  interactive behavior. Unknown, missing, or failed version evidence prevents installation until
-  the relevant version and configuration shape are verified and accepted.
-- Installation must establish that lifecycle hooks can be enabled through a supported mechanism.
-  Recognized `hooks.json` structure does not establish feature enablement. This proposal does not
-  authorize edits to `config.toml`, enabling unrelated features, or guessing a configuration API.
-  If a separate enablement step is required, report it for review before writing hook entries.
-- Use the effective Codex configuration directory, respecting the existing bounded absolute-path
-  handling of `CODEX_HOME`. Do not silently fall back from an invalid override to another directory.
-  Resolve only the intended hook file and app-owned setup records. Do not inspect auth files,
-  credentials, transcripts, or unrelated configuration values for diagnostics.
-- Run the helper through its launcher's explicit absolute path ([0043](../specs/sessions/codex-setup.md#decisions)). Validate executable
-  availability. A directory, unresolved location, or missing launcher prevents installation.
-- Accept only a verified hook JSON shape. Reject malformed input, duplicate object keys,
-  ambiguous ownership, unsupported managed-entry shapes, and resource-limit violations without
-  modifying configuration. Unknown unrelated fields must be preserved. If safe preservation
-  cannot be established, return an unsupported-shape result.
-- Bound input and candidate output to 262144 bytes each, matching I2's hook-read limit.
-  Refuse symlink or nonregular file targets and unsafe directory paths before writes. The
-  installer must define and verify its path checks, concurrent-update protection, and file
-  permission handling before implementation. Checking a pathname once is insufficient.
+New groups go after the existing ones. Every other byte of `hooks.json` stays as it was, so other handlers keep their order
+and values. Connecting again with matching entries changes nothing.
 
-These are proposed installation gates, not new claims about the unverified I2 probe implementation.
+## Ownership record
 
-## Managed entries and preservation
+The user chose a separate record on 2026-10-28. Markers inside the entries were rejected, because a copied or edited entry
+would keep its marker.
 
-Install only the seven event names implemented by `CodexEventAdapter`:
-`SessionStart`, `UserPromptSubmit`, `PreToolUse`, `PermissionRequest`, `PostToolUse`, `Stop`, and `SessionEnd`.
-Keep app entries separate from existing groups and handlers. Do not replace a whole event's array,
-merge an existing user handler into an app-owned group, or infer ownership from array position.
+The record is `ownership-v1.json` in `~/Library/Application Support/NotchPet/Integrations/Codex/<hash of the folder path>/`.
+The folder is private to the user. The record holds:
 
-Each managed invocation must call the helper with exactly `--agent codex`, preserving stdin
-and the inherited pane hint. Paths containing spaces or shell metacharacters must remain one
-executable path. Verify command construction without running user-supplied commands.
-Any ownership marker must use verified configuration syntax or reviewed command construction,
-not unsupported helper arguments. Do not add unverified provider fields to label entries.
+- the configuration path, the folder's device and inode, and the launcher path
+- an installation ID
+- each added group, exactly as written
+- whether Bunlet created the file, the `hooks` object and each event list
 
-Specify an agent-enforced execution timeout using the verified version's supported syntax.
-The exact value and provider representation remain open pending review of that syntax and the
-existing process-launch evidence. The helper's internal 250 ms shared deadline remains unchanged.
-Process launch adds time, so that deadline alone cannot bound the complete hook invocation.
-No wrapper may print an approval response, convert failure into a grant, or wait indefinitely.
+A record matches by configuration path, folder inode and launcher path. The device number is not compared, because macOS
+can renumber a disk after a restart ([0042](../specs/sessions/claude-setup.md#decisions)).
 
-Preserve unrelated hooks, their execution order, and all unrelated JSON values. A repeated install
-with matching managed entries and helper location must leave the configuration bytes unchanged.
-Formatting changes during a real edit are permissible only if unrelated values and handler order
-remain intact. A serializer that changes numeric values or drops fields fails this requirement.
-Do not restore a whole-file backup over subsequent user edits.
+Before an update or removal, each recorded group must appear exactly once and unchanged. A missing, edited or duplicated
+group, or any other command that names Bunlet's helper, is a conflict. Bunlet then leaves the file alone.
 
-## Ownership design
+Two kinds of older record can be updated. One has fewer events than the current set. The other names a helper inside the
+app, which moves to the launcher of the same name. Bunlet removes the recorded groups and adds the current ones in one write.
 
-I3a covered the ownership options. The user then selected a separate ownership file.
+## Writing and recovery
 
-**Accepted on 2026-10-28.** A separate ownership file describes each managed entry exactly.
-The user selected a separate ownership file. The detailed schema and recovery protocol remain proposed.
-Keep a versioned record under the app's Application Support directory, outside the repository.
-Bind it to the target configuration, installation identity, and exact app-created groups/handlers,
-including command, matcher, and timeout fields. Store only app-created data, not unrelated
-commands or a copy of the user's configuration. A digest can assist comparison but does not
-replace the owned-entry description or prove uniqueness.
+A change takes these steps:
 
-Compare the current owned entries with the record before reuse, update, or removal. Reordering
-unrelated groups must not break ownership. Missing, changed, or duplicated candidates must produce
-a conflict rather than broadening the match or adopting an existing command. This gives removal
-a record of what installation actually added, but updating configuration and a separate record
-requires an explicit interruption/recovery protocol.
+1. Take the writer lock and finish any interrupted change for this agent.
+2. Build the new file and write it beside `hooks.json` under a temporary name.
+3. Check that `hooks.json`, the record and both folders have not changed since they were read.
+4. Save a journal, `pending-v1.json`, with the old and new record and the hashes of the old and new file.
+5. Check again, then rename the temporary file over `hooks.json`.
+6. Verify the result, save or delete the record, and delete the journal.
 
-**Proposed alternative.** Put markers in managed entries and omit the separate ownership file.
-A stable identifier in a verified entry field or reviewed command representation avoids a second
-ownership file. Its provider compatibility must be established first. A copied marker or a later
-edit cannot be treated as proof that the entire entry is still app-owned. The design must explain
-how it detects such edits without deleting user work. Marker presence or helper-name matching
-alone is insufficient.
+Cancelling works until step 4. After that the change finishes, or the journal stays for the next attempt.
 
-**Decision: separate ownership file accepted.** Entry markers were considered and rejected as the
-sole ownership mechanism. I3b must settle the record schema, collision rules, and recovery protocol
-before writing code. This choice authorizes neither trust bypasses nor whole-file replacement.
+Recovery compares the files with the journal. If `hooks.json` still has the old contents, Bunlet drops the change. If it has
+the new contents, Bunlet finishes steps 5 and 6. Anything else needs the user, and Bunlet writes nothing.
 
-## Application, interruption, and removal requirements
+The lock covers only Bunlet. Another program that writes `hooks.json` between the last check and the rename can lose its
+change.
 
-Prepare and validate the full candidate before changing the hook file. Refuse an unsupported
-version, invalid helper, malformed file, ownership conflict, or concurrent edit before replacing it.
-Define protection against concurrent writers without claiming that a pre-write comparison alone
-provides an atomic transaction. The supported guarantees and residual external-writer limitations
-must be explicit in the approved installer design and its checks.
+## Removal
 
-If the ownership design uses multiple files, enumerate interruption points before the first write,
-between writes, and after completion. A journal, if chosen, may retain app-owned data and bounded
-identity/digest metadata only. Restart or retry must distinguish a completed install, no install,
-and uncertain partial state. Uncertainty must stop with recovery instructions. It must not adopt
-lookalike hooks, add duplicates, or overwrite later user edits. Exact recovery states remain open.
+Removal deletes only the recorded groups, after the same checks. It also deletes the event lists and the `hooks` object that
+Bunlet created, if they are empty. It never deletes `hooks.json` or restores an old copy. It works when Codex or the recorded
+helper is gone.
 
-I5 removal will validate current ownership and remove only uniquely matching, unchanged app entries.
-Preserve unrelated groups and values, including edits made since installation. If any managed entry
-or ownership record is conflicting, malformed, or ambiguous, leave configuration untouched and
-report a useful bounded category. A missing owned entry also needs explicit reconciliation. It
-must not trigger removal of another matching command. Never delete a configuration file that
-now contains unrelated data, or restore original file contents as a substitute for targeted removal.
+## Trust and health
 
-## Trust and health outcomes
+Codex asks the user to review new hooks. Bunlet never approves them, writes trust records or uses a bypass option.
 
-Leave normal Codex hook review in place. Do not preapprove hooks, write trust acknowledgements,
-use a trust-bypass option, or modify Otty setup. Configuration installation and trust review are
-separate outcomes. The [Codex setup spec](../specs/sessions/codex-setup.md#open-work) lists the seven deferred
-interactive checks required for final workflow acceptance.
-
-Report setup as installed, unchanged, unavailable, or conflicting, with a bounded reason and
-recovery action. Do not include raw configuration, commands, process output, or credential values
-in diagnostics. I6 will present these messages. Installation does not establish hook execution,
-delivery to the app, current session activity, or local-action support. Only a validated app receipt
-updates delivery evidence, independently of configuration, helper availability, and receiver state.
+Installed hooks do not prove that Codex runs them. Only an event that reaches the app counts as delivery. Messages name a
+kind of failure and the next step. They never show configuration, commands or program output.
