@@ -50,6 +50,9 @@ to the launcher at the next launch. This has passed tests but has not run agains
 
 Check for Updates fails in 0.2.0 because the repository is private, so the feed URL returns 404 to Sparkle.
 
+`python3 scripts/check-swift-size.py` checks Swift file and folder sizes locally and in CI
+([0045](decisions/0045-check-swift-file-and-folder-sizes.md)). It has not run in hosted CI.
+
 ## Next
 
 1. Check on the development Mac: start the development build, confirm Claude Code and Codex hooks move to the

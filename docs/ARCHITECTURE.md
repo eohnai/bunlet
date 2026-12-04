@@ -35,6 +35,8 @@ app.
 
 ## Ownership
 
+The [size policy](decisions/0045-check-swift-file-and-folder-sizes.md) applies across Swift targets.
+
 `PetAppController` starts at launch and owns the shared `SessionStore`, `UsageStore` and `TokenStatistics`.
 `FeatureSettingsModel` starts every runtime and reports any that failed so Settings can offer a retry
 ([0020](decisions/0020-one-app-with-pet-mode.md)). `ProviderMonitoringModel` saves one on or off choice per agent.

@@ -21,6 +21,15 @@ Only builds with updates enabled link the Sparkle framework.
 
 ## Run the checks
 
+From the repository root, check Swift file and folder sizes with Python 3 and Git.
+
+```bash
+python3 scripts/check-swift-size.py
+```
+
+The check reads working-tree contents for tracked files under `Sources/` and `Tests/`. Stage a new file to include
+it locally. When shortening or moving an oversized file, update its [temporary ceiling](scripts/swift-size-exceptions.json).
+
 Run the Swift tests with the same build directory as the app.
 
 ```bash

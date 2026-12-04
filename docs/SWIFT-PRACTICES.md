@@ -10,6 +10,9 @@ Those skills assume iOS 17, MVVM, and XCTest. This project uses none of those, s
 
 ## Structure
 
+- Review a Swift file above 250 lines for a natural split. CI enforces a 300-line limit, with shrinking ceilings for
+  existing oversized files. A folder with more than 10 direct Swift files triggers a review warning.
+  [Size policy](decisions/0045-check-swift-file-and-folder-sizes.md)
 - Stores own shared state. Mark them `@MainActor` and publish `Equatable`, `Sendable` value snapshots.
   Example: `SessionStore` publishes `SessionSnapshot`.
 - Put domain rules in pure functions or static enums, with no AppKit and no I/O, so tests can reach them.

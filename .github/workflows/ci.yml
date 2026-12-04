@@ -37,6 +37,10 @@ jobs:
       name: Record allowlisted run and tool versions
       id: metadata
       run: python3 scripts/ci/metadata.py
+    - name: Test Swift size rules
+      run: python3 scripts/tests/test_swift_size.py
+    - name: Check Swift file and folder sizes
+      run: python3 scripts/check-swift-size.py
     - name: Install verified actionlint 1.7.12
       env:
         ACTIONLINT_SHA256: 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8

@@ -12,7 +12,7 @@ documentation-only change also gets a result. A newer run cancels an older one f
 
 | Job | Runner | Limit | Work |
 | --- | --- | --- | --- |
-| Workflow | ubuntu-24.04 | 5 min | Validates workflow syntax with a pinned actionlint |
+| Workflow | ubuntu-24.04 | 5 min | Tests and runs the Swift size check, then validates workflow syntax with a pinned actionlint |
 | Tests | macos-26, Xcode 26.5 | 20 min | Runs the full Swift suite, exports test results and production coverage |
 | Build | macos-26, Xcode 26.5 | 15 min | Packages the app and helpers, checks the bundle, uploads one archive and manifest |
 | Helper | macos-26, Xcode 26.5 | 10 min | Downloads that archive, checks its identity and checksums, runs fictional helper process checks |
@@ -25,6 +25,9 @@ coverage, read test results and compute the Required result. Build archives are 
 
 ## Requirements
 
+- Run `python3 scripts/check-swift-size.py` on tracked Swift files in `Sources/` and `Tests/`. A file with 251–300
+  lines warns. A file above 300 fails unless it matches its temporary ceiling. A folder with 11 or more direct
+  Swift files warns. The Workflow job runs the same command and annotates findings. [Size policy](../../decisions/0045-check-swift-file-and-folder-sizes.md)
 - Required fails on any failed, cancelled, skipped, missing or malformed job result.
 - No retries, test exclusions, `continue-on-error` or ignored exit codes hide a failure. Missing reports fail the run.
 - The Helper job uses Build's exact archive and never rebuilds. A missing or altered archive fails before anything runs.
