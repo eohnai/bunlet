@@ -29,8 +29,15 @@ monitoring keeps running.
 - Automatic recovery never activates the app or takes focus.
 - VoiceOver testing is excluded from acceptance at the user's request. Native labels stay in place.
 
+## Delivered
+
+- [x] Keep the island’s hosting view across display and Space changes so its selection and draft survive.
+
 ## Open work
 
-- Check on screen: adding and removing displays, size and cutout changes, fullscreen, Spaces, and sleep and wake.
-- Check on screen: Tab, Space, Return and Escape, focus return, and keeping drafts and selection.
-- Check on screen: transparent corner clicks, Reduce Motion, and hidden or asleep timers.
+- [ ] Add and remove a display and check that the island adapts to its size and cutout.
+- [ ] Check island visibility and placement across fullscreen, Space changes, sleep and wake.
+- [ ] Use Tab, Space, Return and Escape and confirm focus returns correctly while drafts and selection survive.
+- [ ] Click through the transparent corners and check the underlying window receives the click.
+- [ ] Enable Reduce Motion and verify transitions stop.
+- [ ] Check that hidden or sleeping surfaces stop their timers.

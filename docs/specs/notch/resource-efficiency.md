@@ -33,9 +33,14 @@ These are targets to review against a first measurement, not results.
 - Warm idle memory at most 200 MiB combined.
 - No steady growth in memory, queues, threads or descriptors over a 30-minute fixed workload.
 
+## Delivered
+
+- [x] Stop pet animation when hidden and share each provider’s quota reads across sessions.
+
 ## Open work
 
-- Capture a release-build baseline on the M2 Air and review the budgets.
-- Remove any idle timers or rendering the baseline finds, and check Low Power Mode.
-- Profile idle, visible animation, hidden surfaces, active agents, failures and event bursts, then repeat the
-  30-minute growth check.
+- [ ] Measure five-minute idle CPU and warm memory on the M2 Air in a release build and review the proposed budgets.
+- [ ] Profile visible animation, hidden surfaces, active agents, failures and event bursts.
+- [ ] Remove any unnecessary idle work found during profiling and repeat the measurement.
+- [ ] Check optional motion in Low Power Mode.
+- [ ] Repeat the 30-minute fixed workload and check memory, queues, threads and file descriptors for steady growth.

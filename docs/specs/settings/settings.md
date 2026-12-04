@@ -64,10 +64,14 @@ Settings stays dark.
 the bundle identifier `local.notchpet.dev`, the `NotchPet` executables, resource names, preference keys and the
 `NotchPet` folder in Application Support.
 
+## Delivered
+
+- [x] Provide native Settings pages for agent monitoring, island behavior, pet artwork, shortcuts and statistics.
+
 ## Open work
 
-- Check on screen: Settings focus, keyboard use and each page's controls, including the new layout against the
-  reference screenshots.
+- [ ] Open Settings by keyboard, move focus between pages and controls, and check dismissal.
+- [ ] Compare each page with the reference screenshots and exercise its controls in the running app.
 - Launch at login may be refused for a development build run from a temporary folder. Settings shows the reason.
 
 ## Decisions

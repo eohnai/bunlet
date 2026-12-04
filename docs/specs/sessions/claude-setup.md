@@ -37,11 +37,16 @@ failure stays paused and says what already happened.
 - Setup never adopts an unowned entry that only looks like Bunlet's.
 - Any Claude Code version connects. Version 2.1.306 is recorded as tested.
 
+## Delivered
+
+- [x] Manage Bunlet’s Claude lifecycle hooks and offer removal of an older Bunlet status-line wrapper.
+
 ## Open work
 
-- Check install, repeat install, interruption recovery and conflicts against a disposable real Claude Code setup.
-- Check workspace trust and event coverage, including `StopFailure` and subagent payloads, in a real session.
-- Check removing an old status-line wrapper in a disposable setup.
+- [ ] Connect twice in a disposable Claude Code setup and confirm only Bunlet’s owned hooks change.
+- [ ] Check recovery from an interrupted installation and handling of conflicting hook edits.
+- [ ] Check workspace trust and verify StopFailure and subagent payloads in a real Claude session.
+- [ ] Remove an old Bunlet status-line wrapper in a disposable setup and confirm the original command survives.
 
 ## Decisions
 

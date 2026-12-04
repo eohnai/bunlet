@@ -29,13 +29,18 @@ Terminal jumps need macOS Automation approval. Typed follow-ups work only for Ot
 - A stale, conflicting or missing target fails closed. A timeout is reported as uncertain and is not retried.
 - At most 128 links and one navigation worker with a 3-second deadline.
 
+## Delivered
+
+- [x] Resolve a reported session target to a pane or app and expose a fallback when the target is missing.
+
 ## Open work
 
-- Check exact focus, duplicates, reused identities, denied Automation and timeouts in iTerm2, WezTerm and kitty. None
-  is installed on the development Mac.
-- Check app-only and manual return in other terminals with both agents.
-- Run `otty-cli pane focus`, `send-text --from-file` and `send-keys key:Enter` against a real Otty.
-- `scripts/check-event-contract.py` and `scripts/check-event-bridge.py` accept only Otty terminals. Update them.
+- [ ] Check exact pane focus, duplicate and reused IDs, denied Automation and timeouts in iTerm2, WezTerm and kitty.
+- [ ] Check app-only and manual return in other terminals with Claude and Codex.
+- [ ] Exercise pane focus, send-text from a file and Enter through the real Otty CLI.
+- [ ] Extend the Python event contract and bridge checks in `scripts/check-event-contract.py` and `scripts/check-event-bridge.py` to cover terminal metadata beyond Otty.
+
+iTerm2, WezTerm and kitty are unavailable on the development Mac.
 
 ## Decisions
 

@@ -41,11 +41,17 @@ failed send keeps the draft and warns that the text may already be in the pane.
 - Response hooks are opt-in, with their own ownership record. Disconnect turns responses off before removing hooks.
 - Cursor CLI has no local responses.
 
+## Delivered
+
+- [x] Match an island reply to its session, turn and request before sending it through the waiting hook.
+
 ## Open work
 
-- Check Allow once, Deny, Always allow, answers and follow-ups against real Claude Code and Codex, including
-  concurrent sessions in one folder, expiry, cancellation and disconnect.
-- The `PermissionRequest` reply format for Codex follows the reference app's code and is unverified.
+- [ ] Exercise Allow once, Deny and suggestion-backed Always allow on real Claude permission requests.
+- [ ] Confirm a real Codex PermissionRequest accepts both Allow once and Deny replies from Bunlet.
+- [ ] Submit single-choice, multiple-choice and typed answers to Claude and confirm the waiting question receives them.
+- [ ] Send a follow-up through Claude’s waiting Stop hook and through an addressable Otty or tmux pane after it expires.
+- [ ] With two sessions in one folder, confirm expiry, cancellation and disconnect cannot deliver a reply to the other session.
 - Proposed, not accepted: reply through a paired Telegram bot while the screen is locked
   ([0038](../../decisions/0038-reply-through-telegram-when-the-screen-is-locked.md)).
 

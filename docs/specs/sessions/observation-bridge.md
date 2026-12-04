@@ -34,9 +34,15 @@ version-1 events, and Claude's `prompt_id` becomes the turn ID. Accepted events 
 - Replies to agents: the [actions specs](../README.md#actions).
 - Persistent history, retries, acknowledgements and disk spooling.
 
+## Delivered
+
+- [x] Deliver supported Claude, Codex and Cursor hook events to the session store over the local socket.
+
 ## Open work
 
-- Check live operation in a terminal other than Otty with both providers and no Otty installed.
+- [ ] On a Mac without Otty installed, send a prompt from Claude and from Codex in another terminal and confirm both events arrive.
+- [ ] Launch Cursor from a terminal, submit a prompt and confirm its session appears.
+- [ ] Check that Cursor’s `afterAgentResponse` supplies the reply preview after a real response.
 
 ## Decisions
 

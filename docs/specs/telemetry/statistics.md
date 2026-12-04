@@ -48,9 +48,16 @@ into new and cached.
 
 Cursor, cost, totals per project or session, and compressed Codex files (`.jsonl.zst`).
 
+## Delivered
+
+- [x] Count Claude Code and Codex tokens from local session files when counting is enabled.
+- [x] Show per-agent totals in Statistics and today’s combined count in the island.
+
 ## Open work
 
-- Check on screen: the switch, the page, and the island's count rising after a reply.
+- [ ] Enable local counting and check the Statistics page shows each agent’s totals.
+- [ ] With today’s tokens enabled in Display, finish a reply and watch the island count rise.
+- [ ] Turn local counting off and confirm the island token count disappears.
 - Codex compresses old session files. Whether it can compress one before Bunlet reads its end is not known.
 - Proposed but not planned: a background collector that keeps observing with the app closed, local SQLite history,
   and skill-run telemetry ([D2](../../DECISIONS.md#d2-collect-and-inspect-telemetry-locally-with-an-optional-background-process)).

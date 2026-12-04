@@ -39,11 +39,17 @@ tell whether hovering worked. The popover shows every reported window, its remai
 the age of the reading, and any reported failure, including a failed first read. It also identifies unverified
 accounts. An agent that is not installed shows a badge only while it has a listed session.
 
+## Delivered
+
+- [x] Show a badge per provider and expose all reported windows, reading age and failures on hover.
+
 ## Open work
 
 - A proposal would keep each provider's newest successful reading until Bunlet quits. Other entries would still expire after 24 hours.
 - The row can overflow if even the percentage-only layout is too wide.
-- Check the compact layouts, token count, badge after its last session leaves, and a passed reset on screen.
+- [ ] Narrow the panel and check both compact badge layouts and the token count on screen.
+- [ ] Close the last session for a provider and check the badge against its cached reading.
+- [ ] Observe a reset and check the badge against the provider-specific reset rules above.
 
 <!-- Earlier quota decisions: D6 (percent left), 0014 (omit tooltips), 0015 (active providers),
      0018 (immediate hover details), 0036 (keep the last reading). -->

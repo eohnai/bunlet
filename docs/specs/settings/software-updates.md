@@ -33,7 +33,15 @@ protected file outside the repository.
 - Publish the ZIP and the appcast together. Mark a release Latest only when it has both.
 - Release builds have an ad-hoc code signature and are not notarized.
 
+## Delivered
+
+- [x] Package signed Sparkle releases and offer manual updates from Settings → About.
+
 ## Open work
+
+- [ ] Restore the update feed and verify **Check for Updates** in a release build. Bunlet 0.2.0 receives HTTP 404 from the private feed.
+
+## Known limitation
 
 - Version 0.1.2 crashes at launch, so its users must download a newer release by hand.
 

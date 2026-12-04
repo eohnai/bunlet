@@ -27,9 +27,14 @@ and helper. Receiver and delivery values come from the running app, so a probe n
 - Whether Claude's limits can be read: [usage/claude-allowance](../usage/claude-allowance.md).
 - Whether replies to the agent are possible: lifecycle hooks do not prove it.
 
+## Delivered
+
+- [x] Show each agent’s version, hook configuration, helper, receiver and last delivery separately.
+
 ## Open work
 
-- Check on screen that receiver and delivery values follow real bridge start, stop and receipt.
+- [ ] Start and stop the real bridge and check its receiver status on screen.
+- [ ] Deliver a real event and check the last-delivery time updates independently of a manual Check.
 - `versionProbeBoundsItsProcessAndOutput` sometimes times out when the full suite runs in parallel.
 
 ## Decisions

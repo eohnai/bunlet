@@ -84,17 +84,25 @@ row shown in the panel is selected. With every group collapsed, there is no sele
 - Sessions without terminal metadata are listed normally.
 - Views render store snapshots through `NotchPresentation`. Session meaning stays in the store.
 
+## Delivered
+
+- [x] Hover opens the island while the active app keeps keyboard focus. Moving the pointer away closes it.
+- [x] After **Open Sessions**, the first click in another app closes the island and typing goes to that app.
+- [x] Group sessions by project and remember the choice of grouped or flat view.
+- [x] Keep shortcuts on visible rows and expand a project when a new request arrives.
+- [x] Pass clicks just outside the open island's left and right edges to the app underneath.
+
 ## Open work
 
 - The list is recomputed when a session or setting changes, not as time passes. A session that goes quiet past **Clear
   quiet sessions after** can stay listed, and keep an otherwise empty island shown, until the next change.
-- Check on screen: click-through at transparent corners, keyboard expansion and focus during notification-open.
-- Check on screen: a click outside closes the island with **Open by** set to Click, and leaving closes it after
+- [ ] Check on screen: click-through at transparent corners, keyboard expansion and focus during notification-open.
+- [ ] Check on screen: a click outside closes the island with **Open by** set to Click, and leaving closes it after
   **Open Sessions**.
-- Check on screen: the closed pill's height on the 13-inch MacBook Air and with an auto-hidden menu bar.
-- Check on screen: response-ready, failed and ended states, and the listing rules from decision 0032.
-- Check on screen: clicks just outside the wider open island's left and right edges reach the app underneath.
-- Check on screen: Click opening, changing the hover delay, revealing a hidden island, auto-hide at idle, panel widths
+- [ ] Check on screen: the closed pill's height on the 13-inch MacBook Air and with an auto-hidden menu bar.
+- [ ] Check on screen: response-ready, failed and ended states, and the listing rules from decision 0032.
+- [ ] Check on screen: clicks just outside the wider open island's left and right edges reach the app underneath.
+- [ ] Check on screen: Click opening, changing the hover delay, revealing a hidden island, auto-hide at idle, panel widths
   from 500 to 800 and notch widths from 0 to 30.
 
 ## Decisions

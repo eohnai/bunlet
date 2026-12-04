@@ -32,9 +32,16 @@ terminal guidance and **Jump to terminal**. A request with a verified channel sh
 - The timer ticks once a second only while the panel is open and a timer is running, using a conditional `TimelineView`.
 - Rows show only the tool name from a request, never command or tool input.
 
+## Delivered
+
+- [x] Show the agent, project, prompt timer and available preview on each row.
+
 ## Open work
 
-- Check on screen: two same-folder sessions, running and stopped timers, a request card and a failed turn's red hare.
+- [ ] Open two sessions in one folder and check the ID chips distinguish them.
+- [ ] Finish one turn while another runs and check only the active timer keeps advancing.
+- [ ] Open a waiting request and check the card offers the actions available through its channel.
+- [ ] Trigger a failed Claude turn and check the row shows a red hare and Failed.
 
 ## Decisions
 

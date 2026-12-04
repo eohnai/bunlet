@@ -38,11 +38,17 @@ display changes, wake and Space changes.
 
 - Custom artwork: [custom-artwork](custom-artwork.md).
 
+## Delivered
+
+- [x] Dock and undock the rabbit and select its pose from the listed sessions.
+
 ## Open work
 
-- Check on screen: dragging out and back, Show and Return Pet, display changes, sleep and wake, and Spaces.
-- Check on screen: every mood, the once-per-response cue, Reduce Motion and hidden or asleep playback.
-- Measure the animated pet's CPU and memory ([resource-efficiency](../notch/resource-efficiency.md)).
+- [ ] Drag the rabbit out and back, then repeat with Show Pet and Return Pet.
+- [ ] Check pet placement across display changes, Spaces, sleep and wake.
+- [ ] Exercise each mood and confirm the response-ready cue plays once per finished response.
+- [ ] Check Reduce Motion and hidden or asleep playback.
+- [ ] Measure CPU and memory with the rabbit animated ([resource efficiency](../notch/resource-efficiency.md)).
 
 ## Decisions
 
