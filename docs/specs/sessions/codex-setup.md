@@ -47,6 +47,8 @@ show as untested ([0026](#decisions)).
 ## Open work
 
 - [ ] Test `ProviderSetupController`: cancel during a write, retry before the worker exits, and confirm only one write runs.
+- [ ] Start the development build, confirm Claude Code and Codex hooks move to the [fixed launchers](#decisions), and see
+  events from both agents.
 - [ ] Connect twice in a disposable Codex installation and run Check to confirm the owned hooks are installed once.
 - [ ] Complete Codex hook review and confirm a fresh session appears in the island.
 - [ ] Remove Bunlet's hooks and confirm unrelated entries survive.
