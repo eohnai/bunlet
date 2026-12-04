@@ -30,7 +30,8 @@ inside it takes the pointer. `IslandGeometry` computes the frame. Exact values a
   panel has no room beside the notch, the token count is left out. Each side keeps its width when it is empty, so the
   buttons stay at the right edge when no quota badge shows.
 - **Alerts:** new approvals, questions and completions open the panel without taking focus. Completions, and requests
-  with no local reply channel, close after the reminder duration (5 seconds by default) unless the pointer is inside. A completion does not open the panel
+  with no local reply channel, close after the reminder duration (5 seconds by default) unless the pointer is inside or
+  a text field is being edited. A completion does not open the panel
   while another listed session waits for an answer. Focus-aware suppression applies only when the session's own app
   is in front.
 - **Pet:** dragging the closed pill down more than 50 points pulls the pet out.
@@ -79,6 +80,9 @@ row shown in the panel is selected. With every group collapsed, there is no sele
 - Pressing the closed pill to drag, hiding it for the pet, sleep and stopping the panel invalidate its pending hover
   timer. Changing the open mode or delay re-evaluates the current pointer position. An outside press closes the
   panel with focus restoration disabled so the clicked app receives keyboard input. [Hover timing](#decisions)
+- An alert that opens the island, or arrives while it is open, restarts the reminder. A request that can be answered in
+  Bunlet ends the reminder and stays open. Pointer entry, opening or closing the island by hand, sleep, hiding for the
+  pet and stopping the panel also end it. A settings change leaves it running. [Hover timing](#decisions)
 - New alerts never take keyboard focus. Only Open Sessions and Respond do.
 - Transparent areas pass clicks through to the windows below.
 - Sessions without terminal metadata are listed normally.
@@ -98,6 +102,8 @@ row shown in the panel is selected. With every group collapsed, there is no sele
   quiet sessions after** can stay listed, and keep an otherwise empty island shown, until the next change.
 - [ ] Decide whether an alert's reminder may close an island the user opened. Today it does, unless the pointer is inside
   or a text field is being edited. The proposal is to keep it open.
+- [ ] Check on screen: a completion closes after the reminder, moving the pointer onto the island keeps it open, and an
+  approval that can be answered in Bunlet stays open.
 - [ ] Check on screen: click-through at transparent corners, keyboard expansion and focus during notification-open.
 - [ ] Check on screen: a click outside closes the island with **Open by** set to Click, and leaving closes it after
   **Open Sessions**.
@@ -133,6 +139,9 @@ row shown in the panel is selected. With every group collapsed, there is no sele
 - **0044. Group app files by feature and use a plain Swift state machine for hover-open and leave-to-close.** Timer
   events and identities let tests cover re-entry without a window or real delays. One AppKit controller owns window
   effects. Review other timing flows separately. (2026-12-04)
+- **Put closing after an alert in the same state machine, `IslandTiming`.** Pointer entry already ended the reminder, so
+  the two flows share their inputs and need one order of events. Hover reveal and idle hiding stay in the controller
+  until they are reviewed. (2026-12-04)
 - **0025. Enable opening on turn completion by default.** The reference's separate four-second setting was unused.
   Bunlet already had a reminder duration. Receiving SessionEnd still never opens the island. (2026-11-16)
 

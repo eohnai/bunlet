@@ -24,15 +24,14 @@ final class NotchPanelController: NSObject, AppFeatureService, NSWindowDelegate 
     private var pillDragStart: NSPoint?
     /// Returns true when a pet took over the drag; the island then hides for the pet.
     private let onPillDragOut: () -> Bool
-    private var hoverTiming = IslandHoverTiming()
-    private var hoverTask: Task<Void, Never>?
+    private var timing = IslandTiming()
+    private var countdowns: [IslandTiming.Countdown: Task<Void, Never>] = [:]
     private var revealTask: Task<Void, Never>?
     private var idleTask: Task<Void, Never>?
     private var startedAtNs: UInt64 = 0
     private var visibility = IslandVisibility.unavailable
     private var revealedByHover = false
     private var activityObservation: ObservationLoop<UInt64?>?
-    private var autoCloseTask: Task<Void, Never>?
     private var notificationObservation: ObservationLoop<[SessionSnapshot]>?
     private var lastSessions: [SessionSnapshot] = []
     private let sessionStore: SessionStore
@@ -135,7 +134,7 @@ final class NotchPanelController: NSObject, AppFeatureService, NSWindowDelegate 
                     // Pressing the closed pill arms the drag-out gesture and cancels hover-open.
                     if !self.state.expanded, self.pointerInside {
                         self.pillDragStart = NSEvent.mouseLocation
-                        self.handleHover(.cancel)
+                        self.handleTiming(.cancel(.hover))
                     }
                 case .leftMouseDragged:
                     if let start = self.pillDragStart,
@@ -290,7 +289,7 @@ final class NotchPanelController: NSObject, AppFeatureService, NSWindowDelegate 
         previousApplication = nil
         updateHotKeys()
         // The pointer may have left while a text field was being edited. Nothing else rechecks it.
-        handleHover(.recheckLeave)
+        handleTiming(.recheckLeave)
     }
 
     /// A text field in the island is being edited. Focus alone, as after Open Sessions, is not typing.
@@ -302,15 +301,15 @@ final class NotchPanelController: NSObject, AppFeatureService, NSWindowDelegate 
         let inside = panel.isVisible && islandContains(NSEvent.mouseLocation)
         guard !hiddenForPet, IslandDismissal.closesOnPress(expanded: state.expanded, pressInsideIsland: inside) else { return }
         // The press already moves focus to what was clicked, so focus must not go back to the previous app.
-        handleHover(.outsidePress)
+        handleTiming(.outsidePress)
     }
 
     private func settingsChanged() {
-        handleHover(.cancel)
+        handleTiming(.cancel(.hover))
         revealTask?.cancel()
         revealTask = nil
         recover()
-        handleHover(.settingsChanged)
+        handleTiming(.settingsChanged)
     }
 
     private func recover() {
@@ -448,10 +447,10 @@ final class NotchPanelController: NSObject, AppFeatureService, NSWindowDelegate 
     }
 
     func setExpanded(_ expanded: Bool, restoreFocus: Bool = true) {
-        autoCloseTask?.cancel()
-        autoCloseTask = nil
+        // Opening an island that an alert already opened keeps it open.
+        handleTiming(.cancel(.reminder))
         guard state.expanded != expanded else { return }
-        handleHover(.cancel)
+        handleTiming(.cancel(.hover))
         state.setExpanded(expanded)
         if !expanded { endInput(restore: restoreFocus) }
         updateVisibility()
@@ -546,9 +545,8 @@ final class NotchPanelController: NSObject, AppFeatureService, NSWindowDelegate 
     }
 
     private func cancelTimers() {
-        handleHover(.cancel)
-        autoCloseTask?.cancel()
-        autoCloseTask = nil
+        handleTiming(.cancel(.hover))
+        handleTiming(.cancel(.reminder))
         revealTask?.cancel()
         revealTask = nil
         revealedByHover = false
@@ -556,25 +554,21 @@ final class NotchPanelController: NSObject, AppFeatureService, NSWindowDelegate 
         idleTask = nil
     }
 
-    private func handleHover(_ event: IslandHoverTiming.Event) {
+    private func handleTiming(_ event: IslandTiming.Event) {
         let active = running && !sleeping && !hiddenForPet
-        let input = IslandHoverTiming.Input(pointerInside: pointerInside, expanded: state.expanded,
+        let input = IslandTiming.Input(pointerInside: pointerInside, expanded: state.expanded,
             editingText: editingText, collapseOnLeave: active && settings.collapseOnMouseLeave,
             hoverDelay: active && settings.openMode == .hover ? settings.hoverOpenDelay : nil)
-        for effect in hoverTiming.handle(event, input) {
+        for effect in timing.handle(event, input) {
             switch effect {
-            case .cancelTimer:
-                hoverTask?.cancel()
-                hoverTask = nil
-            case .cancelAutoClose:
-                autoCloseTask?.cancel()
-                autoCloseTask = nil
-            case let .schedule(id, delay):
-                hoverTask = Task { [weak self] in
+            case .cancel(let countdown):
+                countdowns.removeValue(forKey: countdown)?.cancel()
+            case let .schedule(countdown, id, delay):
+                countdowns[countdown] = Task { [weak self] in
                     do { try await Task.sleep(for: delay) } catch { return }
                     guard !Task.isCancelled else { return }
-                    self?.hoverTask = nil
-                    self?.handleHover(.fired(id))
+                    self?.countdowns[countdown] = nil
+                    self?.handleTiming(.fired(id))
                 }
             case .open:
                 if settings.hapticFeedback {
@@ -611,21 +605,16 @@ final class NotchPanelController: NSObject, AppFeatureService, NSWindowDelegate 
                                         focusAwareSuppression: settings.focusAwareSuppression,
                                         frontmostBundleID: NSWorkspace.shared.frontmostApplication?.bundleIdentifier)
         else { return }
-        let wasExpanded = state.expanded
         if panelRows.contains(where: { $0.key == notification.key }) { state.selectedSession = notification.key }
         setExpanded(true)
-        guard !wasExpanded || autoCloseTask == nil else { return }
-        if case .attention(let key) = notification, hasLocalResponse(for: key) { return }
-        autoCloseTask = Task { [weak self] in
-            try? await Task.sleep(for: .seconds(self?.settings.reminderSeconds ?? 5))
-            guard !Task.isCancelled, let self, !self.pointerInside, !self.editingText else { return }
-            self.setExpanded(false)
-        }
+        // After opening, because opening ends any earlier reminder.
+        handleTiming(.alertShown(answerable: isAnswerable(notification), reminder: .seconds(settings.reminderSeconds)))
     }
 
     /// A request the user can answer here stays open; terminal-only requests close on their own.
-    private func hasLocalResponse(for key: SessionKey) -> Bool {
-        actions?.store.snapshots.contains {
+    private func isAnswerable(_ notification: IslandNotification) -> Bool {
+        guard case .attention(let key) = notification else { return false }
+        return actions?.store.snapshots.contains {
             SessionKey(agent: $0.offer.provider, sessionID: $0.offer.sessionID) == key && $0.phase == .available
         } == true
     }
@@ -646,7 +635,7 @@ final class NotchPanelController: NSObject, AppFeatureService, NSWindowDelegate 
         panel.ignoresMouseEvents = !inside
         if inside != pointerInside {
             pointerInside = inside
-            handleHover(.pointerChanged)
+            handleTiming(.pointerChanged)
         }
         updateHoverReveal(at: location)
     }
