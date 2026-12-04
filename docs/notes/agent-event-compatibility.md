@@ -14,7 +14,7 @@ What Codex and Claude Code hooks were observed to send, and how Otty pane identi
 The mock provider listened only on `127.0.0.1` and supplied fixed responses and tool requests.
 The runs used temporary agent configuration directories and placeholder authentication.
 They did not use provider accounts or paid model calls.
-Claude's cost fields reflect its own calculation from mock token counts; they are not billing evidence.
+Claude's cost fields reflect its own calculation from mock token counts. They are not billing evidence.
 
 Codex ran through the app-server shipped with its CLI. Claude ran through print mode and its streaming permission host.
 These checks establish installed hook dispatch, not complete interactive terminal behavior.
@@ -28,8 +28,8 @@ The adapter tasks and final workflow task must cover that path before release.
 | Codex CLI | `0.163.0` | `codex --version` |
 | Claude Code | `2.1.306` | `claude --version` |
 | Otty | `1.6.2` | `CFBundleShortVersionString` in `/Applications/Otty.app/Contents/Info.plist` |
-| Codex hooks | Feature enabled; 12 event names in the generated installed schema | `codex features list`; `v2/HooksListResponse.json` |
-| Codex default-mode questions | `default_mode_request_user_input` disabled in the normal configuration | `codex features list`; enabled only in the isolated question check |
+| Codex hooks | Feature enabled. The generated installed schema has 12 event names | `codex features list`. `v2/HooksListResponse.json` |
+| Codex default-mode questions | `default_mode_request_user_input` disabled in the normal configuration | `codex features list`. The feature was enabled only in the isolated question check |
 | Existing hook configuration | Both agents have Otty handlers and unrelated handlers | Structural inventory of `~/.codex/hooks.json` and `~/.claude/settings.json` |
 | Configuration preservation | All three inspected user configuration files have unchanged SHA-256 fingerprints | Before/after comparison of both hook files and `~/.codex/config.toml` |
 
@@ -42,16 +42,16 @@ It did not print unrelated commands or settings. No authentication files or tran
 |---|---|---|---|
 | Start and session identity | **Runtime:** `SessionStart`, `session_id`, `cwd`, `source` | **Runtime:** same fields | Use agent plus source session ID. A folder is not a session ID. |
 | User submitted a turn | **Runtime:** `UserPromptSubmit`, with `turn_id` | **Runtime:** `UserPromptSubmit`, with `prompt_id` | Do not forward prompt text into routine logs. |
-| Permission needed | **Runtime:** `PermissionRequest` before the host approval request; `tool_name: Bash` | **Runtime:** `PermissionRequest` before the host approval request; `tool_name: Write` | The probe hook returned `{}`. The test host denied the request. No test write occurred. |
+| Permission needed | **Runtime:** `PermissionRequest` before the host approval request. The tool was `Bash` | **Runtime:** `PermissionRequest` before the host approval request. The tool was `Write` | The probe hook returned `{}`. The test host denied the request. No test write occurred. |
 | Response ready | **Runtime:** `Stop`, including after a denied command | **Runtime:** `Stop`, including after a denied write | A stopped response does not prove task success. |
-| Structured question opens | **Runtime:** `PreToolUse` with `tool_name: request_user_input`; then host question request | **Runtime:** `PreToolUse` with `tool_name: AskUserQuestion`; also `PermissionRequest` for that tool | Classify the tool before treating a permission event as command approval. |
+| Structured question opens | **Runtime:** `PreToolUse` with `tool_name: request_user_input`. The host then requested the question | **Runtime:** `PreToolUse` with `tool_name: AskUserQuestion`. Claude also sent `PermissionRequest` for that tool | Classify the tool before treating a permission event as command approval. |
 | Structured question resolves | **Runtime:** `PostToolUse` after the host supplied an answer | **Runtime:** `PostToolUse` after the host supplied an answer | Preserve tool identity to match question opening and resolution. |
-| Question availability | **Runtime:** exercised with the isolated default-mode feature enabled | **Runtime:** the question reached hooks with a streaming permission host; plain print mode did not expose it | Do not promise the same question coverage for every launch mode. |
+| Question availability | **Runtime:** exercised with the isolated default-mode feature enabled | **Runtime:** the question reached hooks with a streaming permission host. Plain print mode did not expose it | Do not promise the same question coverage for every launch mode. |
 | Ordinary prose question | **Unverified:** no dedicated event established | **Unverified:** no dedicated event established | Keep the response-ready label when a response contains an ordinary question. |
 | Graceful end | **Runtime:** `SessionEnd` after archiving each test thread | **Runtime:** `SessionEnd` after each print process finished | Abrupt process loss was not tested. Missing end events cannot prove continued activity. |
-| Interruption | **Installed/documented:** `Interrupt` exists; not triggered | **Unverified:** no interruption hook was exercised | Do not infer reliable interruption detection from `Stop`. |
-| Failure-specific end | **Unverified:** no failure hook established by these checks | **Installed/documented:** `StopFailure`; not triggered | Failure handling needs its own adapter checks. |
-| Delayed notifications and MCP questions | No `Notification` or `Elicitation` member in the installed hook event enum | **Documented:** `Notification`, `Elicitation`, and `ElicitationResult`; not triggered | Do not treat a notification or MCP question as runtime verified here. |
+| Interruption | **Installed/documented:** `Interrupt` exists. The check did not trigger it | **Unverified:** no interruption hook was exercised | Do not infer reliable interruption detection from `Stop`. |
+| Failure-specific end | **Unverified:** no failure hook established by these checks | **Installed/documented:** `StopFailure`. The check did not trigger it | Failure handling needs its own adapter checks. |
+| Delayed notifications and MCP questions | No `Notification` or `Elicitation` member in the installed hook event enum | **Documented:** `Notification`, `Elicitation`, and `ElicitationResult`. The check did not trigger these events | Do not treat a notification or MCP question as runtime verified here. |
 
 The generated Codex enum contains `preToolUse`, `permissionRequest`, `postToolUse`, `preCompact`, `postCompact`,
 `sessionStart`, `sessionEnd`, `userPromptSubmit`, `subagentStart`, `subagentStop`, `stop`, and `interrupt`.
@@ -63,7 +63,7 @@ The successful runs used `config.bypass_hook_trust: true` only for the reviewed 
 Do not carry this bypass into normal setup. See [Codex hooks](https://learn.chatgpt.com/docs/hooks).
 
 Claude documents delayed `Notification` events and immediate `PermissionRequest` hooks.
-Its `permission_prompt` notification can wait about six seconds; `idle_prompt` can wait about 60 seconds.
+Its `permission_prompt` notification can wait about six seconds. `idle_prompt` can wait about 60 seconds.
 These delays were not measured here. See [Claude hooks](https://code.claude.com/docs/en/hooks).
 
 ## Payload examples
@@ -88,17 +88,17 @@ The canonical ID and environment selector were different representations of the 
 |---|---|
 | Inherited parent `OTTY_PANE_ID` | Did not resolve: `No pane matched selector` |
 | Parent `CODEX_THREAD_ID` | Matched a live `agent_session_id` in `otty pane list` |
-| Two fresh environment identifiers | Distinct; each resolved to its own canonical pane ID |
+| Two fresh environment identifiers | Distinct. Each resolved to its own canonical pane ID |
 | Two panes in the same folder | Remained distinct |
 | `otty pane focus otty://pane/<environment-id>` | Selected the expected pane for both test panes |
 | `/usr/bin/open otty://pane/<environment-id>` | macOS URL dispatch selected the expected pane for both test panes |
-| Closed-pane CLI link | Exit `4`; did not recreate the pane |
-| Closed-pane macOS URL | `open` returned successfully; the closed pane stayed absent and no replacement appeared |
+| Closed-pane CLI link | Exit `4`. The command did not recreate the pane |
+| Closed-pane macOS URL | `open` returned successfully. The closed pane stayed absent and no replacement appeared |
 | Cleanup | Closed only disposable test panes and restored the original live pane's focus |
 
 The current-session match is one observation, not a guarantee that every launch mode supplies `CODEX_THREAD_ID`.
 Otty's pane list includes canonical ID, agent session ID, agent state, folder, tab, and window.
-The `active` field was true for multiple panes; it was not used as proof of global focus.
+The `active` field was true for multiple panes. It was not used as proof of global focus.
 Focus checks compared `otty pane show` without a selector against the expected canonical ID.
 
 The OS URL check waited 250 ms before listing panes after the stale link.

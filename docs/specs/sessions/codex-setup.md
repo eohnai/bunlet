@@ -9,24 +9,24 @@ summary: Bunlet installs, repairs and removes its own Codex lifecycle hooks with
 Codex is on by default. At launch, and whenever its switch is turned on, Bunlet checks Codex once. If Codex is
 found and none of Bunlet's hooks are present, Bunlet connects it without asking. If Bunlet's hooks are present and
 recorded as Bunlet's own, it repairs any drift. If the ChatGPT desktop runtime is not installed yet, Bunlet keeps
-checking while it runs ([0023](../../decisions/0023-connect-agents-automatically.md),
-[0024](../../decisions/0024-repair-hooks-and-connect-quota-at-launch.md),
-[0029](../../decisions/0029-automate-desktop-agent-setup.md)).
+checking while it runs ([0023](monitoring-controls.md#decisions),
+[0024](#decisions),
+[0029](monitoring-controls.md#decisions)).
 
 Connect adds seven command groups to `hooks.json` in the effective `CODEX_HOME`, each running the helper's launcher
-([0043](../../decisions/0043-run-hooks-through-fixed-launchers.md)). Entries from versions that named the helper inside the app move to the launcher at the next launch.
+([0043](#decisions)). Entries from versions that named the helper inside the app move to the launcher at the next launch.
 Bunlet records exactly what it added in a private ownership file under Application Support. Writes go through a
 journal so an interrupted update can be recovered. **Check** is read-only. **Remove** deletes only entries that still
 match the ownership record, and works even if Codex is no longer installed. Codex still asks the user to trust the
 new hooks, and Bunlet never bypasses that review.
 
 Any Codex version from 0.129.0 connects. Versions with recorded evidence (0.163.0, 0.164.0) show as tested, and others
-show as untested ([0026](../../decisions/0026-any-agent-version-and-any-terminal.md)).
+show as untested ([0026](#decisions)).
 
 ## Requirements
 
 - Repeating Connect on matching entries changes nothing and adds no duplicates.
-- A record still matches after a restart renumbers the disk ([0042](../../decisions/0042-match-setup-records-without-the-device-number.md)).
+- A record still matches after a restart renumbers the disk ([0042](claude-setup.md#decisions)).
 - Unrelated handlers, their order and all other JSON values are preserved byte for byte.
 - Edited, missing, copied or ambiguous Bunlet entries are a conflict and are left untouched.
 - Unsupported versions, disabled hooks, a missing helper, unsafe paths and invalid configuration produce a short
@@ -40,17 +40,35 @@ show as untested ([0026](../../decisions/0026-any-agent-version-and-any-terminal
 - Editing `config.toml` to enable hooks, or bypassing Codex's trust review.
 - Coordinating with editors that change `hooks.json` at the same moment. The app lock covers only Bunlet's own writes.
 
+## Delivered
+
+- [x] Install and remove Bunlet's owned Codex hook entries while preserving unrelated configuration.
+
 ## Open work
 
-- Run Connect, repeat Connect, Check, a visible session in the island, Remove and a conflict case against a disposable
-  real Codex installation.
+- [ ] Test `ProviderSetupController`: cancel during a write, retry before the worker exits, and confirm only one write runs.
+- [ ] Start the development build, confirm Claude Code and Codex hooks move to the [fixed launchers](#decisions), and see
+  events from both agents.
+- [ ] Connect twice in a disposable Codex installation and run Check to confirm the owned hooks are installed once.
+- [ ] Complete Codex hook review and confirm a fresh session appears in the island.
+- [ ] Remove Bunlet's hooks and confirm unrelated entries survive.
+- [ ] Repeat removal with a conflicting edit and check how Bunlet reports it.
+- [ ] Before final workflow acceptance, verify hook trust, default-mode questions, explicit denial, graceful end,
+  abrupt process loss, prose questions and what happens when Bunlet is not listening.
 
 ## Decisions
 
-The [setup contract](../../contracts/codex-hook-setup.md) holds the ownership schema, journal and limits.
-[0023](../../decisions/0023-connect-agents-automatically.md),
-[0024](../../decisions/0024-repair-hooks-and-connect-quota-at-launch.md),
-[0026](../../decisions/0026-any-agent-version-and-any-terminal.md),
-[0029](../../decisions/0029-automate-desktop-agent-setup.md),
-[0042](../../decisions/0042-match-setup-records-without-the-device-number.md),
-[0043](../../decisions/0043-run-hooks-through-fixed-launchers.md).
+- **0009. Defer the seven remaining interactive Codex checks to final workflow verification.** Installed hooks and
+  visible alerts let us verify the whole path. An isolated probe would cover only part of it. (2026-10-24)
+- **0024. Repair matching owned hooks at start, including drift.** The absence-only check left recorded hooks broken.
+  Extend repair to owned entries while leaving conflicts alone. Automatic Claude status-line forwarding was [replaced
+  2026-12-03](../usage/claude-allowance.md#decisions). (2026-11-16)
+- **0043. Point hooks at stable local launchers.** Installing a fresh copy or moving Bunlet otherwise leaves hooks
+  naming an old bundle. Keep the existing entries and point the launchers at the last-started copy. (2026-12-03)
+- **0026. Use format checks and a Codex version floor.** Exact version bindings blocked setup after routine updates.
+  Accept Codex from 0.129.0 and valid Claude and Cursor versions. Mark untested versions and strictly validate events.
+  (2026-11-16)
+
+See [monitoring decisions](monitoring-controls.md#decisions) for setup triggers and [Claude setup
+decisions](claude-setup.md#decisions) for ownership across restarts. The [setup
+contract](../../contracts/codex-hook-setup.md) defines the ownership schema, journal and limits.

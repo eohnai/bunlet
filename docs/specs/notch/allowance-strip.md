@@ -21,7 +21,7 @@ overstating the allowance. Settings can show percent used instead. The color fol
 The countdown updates every 30 seconds while the panel is open. Two full badges fit beside a 179-point notch on a
 1470-point screen. As space narrows, the badges drop the countdown first, then the window label. A dash marks missing
 data in either compact layout. Today's token count sits on the other side of the notch with the panel buttons.
-[Island dimensions](session-island.md#decisions) and [logo sources](../../../Sources/NotchPet/Resources/Logos/SOURCES.md).
+[Island dimensions](session-island.md#decisions) and [logo sources](../../../Sources/BunletApp/Resources/Logos/SOURCES.md).
 
 ## Last reading and hover details
 
@@ -31,7 +31,7 @@ longer confirm does not look current.
 
 When a Codex limit resets, the badge assumes 100% remains and drops the countdown until the next reading. Usage elsewhere
 can make that figure too high. When a Claude limit resets, the badge drops it and shows the weekly limit, or
-`5h unavailable` if that has passed too ([0041](../../decisions/0041-read-claude-limits-through-claude-code.md)).
+`5h unavailable` if that has passed too ([0041](../usage/claude-allowance.md#decisions)).
 The cache lives in memory. An incoming reading can expire any agent's entries after 24 hours.
 
 Hover opens a custom popover immediately without taking keyboard focus. The native tooltip delay made it hard to
@@ -39,11 +39,30 @@ tell whether hovering worked. The popover shows every reported window, its remai
 the age of the reading, and any reported failure, including a failed first read. It also identifies unverified
 accounts. An agent that is not installed shows a badge only while it has a listed session.
 
+## Delivered
+
+- [x] Show a badge per provider and expose all reported windows, reading age and failures on hover.
+
 ## Open work
 
-- A proposal would keep each provider's newest successful reading until Bunlet quits. Other entries would still expire after 24 hours.
+- [ ] Decide whether to retain each provider's newest successful reading until Bunlet quits.
 - The row can overflow if even the percentage-only layout is too wide.
-- Check the compact layouts, token count, badge after its last session leaves, and a passed reset on screen.
+- [ ] Narrow the panel and check both compact badge layouts and the token count on screen.
+- [ ] Close the last session for a provider and check the badge against its cached reading.
+- [ ] Observe a reset and check the badge against the provider-specific reset rules above.
 
-<!-- Earlier quota decisions: D6 (percent left), 0014 (omit tooltips), 0015 (active providers),
-     0018 (immediate hover details), 0036 (keep the last reading). -->
+## Decisions
+
+- **D6. Show remaining allowance by default.** Percent used follows the source format but leaves the subtraction to
+  the user. Keep the source's used value and round the displayed remainder down. (2026-10-31)
+- **Remove native tooltips.** The user found the delay confusing and chose to keep the badge alone after trying
+  the hover details. (2026-11-02, replaced 2026-11-12 by 0018)
+- **Show a badge only while the provider has an observed active session.** A retained ended or Unknown session did
+  not establish active use. ^[inferred] (2026-11-02, replaced 2026-11-28 by 0036)
+- **0018. Use an immediate custom popover for hover details.** It matches the reference and gives the user the
+  provider's windows and reset times without the native tooltip delay. (2026-11-12)
+- **0036. Keep the last quota reading visible across quiet periods.** The user found a stale label after five
+  minutes ambiguous and wanted the last reading to stay visible. [0041](../usage/claude-allowance.md#decisions)
+  narrows which Claude failures and resets can retain a reading. (2026-11-28)
+- **Open:** Should Bunlet keep each provider's newest successful reading until it quits, while expiring other
+  entries after 24 hours? The current expiry can clear a reading after a long period of inactivity.

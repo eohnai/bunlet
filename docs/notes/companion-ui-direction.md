@@ -1,12 +1,12 @@
 # Interface direction
 
-Bunlet's island matches the reference island's visible UI ([0017](../decisions/0017-match-reference-island-ui.md)).
+Bunlet's island matches the reference island's visible UI ([0017](../specs/notch/session-island.md#decisions)).
 [Reference UI](reference-ui.md) holds the exact values, and [reference adoption](reference-adoption.md#how-the-reference-works)
 describes its behavior. Where Bunlet differs, it is to keep states truthful.
 
 ## Truthful states
 
-- Every session state has a visible word, not only a color or icon. There is no unknown state.
+- Give every session state a text label. The current states omit Unknown.
 - Missing quota never looks like zero remaining. A quota badge shows its last reading, and the popup says how old it is.
 - Settings keeps four states apart for each agent: whether it is **on or paused**, whether its hooks are **connected**,
   what **health** checks show, and whether any session has been **seen**. A quiet agent is not "disconnected", and an

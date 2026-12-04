@@ -2,7 +2,7 @@ import EventBridge
 import Foundation
 import SessionState
 import Testing
-@testable import AgentActions
+@testable import HookReplies
 
 /// A trimmed answer blocks Submit until that answer is replaced. Fictional data only.
 @MainActor

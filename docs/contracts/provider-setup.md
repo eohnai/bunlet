@@ -6,41 +6,40 @@ trust or changes permissions.
 
 - Any agent version connects, with a floor of Codex 0.129.0 and none for Claude Code or Cursor CLI. Versions with
   recorded evidence (Codex 0.163.0 and 0.164.0, Claude Code 2.1.306) show as tested, and others as untested
-  ([0026](../decisions/0026-any-agent-version-and-any-terminal.md)).
+  ([0026](../specs/sessions/codex-setup.md#decisions)).
 - Check runs bounded, read-only version and configuration inspection when explicitly invoked.
   Codex policy uses initialized app-server `config/read` and `configRequirements/read`, projecting
-  only hook flags. Launch uses `codex app-server`'s documented default stdio transport; no `--stdio`
+  only hook flags. Launch uses `codex app-server`'s documented default stdio transport. No `--stdio`
   flag is sent. Missing/malformed/unsupported policy fields are unknown. A known disabled or
-  managed-only policy prevents installation; unknown policy permits an explicitly unverified
+  managed-only policy prevents installation. Unknown policy permits an explicitly unverified
   installation, with clear guidance that hooks may not run. No settings are enabled automatically.
-- Codex writes only hooks.json; Claude lifecycle writes only the hooks subtree in settings.json.
+- Codex writes only hooks.json. Claude lifecycle writes only the hooks subtree in settings.json.
   Both use separately owned command groups, shell-quoted absolute launcher paths and timeout 3s.
-  Each launcher runs the helper of the same name in the copy of Bunlet that started last ([0043](../decisions/0043-run-hooks-through-fixed-launchers.md)).
+  Each launcher runs the helper of the same name in the copy of Bunlet that started last ([0043](../specs/sessions/codex-setup.md#decisions)).
   The silent observer helper keeps its own 250ms deadline. Existing settings/statusLine are preserved
   byte for byte. No hook command is run during planning or setup.
 - The same descriptor-relative guarded transaction owns locking, candidates, journal, digest and
-  identity rechecks, recovery and removal for each provider. Ownership records include the provider;
-  a record from another provider/configuration cannot be adopted. A saved record or journal matches by
+  identity rechecks, recovery and removal for each provider. Ownership records include the provider.
+  A record from another provider/configuration cannot be adopted. A saved record or journal matches by
   configuration path, folder inode and helper path. Its saved device number is not compared, because macOS can
-  renumber a disk after a restart ([0042](../decisions/0042-match-setup-records-without-the-device-number.md)).
+  renumber a disk after a restart ([0042](../specs/sessions/claude-setup.md#decisions)).
   Checks within one operation still compare device and inode. Recovery/removal needs no CLI.
-  An unchanged owned setup is idempotent. Missing/edited/duplicated owned groups are conflicts;
+  An unchanged owned setup is idempotent. Missing/edited/duplicated owned groups are conflicts.
   Repair runs recovery and reinstalls only after exact ownership validation, never overwriting edits.
 - Hook install/repair/remove and removing the old status-line wrapper are distinct operations. Claude lifecycle
   removal never removes or interprets statusLine. Nothing installs a wrapper any more
-  ([0041](../decisions/0041-read-claude-limits-through-claude-code.md)).
+  ([0041](../specs/usage/claude-allowance.md#decisions)).
   `ClaudeStatusLinePlanner` owns that field only: at most 64 KiB, command at most 16 KiB, no NUL.
   It removes a wrapper only when the field holds the exact value in the record, whichever copy of Bunlet it names.
-  The private quota ownership record/journal may contain the original value for exact restoration;
-  it is never printed, logged, uploaded, or expanded into a full configuration backup.
+  The private quota ownership record/journal may contain the original value for exact restoration.
+  It is never printed, logged, uploaded, or expanded into a full configuration backup.
   Lifecycle, quota and interactive-action journals use separate filenames under the same record directory/writer lock.
   A known pending operation in any scope recovers before another settings change. Unknown states
   stop all scopes. Disconnect pauses and disables responses, removes interactive actions, the old wrapper,
-  then lifecycle entries; failure between
-  scopes is reported as partial removal, never rolled back over edits or blindly replayed.
+  then lifecycle entries. Bunlet reports a failure between scopes as partial removal, never rolled back over edits or blindly replayed.
 - Monitoring preferences are per-provider, with the existing global Agents monitoring master switch.
   Pause immediately drops that provider's queued events/refresh, removes its sessions and
-  does not remove hooks. Resume starts a new receipt cutoff; queued old evidence cannot restore
+  does not remove hooks. Resume starts a new receipt cutoff. Queued old evidence cannot restore
   session state. Disconnect pauses first, then explicitly removes only owned configuration. Failures
   remain paused, with a recoverable message. Removing Agents stops everything without changing hooks.
 - Monitoring, allowance, hooks installed, policy, trust and actual delivery are separate evidence.
@@ -69,6 +68,6 @@ and does not need that old helper or the provider executable to exist.
 Interactive Claude setup owns PermissionRequest, Stop and an AskUserQuestion-only PreToolUse group,
 using the separate action helper and 75-second provider timeout (60-second user window). Its exact
 groups, ownership and journal never adopt lifecycle entries. Consent defaults off and enables only after
-explicit opt-in; master/provider pause cancels response channels. Settings supports responses without
-Notch. Resume alone does not install hooks. Action removal first disables responses; failure stays disabled.
+explicit opt-in. Master/provider pause cancels response channels. Settings supports responses without
+Notch. Resume alone does not install hooks. Action removal first disables responses. Failure stays disabled.
 See [local actions](local-actions-v1.md) for the exact provider and receipt limits.

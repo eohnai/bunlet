@@ -1,5 +1,5 @@
 import EventBridge
-import Integration
+import AgentSetup
 import Foundation
 import Testing
 @testable import NotchPet

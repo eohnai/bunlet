@@ -65,7 +65,7 @@ a first-launch welcome window, a hidden debug window that plays scenarios, and a
 location restores it. Artwork is a PNG with seven rows (idle, play, sleep, running, attention, complete, drag) of
 square cells. A user PNG overrides the bundled one.
 
-**Not for Bunlet.** Sign-in services, cloud agents, Feishu notifications (see [0038](../decisions/0038-reply-through-telegram-when-the-screen-is-locked.md) for a proposed Telegram alternative), telemetry upload, forced updates, remote SSH
+**Not for Bunlet.** Sign-in services, cloud agents, Feishu notifications (see [0038](../specs/actions/locked-screen-replies.md#decisions) for a proposed Telegram alternative), telemetry upload, forced updates, remote SSH
 hosts, completion guessed from transcripts or process checks after 120 to 180 seconds of silence, and restoring old
 sessions at startup.
 
@@ -76,7 +76,7 @@ from the packaged code and its English strings. None was observed on screen exce
 screenshot.
 
 **Settings pages.** The sidebar now reads: General, Agents, Extensions, Model service, notify, Skills, Display, Pets and
-icons, Sound, Lark; under "Advanced": Shortcuts, Data collection, Remote SSH; under "Flux": Statistics, About. An
+icons, Sound and Lark. Advanced contains Shortcuts, Data collection and Remote SSH. Flux contains Statistics and About. An
 account row sits at the bottom of the sidebar. [Reference UI](reference-ui.md#settings-window) gives the layout and
 every page's rows.
 
@@ -110,7 +110,7 @@ every page's rows.
 company backend, after an account sign-in and device binding. With its switch on, the app listens for the system's
 lock and unlock events. On lock it sends each session waiting for approval or an answer to Lark, then forwards new
 requests and completions while the screen stays locked. A reply in Lark calls the same approve, deny and answer paths
-as the island; the first reply wins and later ones are ignored. While locked it also routes Codex approvals that are
+as the island. The first reply wins and later ones are ignored. While locked it also routes Codex approvals that are
 set to the terminal through its own channel. On unlock it hands those back to the terminal, marks their Lark messages
 as handled on the computer and shows the island's request list again. The page names TRAE CLI, Claude Code and Codex
 as supported.
@@ -125,22 +125,22 @@ an inbox of island notifications.
 
 | Behavior | Bunlet | Notes |
 | --- | --- | --- |
-| One switch per agent, automatic setup and repair | Adopted | [0023](../decisions/0023-connect-agents-automatically.md), [0024](../decisions/0024-repair-hooks-and-connect-quota-at-launch.md). Codex hook review is kept. |
-| Session listing rules and 7-day sweep | Adopted, except that waiting requests are never removed | [0032](../decisions/0032-list-sessions-like-the-reference.md). Neither has an unknown state ([0035](../decisions/0035-remove-the-unknown-session-state.md)). |
-| Delete one row, clear all | Adopted | [0030](../decisions/0030-keep-requests-visible-and-report-failures.md) |
+| One switch per agent, automatic setup and repair | Adopted | [0023](../specs/sessions/monitoring-controls.md#decisions), [0024](../specs/sessions/codex-setup.md#decisions). Codex hook review is kept. |
+| Session listing rules and 7-day sweep | Adopted, except that waiting requests are never removed | [0032](../specs/notch/session-island.md#decisions). Neither has an unknown state ([0035](../specs/sessions/session-state.md#decisions)). |
+| Delete one row, clear all | Adopted | [0030](../specs/notch/session-island.md#decisions) |
 | Completion waits behind requests, per-session focus check | Adopted, app-level only | 0030 |
 | Claude failed-turn sound | Adopted | 0030 |
 | Allow once, deny, allow always, answers, follow-ups | Adopted through verified channels | [Local responses](../specs/actions/local-responses.md). Typed follow-ups only for Otty and tmux. |
-| Status-line wrapper for Claude quota | Not adopted | Bunlet asks Claude Code for the limits, which also covers the desktop app ([0041](../decisions/0041-read-claude-limits-through-claude-code.md)). |
+| Status-line wrapper for Claude quota | Not adopted | Bunlet asks Claude Code for the limits, which also covers the desktop app ([0041](../specs/usage/claude-allowance.md#decisions)). |
 | Quota badges | Adopted with differences | Bunlet shows percent left by default, keeps the [last quota reading](../specs/notch/allowance-strip.md#last-reading-and-hover-details), fits each side of the notch, and moved today's tokens to the right. |
-| Token counts from transcripts | Adopted for Claude Code and Codex, off by default | Bunlet reads only token counts and sends nothing ([0040](../decisions/0040-count-tokens-from-local-transcripts.md)). |
-| Pet mode, seven-row sprite sheets | Adopted | [0020](../decisions/0020-one-app-with-pet-mode.md), [custom artwork](../specs/pets/custom-artwork.md) |
+| Token counts from transcripts | Adopted for Claude Code and Codex, off by default | Bunlet reads only token counts and sends nothing ([0040](../specs/telemetry/statistics.md#decisions)). |
+| Pet mode, seven-row sprite sheets | Adopted | [0020](../specs/pets/pet.md#decisions), [custom artwork](../specs/pets/custom-artwork.md) |
 | Elapsed timer | Different | Bunlet times the current prompt, not the whole session. |
 | Status hint, replaceable sounds, welcome window, debug scenarios, language switch | Not decided | Candidates. The debug window would make on-screen checks easier. |
 | Skipping auto-open for interrupts | Not checked | Unknown whether an interrupt reaches Bunlet as a completion. |
-| 0.1.49 Settings look and page layout | Adopted | [0037](../decisions/0037-revamp-settings-to-match-reference-0-1-49.md) |
+| 0.1.49 Settings look and page layout | Adopted | [0037](../specs/settings/settings.md#decisions) |
 | Hover or click, hover delay, auto-hide at idle, hover to reveal, panel width, notch width, Quit | Adopted | 0037 |
 | Follow Focus / Do Not Disturb, custom island icons, custom sound folder, pet shortcut | Not adopted | 0037. Candidates for a later decision. |
 | Auto-accept edits, plan card, Keep asking through Terminal or iTerm, quota badge click, per-agent approval mode | Not adopted | 0037. Bunlet keeps its verified reply channels and its usage setting. |
 | Island Home widgets, Lark meetings, extensions, model services, skills, data collection | Not adopted | Outside a personal notch companion |
-| Reply via Lark when the screen is locked | Proposed with Telegram in place of Lark | [0038](../decisions/0038-reply-through-telegram-when-the-screen-is-locked.md) |
+| Reply via Lark when the screen is locked | Proposed with Telegram in place of Lark | [0038](../specs/actions/locked-screen-replies.md#decisions) |

@@ -6,13 +6,13 @@ summary: One in-memory store turns events into per-session state. The latest eve
 
 ## How it works
 
-`SessionStore` receives events from the inbox and keeps one record per agent and session ID. Each session has a
-status: idle, working, question needed, approval needed, response ready or ended. Turns are correlated by turn ID, and
+`SessionStore` receives events from the inbox and keeps one record per agent and session ID. Each session's status is
+idle, working, question needed, approval needed, response ready or ended. Turns are correlated by turn ID, and
 pending requests are tracked by request identity. Previews, the current tool, running subagents, the reported terminal
 and a failed-turn flag are display-only extras. State lives in memory only, so after a restart sessions need fresh
 events.
 
-The latest event decides a session's state ([0035](../../decisions/0035-remove-the-unknown-session-state.md)):
+The latest event decides a session's state ([0035](#decisions)):
 
 - A prompt starts a new turn and shows working. It closes any request left from the previous turn, because an
   interrupted turn sends no stop.
@@ -24,7 +24,7 @@ The latest event decides a session's state ([0035](../../decisions/0035-remove-t
 - A session first seen in the middle of a turn, for example after an app restart, takes its state from that event.
 
 A session keeps its last state until a new event changes it. A quiet session is normal: a finished session, or one
-waiting for the user, sends no events ([0034](../../decisions/0034-keep-the-last-session-state.md)).
+waiting for the user, sends no events ([0034](#decisions)).
 
 Some events change nothing: an exact duplicate, a second event that reuses an event ID, an event captured before the
 latest applied one, a late event from a retired turn, and anything except a start or prompt after an end. A wake or
@@ -47,15 +47,31 @@ event and turn IDs instead of refusing events. Turning tracking off for a provid
 - Delivery health: [integration-health](integration-health.md).
 - Transcript parsing and process-liveness guesses.
 
+## Delivered
+
+- [x] Track concurrent sessions by agent and session ID and clear earlier requests when a new prompt starts.
+
 ## Open work
 
+- After 128 sessions in one run, new sessions are refused even if earlier ones have ended. Restarting Bunlet or turning
+  monitoring off clears them. The [event contract](../../contracts/agent-events-v1.md) sets the limit.
 - Codex reports no interrupt event, so an approval stays listed after the user interrupts until the next prompt.
-- Check on screen that a session interrupted with an open approval returns to working at its next prompt.
+- [ ] Check on screen that a session interrupted with an open approval returns to working at its next prompt.
 
 ## Decisions
 
-[0003](../../decisions/0003-store-state-without-a-database.md) memory only,
-[0008](../../decisions/0008-define-event-ordering.md) ordering,
-[0034](../../decisions/0034-keep-the-last-session-state.md) no expiry,
-[0035](../../decisions/0035-remove-the-unknown-session-state.md) no unknown state, latest event decides,
-[0030](../../decisions/0030-keep-requests-visible-and-report-failures.md) failed turns.
+- **0002. Give each shared domain one authoritative store and keep integration work in services.** Separate view-owned
+  copies could disagree about a session shown in both the island and the pet. [D3](../notch/session-cards.md#decisions)
+  and [0044](../notch/session-island.md#decisions) narrow the original MVVM guidance. (2026-10-22)
+- **0003. Keep live state in memory, preferences in UserDefaults and assets in Application Support.** The app did not
+  need history queries, so SQLite would add migrations. A future quota cache must keep receipt time and any available
+  measurement time. [D2](../telemetry/skill-history.md#decisions) allows SQLite for skill history only. (2026-10-22)
+- **0008. Keep event ordering simple, without persistent sequence numbers or replay.** Helper coordination cannot
+  establish the agent's real event order. Use Unknown when order is uncertain (replaced 2026-11-28 by 0035).
+  (2026-10-22)
+- **0034. Keep each session's last state until a new event arrives.** A quiet session is normal. Initially, Unknown
+  still protected requests when events conflicted. ^[inferred] (Unknown replaced 2026-11-28 by 0035) (2026-11-28)
+- **0035. Use the latest accepted event and drop Unknown and the unconfirmed flag.** The user found Unknown ambiguous.
+  Request targeting already checks that a reply matches the pending request. (2026-11-28)
+
+See the [island decisions](../notch/session-island.md#decisions) for failed turns and waiting requests.

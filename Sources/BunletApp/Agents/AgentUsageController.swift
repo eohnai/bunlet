@@ -1,0 +1,147 @@
+import AppKit
+import Darwin
+import EventBridge
+import Foundation
+import AgentSetup
+import Observation
+import SessionState
+import Usage
+
+/// Optional app-owned usage I/O; SwiftUI only observes the resulting store.
+@MainActor
+final class AgentUsageController: AppFeatureService {
+    /// Nil when there is nothing to report, such as an agent that is not installed.
+    typealias Read = @MainActor () async -> UsageObservation?
+
+    private let store: UsageStore
+    private let sessions: SessionStore
+    /// Agents whose limits Bunlet reads. Tests replace these so that no installed agent is started.
+    private let reads: [Agent: Read]
+    private var observation: ObservationLoop<Set<Agent>>?
+    private var tasks: [Agent: Task<Void, Never>] = [:]
+    private var enabledProviders = Set(Agent.allCases)
+    private var active: Set<Agent> = []
+    /// When Claude's last good reading is due for a new one. Starting Claude Code costs more than asking Codex, so
+    /// sessions that come and go do not start it again early.
+    private var claudeDue: ContinuousClock.Instant?
+
+    init(store: UsageStore, sessions: SessionStore, reads: [Agent: Read]? = nil) {
+        self.store = store
+        self.sessions = sessions
+        self.reads = reads ?? [.codex: Self.readCodex, .claude: Self.readClaude]
+    }
+
+    func start() {
+        guard observation == nil else { return }
+        observation = ObservationLoop({ [sessions, weak self] in
+            NotchPresentation.activeProviders(sessions.sessions).intersection(self?.enabledProviders ?? [])
+        }) { [weak self] active in
+            self?.setActive(active)
+        }
+        // One read at start, so a badge shows before a session reports anything. A session that is already open and
+        // quiet sends no event after Bunlet starts. Reading again needs an active session.
+        for agent in reads.keys where enabledProviders.contains(agent) && !active.contains(agent) {
+            read(agent, repeating: false)
+        }
+    }
+
+    func stop() {
+        observation?.cancel()
+        observation = nil
+        for agent in reads.keys { cancel(agent) }
+        active = []
+        claudeDue = nil
+    }
+
+    func setEnabledProviders(_ providers: Set<Agent>) {
+        enabledProviders = providers
+        setActive(active.intersection(providers))
+        // The start read runs while an agent is not active, so turning the agent off must cancel it separately.
+        for agent in reads.keys where !providers.contains(agent) { cancel(agent) }
+    }
+
+    /// Settings → Check. Reads at once, whatever the retry delay.
+    func readClaudeNow() {
+        guard observation != nil, enabledProviders.contains(.claude) else { return }
+        claudeDue = nil
+        read(.claude, repeating: active.contains(.claude))
+    }
+
+    private func setActive(_ agents: Set<Agent>) {
+        let changed = active.symmetricDifference(agents)
+        active = agents
+        for agent in changed {
+            if agents.contains(agent) { read(agent, repeating: true) } else { cancel(agent) }
+        }
+    }
+
+    private func cancel(_ agent: Agent) {
+        tasks.removeValue(forKey: agent)?.cancel()
+        store.setReading(false, for: agent)
+    }
+
+    /// Reads an agent's limits once, or repeatedly while it stays active. Only one read task per agent exists at a
+    /// time, so reads never overlap: becoming active cancels the start read.
+    private func read(_ agent: Agent, repeating: Bool) {
+        guard let read = reads[agent] else { return }
+        cancel(agent)
+        ServiceStartLedger.record(.agentRefresh)
+        tasks[agent] = Task { @MainActor [weak self, store] in
+            var failures = 0
+            if agent == .claude, let due = self?.claudeDue {
+                do { try await Task.sleep(until: due, clock: .continuous) } catch { return }
+            }
+            while !Task.isCancelled {
+                ServiceStartLedger.record(.providerProcess)
+                store.setReading(true, for: agent)
+                let observation = await read()
+                // A cancelled read belongs to a task that may already have been replaced.
+                guard !Task.isCancelled else { return }
+                store.setReading(false, for: agent)
+                guard let observation else { return }
+                store.apply(observation)
+                failures = observation.failure == nil ? 0 : failures + 1
+                let delay = Self.delay(after: observation, agent: agent, failures: failures)
+                if agent == .claude { self?.claudeDue = failures == 0 ? .now + delay : nil }
+                guard repeating else { return }
+                do { try await Task.sleep(for: delay) } catch { return }
+            }
+        }
+    }
+
+    /// `failures` counts the failed reads in a row, including this one.
+    static func delay(after observation: UsageObservation, agent: Agent, failures: Int) -> Duration {
+        guard agent == .claude else {
+            return .seconds(failures == 0 ? 120 : [5, 15, 30, 60, 120][min(failures, 5) - 1])
+        }
+        if let failure = observation.failure {
+            return .seconds(failure.needsUser ? 1_800 : [60, 300, 600, 1_200, 1_800][min(max(failures, 1), 5) - 1])
+        }
+        // Read soon after a limit resets, because the badge drops it then.
+        let resets = observation.windows.compactMap(\.resetsAtMs).map { ($0 - observation.receivedAtMs) / 1_000 + 5 }
+        return .seconds(min(300, max(60, resets.min() ?? 300)))
+    }
+
+    private static func readCodex() async -> UsageObservation? {
+        guard let executable = executable(.codex, desktopApplication: NSWorkspace.shared.urlForApplication(withBundleIdentifier:))
+        else { return nil }
+        return await CodexUsageConnection.read(executableURL: executable, sourceID: "codex-managed")
+    }
+
+    /// Only the command-line program: the copy inside the Claude app may have no sign-in of its own (decision 0041).
+    private static func readClaude() async -> UsageObservation? {
+        guard let executable = executable(.claude, desktopApplication: { _ in nil }) else {
+            return .failed(.claude, sourceID: ClaudeUsageConnection.sourceID, .notInstalled)
+        }
+        return await ClaudeUsageConnection.read(executableURL: executable)
+    }
+
+    private static func executable(_ agent: Agent, desktopApplication: (String) -> URL?) -> URL? {
+        let path = getenv("PATH").map { String(cString: $0) }
+        guard case .found(let url) = AgentPathLocator.executable(
+            agent: agent, policy: .usage, searchPath: path,
+            homeDirectory: FileManager.default.homeDirectoryForCurrentUser,
+            desktopApplication: desktopApplication) else { return nil }
+        return url
+    }
+}

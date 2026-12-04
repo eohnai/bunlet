@@ -7,7 +7,7 @@ import Testing
 struct ProviderLogoTests {
     private let sourceDirectory = URL(fileURLWithPath: #filePath)
         .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-        .appendingPathComponent("Sources/NotchPet/Resources/Logos")
+        .appendingPathComponent("Sources/BunletApp/Resources/Logos")
 
     private func withApp(logos: [String], _ check: (Bundle, URL) throws -> Void) throws {
         let directory = FileManager.default.temporaryDirectory

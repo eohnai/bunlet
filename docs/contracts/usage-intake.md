@@ -4,7 +4,7 @@ How quota readings reach `UsageStore`, and the rules for sources and freshness.
 
 - The app owns `UsageStore` and every read. The notch only renders. No socket or other process can add a reading.
 - There are two sources: `codex-managed`, from the Codex App Server, and `claude-account`, from Claude Code's `get_usage`
-  request ([0041](../decisions/0041-read-claude-limits-through-claude-code.md)).
+  request ([0041](../specs/usage/claude-allowance.md#decisions)).
 - `UsageProcess` runs both programs. It bounds the time, the output (1 MB) and each line (256 KB), and the program never
   outlives the read. Raw output is never kept or logged.
 - Each observation is a complete source snapshot. Absent windows are removed, not merged with earlier readings. Empty,

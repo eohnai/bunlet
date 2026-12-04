@@ -1,7 +1,7 @@
 # Build and test Bunlet
 
-Bunlet uses SwiftUI and AppKit. Install full Xcode with Swift 6 and run the following commands from the repository
-root. Select Xcode for this shell so the build and tests use the same compiler.
+Install the full Xcode app with Swift 6. Run these commands from the repository root. Set `DEVELOPER_DIR` so the
+build and tests use the same Xcode toolchain.
 
 ```bash
 export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
@@ -21,14 +21,23 @@ Only builds with updates enabled link the Sparkle framework.
 
 ## Run the checks
 
+From the repository root, check Swift file and folder sizes with Python 3 and Git.
+
+```bash
+python3 scripts/check-swift-size.py
+```
+
+The check reads your local copy of each tracked Swift file under `Sources/` and `Tests/`. Stage a new file to include
+it in the scan. If you shorten or move an oversized file, update its [temporary ceiling](scripts/swift-size-exceptions.json).
+
 Run the Swift tests with the same build directory as the app.
 
 ```bash
 swift test --scratch-path "${TMPDIR:-/private/tmp}/notch-pet-dev/build"
 ```
 
-The event contract check runs on its own. For the bridge check, quit Bunlet and build the bundle first. The check
-sends fictional events over a temporary local socket and leaves your agent hooks alone.
+Run the event contract check on its own. For the bridge check, quit Bunlet and build the bundle first.
+The bridge check sends fictional events over a temporary local socket and runs independently of installed agent hooks.
 
 ```bash
 python3 scripts/check-event-contract.py

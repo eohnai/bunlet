@@ -9,14 +9,14 @@ describes the user-facing behavior.
 
 The [Codex setup spec](../specs/sessions/codex-setup.md) requires reversible,
 idempotent setup that preserves unrelated settings and hook trust review.
-[Decision 0004](../decisions/0004-receive-agent-hook-events.md) accepts lifecycle hooks;
-[decision 0005](../decisions/0005-use-a-local-unix-socket.md) accepts the silent observer helper.
+[Decision 0004](../specs/sessions/observation-bridge.md#decisions) accepts lifecycle hooks.
+[decision 0005](../specs/sessions/observation-bridge.md#decisions) accepts the silent observer helper.
 The [version-1 event contract](agent-events-v1.md) remains unchanged.
 Approval decisions, question answers, and follow-up submissions belong to A1–A2's separate action contract.
 
 I3 will provide setup services. I5 will implement removal, and I6 will expose user actions and
 verify isolated agent-to-menu delivery. This proposal describes the removal guarantees that
-installation must make possible; it does not move I5 or I6 into I3.
+installation must make possible. It does not move I5 or I6 into I3.
 
 ## Version, path, and configuration gates
 
@@ -29,19 +29,19 @@ installation must make possible; it does not move I5 or I6 into I3.
   authorize edits to `config.toml`, enabling unrelated features, or guessing a configuration API.
   If a separate enablement step is required, report it for review before writing hook entries.
 - Use the effective Codex configuration directory, respecting the existing bounded absolute-path
-  handling of `CODEX_HOME`; do not silently fall back from an invalid override to another directory.
+  handling of `CODEX_HOME`. Do not silently fall back from an invalid override to another directory.
   Resolve only the intended hook file and app-owned setup records. Do not inspect auth files,
   credentials, transcripts, or unrelated configuration values for diagnostics.
-- Run the helper through its launcher's explicit absolute path ([0043](../decisions/0043-run-hooks-through-fixed-launchers.md)). Validate executable
-  availability; a directory, unresolved location, or missing launcher prevents installation.
+- Run the helper through its launcher's explicit absolute path ([0043](../specs/sessions/codex-setup.md#decisions)). Validate executable
+  availability. A directory, unresolved location, or missing launcher prevents installation.
 - Accept only a verified hook JSON shape. Reject malformed input, duplicate object keys,
   ambiguous ownership, unsupported managed-entry shapes, and resource-limit violations without
-  modifying configuration. Unknown unrelated fields must be preserved; if safe preservation
+  modifying configuration. Unknown unrelated fields must be preserved. If safe preservation
   cannot be established, return an unsupported-shape result.
 - Bound input and candidate output to 262144 bytes each, matching I2's hook-read limit.
   Refuse symlink or nonregular file targets and unsafe directory paths before writes. The
   installer must define and verify its path checks, concurrent-update protection, and file
-  permission handling before implementation; checking a pathname once is insufficient.
+  permission handling before implementation. Checking a pathname once is insufficient.
 
 These are proposed installation gates, not new claims about the unverified I2 probe implementation.
 
@@ -54,28 +54,27 @@ merge an existing user handler into an app-owned group, or infer ownership from 
 
 Each managed invocation must call the helper with exactly `--agent codex`, preserving stdin
 and the inherited pane hint. Paths containing spaces or shell metacharacters must remain one
-executable path; verify command construction without running user-supplied commands.
+executable path. Verify command construction without running user-supplied commands.
 Any ownership marker must use verified configuration syntax or reviewed command construction,
 not unsupported helper arguments. Do not add unverified provider fields to label entries.
 
 Specify an agent-enforced execution timeout using the verified version's supported syntax.
 The exact value and provider representation remain open pending review of that syntax and the
-existing process-launch evidence. The helper's internal 250 ms shared deadline remains unchanged;
-process launch adds time, so that deadline alone cannot bound the complete hook invocation.
+existing process-launch evidence. The helper's internal 250 ms shared deadline remains unchanged.
+Process launch adds time, so that deadline alone cannot bound the complete hook invocation.
 No wrapper may print an approval response, convert failure into a grant, or wait indefinitely.
 
 Preserve unrelated hooks, their execution order, and all unrelated JSON values. A repeated install
 with matching managed entries and helper location must leave the configuration bytes unchanged.
 Formatting changes during a real edit are permissible only if unrelated values and handler order
-remain intact; a serializer that changes numeric values or drops fields fails this requirement.
+remain intact. A serializer that changes numeric values or drops fields fails this requirement.
 Do not restore a whole-file backup over subsequent user edits.
 
 ## Ownership design
 
-I3a originally approved documenting alternatives only. The user subsequently selected a separate
-ownership file. Its preservation rationale below comes from the reviewed recommendation.
+I3a covered the ownership options. The user then selected a separate ownership file.
 
-**External ownership record with exact managed-entry descriptions — accepted representation, 2026-10-28.**
+**Accepted on 2026-10-28.** A separate ownership file describes each managed entry exactly.
 The user selected a separate ownership file. The detailed schema and recovery protocol remain proposed.
 Keep a versioned record under the app's Application Support directory, outside the repository.
 Bind it to the target configuration, installation identity, and exact app-created groups/handlers,
@@ -89,11 +88,11 @@ a conflict rather than broadening the match or adopting an existing command. Thi
 a record of what installation actually added, but updating configuration and a separate record
 requires an explicit interruption/recovery protocol.
 
-**Markers in managed entries without a separate ownership record — alternative, proposed.**
+**Proposed alternative.** Put markers in managed entries and omit the separate ownership file.
 A stable identifier in a verified entry field or reviewed command representation avoids a second
 ownership file. Its provider compatibility must be established first. A copied marker or a later
 edit cannot be treated as proof that the entire entry is still app-owned. The design must explain
-how it detects such edits without deleting user work; marker presence or helper-name matching
+how it detects such edits without deleting user work. Marker presence or helper-name matching
 alone is insufficient.
 
 **Decision: separate ownership file accepted.** Entry markers were considered and rejected as the
@@ -111,13 +110,13 @@ must be explicit in the approved installer design and its checks.
 If the ownership design uses multiple files, enumerate interruption points before the first write,
 between writes, and after completion. A journal, if chosen, may retain app-owned data and bounded
 identity/digest metadata only. Restart or retry must distinguish a completed install, no install,
-and uncertain partial state. Uncertainty must stop with recovery instructions; it must not adopt
+and uncertain partial state. Uncertainty must stop with recovery instructions. It must not adopt
 lookalike hooks, add duplicates, or overwrite later user edits. Exact recovery states remain open.
 
 I5 removal will validate current ownership and remove only uniquely matching, unchanged app entries.
 Preserve unrelated groups and values, including edits made since installation. If any managed entry
 or ownership record is conflicting, malformed, or ambiguous, leave configuration untouched and
-report a useful bounded category. A missing owned entry also needs explicit reconciliation; it
+report a useful bounded category. A missing owned entry also needs explicit reconciliation. It
 must not trigger removal of another matching command. Never delete a configuration file that
 now contains unrelated data, or restore original file contents as a substitute for targeted removal.
 
@@ -125,8 +124,8 @@ now contains unrelated data, or restore original file contents as a substitute f
 
 Leave normal Codex hook review in place. Do not preapprove hooks, write trust acknowledgements,
 use a trust-bypass option, or modify Otty setup. Configuration installation and trust review are
-separate outcomes. Keep the seven deferred interactive checks in R6–R7 under
-[decision 0009](../decisions/0009-defer-remaining-codex-interactive-checks.md).
+separate outcomes. The [Codex setup spec](../specs/sessions/codex-setup.md#open-work) lists the seven deferred
+interactive checks required for final workflow acceptance.
 
 Report setup as installed, unchanged, unavailable, or conflicting, with a bounded reason and
 recovery action. Do not include raw configuration, commands, process output, or credential values

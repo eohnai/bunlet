@@ -2,7 +2,7 @@ import EventBridge
 import Foundation
 import SessionState
 import Testing
-@testable import AgentActions
+@testable import HookReplies
 @testable import NotchPet
 
 /// Decision 0025 app behavior: Codex approvals, consent per agent and typed follow-ups. Fictional data only.

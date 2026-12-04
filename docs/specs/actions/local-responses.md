@@ -13,7 +13,7 @@ against current store state when the user presses Send, and writes one reply. Li
 transcripts are never used to respond.
 
 **Permissions.** Claude's `PermissionRequest` and, when **Approve in** is set to Bunlet, Codex's `PermissionRequest`
-show **Allow once** and **Deny** ([0025](../../decisions/0025-adopt-more-reference-behavior.md)). **Always allow**
+show **Allow once** and **Deny** ([0025](#decisions)). **Always allow**
 appears only when Claude sends permission suggestions. The card shows bounded tool-input details first. The reply
 never changes persistent permissions or modes, and other agent policy still applies.
 
@@ -41,15 +41,25 @@ failed send keeps the draft and warns that the text may already be in the pane.
 - Response hooks are opt-in, with their own ownership record. Disconnect turns responses off before removing hooks.
 - Cursor CLI has no local responses.
 
+## Delivered
+
+- [x] Match an island reply to its session, turn and request before sending it through the waiting hook.
+
 ## Open work
 
-- Check Allow once, Deny, Always allow, answers and follow-ups against real Claude Code and Codex, including
-  concurrent sessions in one folder, expiry, cancellation and disconnect.
-- The `PermissionRequest` reply format for Codex follows the reference app's code and is unverified.
+- [ ] Exercise Allow once, Deny and suggestion-backed Always allow on real Claude permission requests.
+- [ ] Confirm a real Codex PermissionRequest accepts both Allow once and Deny replies from Bunlet.
+- [ ] Submit single-choice, multiple-choice and typed answers to Claude and confirm the waiting question receives them.
+- [ ] Send a follow-up through Claude's waiting Stop hook and through an addressable Otty or tmux pane after it expires.
+- [ ] With two sessions in one folder, confirm expiry, cancellation and disconnect cannot deliver a reply to the other session.
 - Proposed, not accepted: reply through a paired Telegram bot while the screen is locked
-  ([0038](../../decisions/0038-reply-through-telegram-when-the-screen-is-locked.md)).
+  ([0038](locked-screen-replies.md#decisions)).
 
 ## Decisions
 
-[0010](../../decisions/0010-add-local-agent-actions.md) local actions,
-[0025](../../decisions/0025-adopt-more-reference-behavior.md) Codex approvals and typed follow-ups.
+- **0010. Include local approvals, structured answers and explicit follow-ups in the first release.** The user wanted
+  to answer in Bunlet instead of returning to Otty each time and left SSH and cloud support optional. The 2026-11-06
+  addendum allows documented bindings with runtime verification pending. (2026-10-28)
+- **0025. Add explicit follow-ups in exact Otty or tmux panes and opt-in Codex approvals.** The user chose these after
+  comparing the reference. Prefer Claude's Stop reply first. An exact pane avoids typing into the frontmost app. Codex
+  offers Allow once and Deny. (2026-11-16)

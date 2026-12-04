@@ -6,13 +6,13 @@ summary: Settings → About → Check for Updates installs signed releases throu
 
 ## How it works
 
-Bunlet uses Sparkle for manual updates ([0028](../../decisions/0028-use-sparkle-for-app-updates.md)). **Settings →
+Bunlet uses Sparkle for manual updates ([0028](#decisions)). **Settings →
 About → Check for Updates** reads the appcast at
 `https://github.com/eohnai/bunlet/releases/latest/download/appcast.xml`. Sparkle shows the release, downloads it,
 checks its Ed25519 signature, asks to install and relaunches. Development builds have no feed and say so.
 
 The bundle identifier stays the same across releases. Preferences live outside the bundle, and the hooks run
-launchers outside it ([0043](../../decisions/0043-run-hooks-through-fixed-launchers.md)), so an update keeps both working, even if the app moves.
+launchers outside it ([0043](../sessions/codex-setup.md#decisions)), so an update keeps both working, even if the app moves.
 
 ## Release a version
 
@@ -33,10 +33,19 @@ protected file outside the repository.
 - Publish the ZIP and the appcast together. Mark a release Latest only when it has both.
 - Release builds have an ad-hoc code signature and are not notarized.
 
+## Delivered
+
+- [x] Package signed Sparkle releases and offer manual updates from Settings → About.
+
 ## Open work
+
+- [ ] Restore the update feed and verify **Check for Updates** in a release build. Bunlet 0.2.0 receives HTTP 404 from the private feed.
+
+## Known limitation
 
 - Version 0.1.2 crashes at launch, so its users must download a newer release by hand.
 
 ## Decisions
 
-[0028](../../decisions/0028-use-sparkle-for-app-updates.md).
+- **0028. Use Sparkle for signed in-app updates from About.** The user chose to verify an ad-hoc-signed update before
+  notarizing releases. Keep the updater out of ordinary developer builds. (2026-11-24)

@@ -12,7 +12,7 @@ documentation-only change also gets a result. A newer run cancels an older one f
 
 | Job | Runner | Limit | Work |
 | --- | --- | --- | --- |
-| Workflow | ubuntu-24.04 | 5 min | Validates workflow syntax with a pinned actionlint |
+| Workflow | ubuntu-24.04 | 5 min | Tests and runs the Swift size check, then validates workflow syntax with a pinned actionlint |
 | Tests | macos-26, Xcode 26.5 | 20 min | Runs the full Swift suite, exports test results and production coverage |
 | Build | macos-26, Xcode 26.5 | 15 min | Packages the app and helpers, checks the bundle, uploads one archive and manifest |
 | Helper | macos-26, Xcode 26.5 | 10 min | Downloads that archive, checks its identity and checksums, runs fictional helper process checks |
@@ -25,6 +25,9 @@ coverage, read test results and compute the Required result. Build archives are 
 
 ## Requirements
 
+- Run `python3 scripts/check-swift-size.py` on tracked Swift files in `Sources/` and `Tests/`. A file with 251–300
+  lines warns. A file above 300 fails unless it matches its temporary ceiling. A folder with 11 or more direct
+  Swift files warns. The Workflow job runs the same command and annotates findings. [Size policy](#decisions)
 - Required fails on any failed, cancelled, skipped, missing or malformed job result.
 - No retries, test exclusions, `continue-on-error` or ignored exit codes hide a failure. Missing reports fail the run.
 - The Helper job uses Build's exact archive and never rebuilds. A missing or altered archive fails before anything runs.
@@ -38,19 +41,39 @@ coverage, read test results and compute the Required result. Build archives are 
 - Signing, notarization and publishing, apart from the release workflow.
 - Branch protection and merge rules in repository settings.
 
+## Delivered
+
+- [x] Check Swift file lengths and direct folder counts with the local size command and wire it into the Workflow job.
+- [x] Run workflow validation, Swift tests, packaging, helper and contract checks behind the Required job.
+
 ## Open work
 
-- Approved as directions in [0014](../../decisions/0014-use-comprehensive-github-actions-ci.md) but not built:
-  formatting and selected SwiftLint rules ([0015](../../decisions/0015-adopt-swift-format-and-selected-swiftlint-rules.md)),
-  coverage thresholds, an Intel and multi-version matrix, sanitizers and repeated tests, secret and dependency scanning,
-  automated app startup checks, and merge gates.
-- Two tests fail intermittently when the suite runs in parallel on a busy machine, and pass alone:
-  `versionProbeBoundsItsProcessAndOutput(agent: .codex)` and
-  `connectsAndRemovesHooksFromCleanDesktopConfiguration(agent: .claude)`.
+- [ ] Add formatting and selected SwiftLint checks.
+- [ ] Split the files in the [size exception list](../../../scripts/swift-size-exceptions.json) by responsibility, lowering
+  or removing each ceiling as its file shrinks.
+- [ ] Enforce coverage thresholds.
+- [ ] Exercise Intel and multiple supported toolchain versions in the build matrix.
+- [ ] Run sanitizer checks and repeated tests.
+- [ ] Add secret and dependency scanning.
+- [ ] Check app startup in CI.
+- [ ] Set up repository merge gates for the strict Required result.
+
+Two tests pass in isolation but fail intermittently during parallel runs on a busy machine.
+
+- [ ] Stabilize `versionProbeBoundsItsProcessAndOutput(agent: .codex)` in the parallel suite.
+- [ ] Stabilize `connectsAndRemovesHooksFromCleanDesktopConfiguration(agent: .claude)` in the parallel suite.
+
 - The Settings page renders hold the main actor for 10 to 15 seconds on a CI machine. A test that waits for main-actor
   work needs a limit well above that, such as 60 seconds. It returns as soon as the work is done.
 
 ## Decisions
 
-[0014](../../decisions/0014-use-comprehensive-github-actions-ci.md),
-[0015](../../decisions/0015-adopt-swift-format-and-selected-swiftlint-rules.md).
+- **0014. Use separate GitHub Actions jobs and one strict Required result.** The user chose comprehensive CI for this
+  learning project. A minimal build-and-test job would leave out coverage, compatibility, reusable artifacts,
+  cancellation and native checks. (2026-10-31)
+- **0015. Adopt toolchain swift-format and a pinned SwiftLint with selected rules.** The user approved automated
+  formatting and linting as part of comprehensive CI. The existing guide had left code style to contributors and
+  review. (2026-10-31)
+- **0045. Warn at 251–300 lines, fail above 300 and warn above 10 direct Swift files.** One Python check covers both
+  limits. Existing oversize files have ceilings that can only fall. A folder warning flags a review and leaves grouping
+  to the feature. (2026-12-04)
