@@ -2,7 +2,7 @@ import EventBridge
 import Darwin
 import Foundation
 import Testing
-@testable import Integration
+@testable import AgentSetup
 
 @Suite(.serialized)
 struct ProviderSetupServiceTests {

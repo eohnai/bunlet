@@ -5,7 +5,7 @@ import SessionState
 import SwiftUI
 import Testing
 import Usage
-@testable import AgentActions
+@testable import HookReplies
 @testable import NotchPet
 
 /// Shortcuts, selection and hiding follow the rows the island lists, not every session in the store.

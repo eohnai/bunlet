@@ -1,6 +1,6 @@
 import EventBridge
 import Testing
-@testable import Integration
+@testable import AgentSetup
 
 /// Decision 0026: any well-formed version at or above the floor connects; untested ones say so.
 struct AnyVersionTests {

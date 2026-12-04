@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-@testable import AgentActions
+@testable import HookReplies
 import EventBridge
 
 struct AllowAlwaysTests {

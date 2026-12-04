@@ -1,7 +1,7 @@
 import EventBridge
 import Foundation
 import Testing
-@testable import Integration
+@testable import AgentSetup
 
 /// Decision 0025 setup planning: Codex approvals, the Claude subagent upgrade and Cursor's hooks.json. Pure bytes only.
 struct ReferenceAdoptionPlannerTests {

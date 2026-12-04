@@ -26,10 +26,12 @@ app.
 | `EventBridge` | Agent and hook identities, the version-1 envelope, per-agent adapters, terminal detection, lossless JSON scanning and the Unix socket | nothing |
 | `SessionState` | `SessionStore`, its inbox, and pure presentation rules: ordering, listing, geometry and alerts | `EventBridge` |
 | `Usage` | `UsageStore`, the Codex and Claude Code quota readers, and the transcript watcher, reader and `TranscriptTokenCounter` | `EventBridge` |
-| `Integration` | Health probes, agent path lookup, setup planners, owned transactions and recovery | `EventBridge` |
-| `AgentActions` | Action requests and replies, per-agent reply formats and the interactive transport | `EventBridge`, `SessionState` |
+| `AgentSetup` | Health probes, agent path lookup, setup planners, owned transactions and recovery | `EventBridge` |
+| `HookReplies` | Action requests and replies, per-agent reply formats and the interactive transport | `EventBridge`, `SessionState` |
 | `Pet` | Artwork, packs, imports, preferences, placement and playback rules | nothing |
 | `NotchPet` | App composition, windows, Settings, the menu and app-owned services | all of the above |
+
+The two agent library names describe setup and replies through hooks. [Target names](decisions/0046-name-agent-setup-and-hook-replies.md)
 
 `Pet` imports no session or event types. The app translates session snapshots into pet moods.
 

@@ -1,5 +1,5 @@
 import EventBridge
-import Integration
+import AgentSetup
 import SwiftUI
 
 /// Monitoring switches are separate from connection setup.

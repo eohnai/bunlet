@@ -1,7 +1,7 @@
 import EventBridge
 import Foundation
 import Testing
-@testable import Integration
+@testable import AgentSetup
 
 /// Fictional home and install layout; no real files are read.
 struct AgentPathLocatorTests {

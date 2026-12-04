@@ -1,15 +1,15 @@
 {
+  "Sources/AgentSetup/HookFiles.swift": 352,
+  "Sources/AgentSetup/HookGroupEdits.swift": 347,
+  "Sources/AgentSetup/ProviderHookTransaction.swift": 353,
   "Sources/BunletApp/DesktopPet/PetPanelController.swift": 485,
   "Sources/BunletApp/Island/NotchPanelController.swift": 682,
   "Sources/BunletApp/Island/NotchSessionView.swift": 370,
   "Sources/BunletApp/Settings/BunletSettings.swift": 334,
   "Sources/BunletApp/Settings/Connections/ProviderSetupController.swift": 363,
   "Sources/EventBridge/HookEnvelopeV1.swift": 476,
-  "Sources/Integration/HookFiles.swift": 352,
-  "Sources/Integration/HookGroupEdits.swift": 347,
-  "Sources/Integration/ProviderHookTransaction.swift": 353,
   "Sources/SessionState/SessionStore.swift": 432,
+  "Tests/AgentSetupTests/ProviderSetupServiceTests.swift": 366,
   "Tests/EventBridgeTests/ContractAndSocketTests.swift": 370,
-  "Tests/IntegrationTests/ProviderSetupServiceTests.swift": 366,
   "Tests/SessionStateTests/SessionStoreTests.swift": 650
 }

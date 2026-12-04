@@ -1,7 +1,7 @@
 import AppKit
 import Darwin
 import EventBridge
-import Integration
+import AgentSetup
 import Observation
 import SessionState
 import SwiftUI

@@ -1,6 +1,6 @@
 import AppKit
 import Combine
-import Integration
+import AgentSetup
 import Pet
 import SwiftUI
 import Usage

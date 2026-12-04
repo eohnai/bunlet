@@ -21,7 +21,7 @@ Those skills assume iOS 17, MVVM, and XCTest. This project uses none of those, s
   Example: `NotchPanelController`, `PetSettingsController`.
 - Add a view model only where a view owns state ([D3](DECISIONS.md#d3-add-view-models-only-where-a-view-owns-state)). Read-only views observe stores directly.
 - Give each module one concern.
-  Example: `SessionState` owns sessions, `Usage` owns allowance data, and `Integration` owns health evidence and probes.
+  Example: `SessionState` owns sessions, `Usage` owns allowance data, and `AgentSetup` owns health evidence and probes.
 - Write each rule once.
   Example: `AgentPathLocator` implements executable search once, with explicit health/usage policies preserving the existing caller rules.
   Other copies are listed in review L1.

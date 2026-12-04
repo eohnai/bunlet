@@ -28,21 +28,21 @@ let package = Package(
     targets: [
         .target(name: "Pet", resources: [.process("Resources")]),
         .target(name: "EventBridge"),
-        .target(name: "Integration", dependencies: ["EventBridge"]),
+        .target(name: "AgentSetup", dependencies: ["EventBridge"]),
         .target(name: "Usage", dependencies: ["EventBridge"]),
         .target(name: "SessionState", dependencies: ["EventBridge"]),
-        .target(name: "AgentActions", dependencies: ["EventBridge", "SessionState"]),
+        .target(name: "HookReplies", dependencies: ["EventBridge", "SessionState"]),
         .executableTarget(name: "NotchPet",
-                          dependencies: ["Pet", "EventBridge", "SessionState", "Usage", "Integration", "AgentActions"] + sparkleDependencies,
+                          dependencies: ["Pet", "EventBridge", "SessionState", "Usage", "AgentSetup", "HookReplies"] + sparkleDependencies,
                           path: "Sources/BunletApp", resources: [.process("Resources")], linkerSettings: sparkleLinkerSettings),
         .executableTarget(name: "NotchPetHook", dependencies: ["EventBridge"]),
         .executableTarget(name: "NotchPetStatusLine"),
-        .executableTarget(name: "NotchPetActionHook", dependencies: ["AgentActions"]),
+        .executableTarget(name: "NotchPetActionHook", dependencies: ["HookReplies"]),
         .testTarget(name: "EventBridgeTests", dependencies: ["EventBridge"]),
         .testTarget(name: "PetTests", dependencies: ["Pet"]),
-        .testTarget(name: "NotchPetTests", dependencies: ["NotchPet", "EventBridge", "SessionState", "Integration", "AgentActions"]),
+        .testTarget(name: "NotchPetTests", dependencies: ["NotchPet", "EventBridge", "SessionState", "AgentSetup", "HookReplies"]),
         .testTarget(name: "UsageTests", dependencies: ["Usage", "EventBridge"]),
-        .testTarget(name: "IntegrationTests", dependencies: ["Integration", "SessionState", "EventBridge"]),
-        .testTarget(name: "SessionStateTests", dependencies: ["SessionState", "EventBridge", "Integration"])
+        .testTarget(name: "AgentSetupTests", dependencies: ["AgentSetup", "SessionState", "EventBridge"]),
+        .testTarget(name: "SessionStateTests", dependencies: ["SessionState", "EventBridge", "AgentSetup"])
     ] + sparkleTargets
 )
