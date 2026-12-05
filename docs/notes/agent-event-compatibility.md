@@ -4,6 +4,9 @@ What Codex and Claude Code hooks were observed to send, and how Otty pane identi
 2026-10-22. The [event contract](../contracts/agent-events-v1.md) is built on these findings. An inherited
 `OTTY_PANE_ID` can be stale, so pane identity needs live validation.
 
+This is a dated record. Its requirements for later tasks were written before Bunlet had adapters, setup or navigation. The
+[specs](../specs/README.md) describe what Bunlet does now.
+
 ## Evidence boundaries
 
 - **Runtime** means the installed agent dispatched a hook during a controlled local run.

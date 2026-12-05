@@ -5,7 +5,7 @@ Checked on 2026-10-22. The [Codex](../specs/usage/codex-allowance.md) and [Claud
 Codex returned account usage through its installed App Server without starting a thread or turn.
 Claude Code supports the documented status-line fields, but this investigation did not obtain a live quota payload.
 Bunlet now asks Claude Code directly instead ([below](#claude-get_usage-request)).
-The installed Claude account is eligible according to documentation. Runtime forwarding still needs verification.
+Status-line forwarding is no longer used, so the sections about it are a dated record.
 
 This investigation adds no application code and accepts no architecture proposal.
 Read the [event compatibility record](agent-event-compatibility.md) for session and pane findings.

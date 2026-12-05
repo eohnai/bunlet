@@ -8,8 +8,9 @@ summary: The island keeps its state across displays, Spaces, fullscreen and slee
 
 **Displays and sleep.** The app keeps one hosting view for the island across hiding, display changes, sleep and Spaces,
 so selection, field focus and drafts survive. The header height, cutout width and frame update for the current display
-without replacing the view. Bunlet prefers a display with a physical notch, then the previous display if it is still
-connected, then the main display. The panel joins all Spaces and shows beside fullscreen apps unless **Hide in
+without replacing the view. With **Display preference** set to Main display, the island stays on the display with the
+menu bar. Automatic follows the display that holds the active app's front window, and uses the main display when it finds
+none. The panel joins all Spaces and shows beside fullscreen apps unless **Hide in
 fullscreen** is on. Then the closed island hides until the pointer rests on its spot
 ([session island](session-island.md#how-it-works)). Sleep hides the panel and wake restores it. While the pet is out, the island stays hidden until the
 pet returns.

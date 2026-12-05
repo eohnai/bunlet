@@ -7,10 +7,10 @@ summary: A white lionhead rabbit docks in the island, comes out onto the desktop
 ## How it works
 
 Bunlet ships an original white lionhead rabbit as its default pet. The pet lives in the island. Dragging the closed
-pill down more than 50 points, or choosing **Show Pet**, brings it out onto the desktop and hides the island. Dragging
-the pet back over the island, or choosing **Return Pet**, docks it again and shows the island
-([0020](#decisions)). The pet takes the pointer only where its artwork is opaque.
-The **Show pet on desktop** switch in Settings performs the same actions and follows docking changes made by dragging.
+pill down more than 50 points, or turning on **Show pet on desktop** in Settings, brings it out onto the desktop and
+hides the island. Dragging the pet back over the island, or turning the switch off, docks it again and shows the island
+([0020](#decisions)). The switch follows changes made by dragging. The pet takes the pointer only where its artwork is
+opaque.
 The switch is disabled if the app has no artwork or no island to dock with.
 
 `PetSessionAdapter` turns session snapshots into a mood: idle, working, attention, response ready, failed or ended.
@@ -18,13 +18,13 @@ Attention wins over working, working over failed, and failed over response ready
 The mood follows the sessions the island lists ([0032](../notch/session-island.md#decisions)), so
 a hidden session does not change it. Ended sessions are never listed, so Ended shows when every session has ended.
 The pet panel lists the same sessions as the island.
-Each mood picks a pose from the artwork's seven rows: idle, play, sleep, running, attention, complete and drag. A
-response-ready cue plays once per finished response. A text badge spells out attention, failed and ended, so the
-meaning survives artwork that has only an idle frame.
+Working uses the running pose, attention uses its own, and every other mood uses idle. Dragging and the response-ready cue
+have their own poses. The cue plays once per finished response. The play and sleep rows are accepted but not used yet. A
+text badge names every mood except idle, so the meaning survives artwork that has only an idle frame.
 
-Settings → Pets and Icons sets the pet's size from 50% to 150%. Bunlet saves the size, the selected artwork, the sound choice and the
-desktop position. The position is stored per display as a normalized origin, and is clamped back on screen after
-display changes, wake and Space changes.
+Settings → Pets and Icons sets the pet's size from 50% to 150%. Bunlet saves the size, the selected artwork and one
+desktop position. The position is a display and a relative point on it. It is clamped back on screen after display
+changes, wake and Space changes.
 
 ## Requirements
 
@@ -44,7 +44,7 @@ display changes, wake and Space changes.
 
 ## Open work
 
-- [ ] Drag the rabbit out and back, then repeat with Show Pet and Return Pet.
+- [ ] Drag the rabbit out and back, then repeat with the **Show pet on desktop** switch.
 - [ ] Check pet placement across display changes, Spaces, sleep and wake.
 - [ ] Exercise each mood and confirm the response-ready cue plays once per finished response.
 - [ ] Check Reduce Motion and hidden or asleep playback.

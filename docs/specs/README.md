@@ -7,7 +7,7 @@ designs, see Git history. [Documentation policy](automation/project-records.md#d
 Feature specs use checked tasks for delivered work. Unchecked tasks under **Open work** cover remaining implementation and verification.
 
 For build instructions, see the [contributor guide](../../CONTRIBUTING.md). The [project status](../STATUS.md) lists
-known issues and current priorities. The [architecture guide](../ARCHITECTURE.md) maps features to modules.
+current work and next steps. Known problems are under **Open work** in each spec. The [architecture guide](../ARCHITECTURE.md) maps features to modules.
 
 Bunlet reads local transcripts only while token counting is on. It changes agent configuration through its own
 reversible entries and never reads credentials. [Token counting policy](telemetry/statistics.md#decisions)

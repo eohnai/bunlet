@@ -47,7 +47,8 @@ python3 scripts/check-event-bridge.py
 
 ## Project documentation
 
-Start with the [project status](docs/STATUS.md) for known issues and the [spec index](docs/specs/README.md) for the
-feature you're changing. Each spec explains its design choices or links to an existing decision. The [architecture guide](docs/ARCHITECTURE.md)
-describes which modules own session state, agent connections and pet playback. Read the
+Start with the [project status](docs/STATUS.md) for current work and the [spec index](docs/specs/README.md) for the
+feature you're changing. Each spec lists its known problems under **Open work** and its design choices under
+**Decisions**. The [architecture guide](docs/ARCHITECTURE.md) describes which modules own session state, agent
+connections and pet playback. Read the
 [Swift practices](docs/SWIFT-PRACTICES.md) before writing or reviewing Swift.

@@ -165,7 +165,7 @@ All cards use the card border/fill from the palette. Headers are 5×8 padding wi
 
 | Reference element | Bunlet |
 | --- | --- |
-| Window, shape, sizes, timings, colors, type | Same values, drawn with SwiftUI/AppKit |
+| Window, shape, sizes, timings, colors, type | Mostly the same values, drawn with SwiftUI/AppKit. The window is 760 wide, the panel defaults to 724 wide and 280 high, and the pill follows 0.1.50 ([session island](../specs/notch/session-island.md#decisions)) |
 | Phase icons, app logo, provider logos | Bunlet's own icons at the same sizes. Row badges show the bundled Codex and Claude logos, and Cursor's is text only. The idle logo and menu bar icon are the SF Symbols hare |
 | Pill label and count | Same, with Bunlet's app name |
 | Usage percentage | Bunlet defaults to [percent remaining](../specs/notch/allowance-strip.md#reading-a-badge). |
@@ -175,14 +175,14 @@ All cards use the card border/fill from the palette. Headers are 5×8 padding wi
 | Elapsed chip | Bunlet times the current prompt turn, from `UserPromptSubmit` to `Stop` |
 | Status word | Only failed (red) and ended show a word. Neither app has an unknown state ([0035](../specs/sessions/session-state.md#decisions)) |
 | Session order and visibility | Confirmed requests first. Listing follows the reference's rules ([0032](../specs/notch/session-island.md#decisions)), but waiting requests are never removed |
-| Approval/question buttons | Only for verified local channels: Claude, and Codex when **Approve in** is Bunlet. Otherwise the card shows "Jump to terminal" guidance |
+| Approval/question buttons | Only for verified local channels: Claude, and Codex when **Codex approval location** is Bunlet. Otherwise the card gives terminal guidance and **Return to session** |
 | Always allow | Shown when Claude sends permission suggestions. Plan confirmation is omitted |
 | Follow-up | Claude's Stop-hook reply window first, then typed only into an Otty or tmux pane ([0025](../specs/actions/local-responses.md#decisions)) |
 | Subagents, token totals | A subagent count under the session, and today's Claude Code and Codex tokens on the right of the top row while counting is on |
 | Sound toggle | Between Clear all and Settings |
 | Remote badge, update tag, SSH/cloud status | Omitted |
 | Shortcuts | Seven rebindable shortcuts, and Esc collapses |
-| Drag pill down to detach pet | Same 50-point threshold. The pet follows the pointer and the island hides. Releasing over the pill docks it: the pet window hides and the island returns. Show Pet brings it back to its last desktop spot. Without Notch the pet always stays on the desktop |
+| Drag pill down to detach pet | Same 50-point threshold. The pet follows the pointer and the island hides. Releasing over the pill docks it: the pet window hides and the island returns. **Show pet on desktop** in Settings brings it back to its last desktop spot |
 | Warm-up open/close on launch | Omitted |
 
 ## Settings window
@@ -272,6 +272,6 @@ outside this adoption. Pets and Icons contains pet controls only. [Settings deci
   cards as the island. Clicking a row jumps to the terminal. Empty state: centered "No sessions" at 45% white.
 
 The reference ships a default pet that users replace by dropping a same-named PNG into a folder. Bunlet also ships a default,
-its own white lionhead rabbit. Pets and Icons → Desktop Pet → Choose Image… (or a sprite sheet or pack) replaces it. The pet is part of the app ([0020](../specs/pets/pet.md#decisions)): it docks in the island
-and comes out by dragging the pill down or with Show Pet. Its bubble shows the existing mood label (attention yellow,
+its own white lionhead rabbit. Pets and Icons → Custom Pet → Import… replaces it with an image, sprite sheet or pack. The pet is part of the app ([0020](../specs/pets/pet.md#decisions)): it docks in the island
+and comes out by dragging the pill down or with **Show pet on desktop**. Its bubble shows the existing mood label (attention yellow,
 response ready green, failed red).

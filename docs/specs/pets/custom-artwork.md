@@ -11,11 +11,11 @@ when there are imports. **Import** offers three formats. Each produces the same 
 ([0006](#decisions)): a `manifest.json` with named PNG frames. Packs hold data
 only, never executable code.
 
-- **Import Pet Pack** loads a folder with `manifest.json` and its frames.
-- **Animate PNG** turns one transparent PNG into six 256-pixel frames for each of the seven poses, 150 ms per frame,
+- **Pet pack** loads a folder with `manifest.json` and its frames.
+- **PNG image** turns one transparent PNG into six 256-pixel frames for each of the seven poses, 150 ms per frame,
   using only translation, rotation and scaling of the original pixels. The PNG must have alpha, visible content and some
   transparency. It can be at most 2 MiB encoded, 1 to 1,024 pixels per side, and 4 MiB decoded.
-- **Import Sprite Sheet** slices a PNG with exactly seven equal-height rows (idle, play, sleep, running, attention,
+- **Sprite sheet** slices a PNG with exactly seven equal-height rows (idle, play, sleep, running, attention,
   complete, drag) of square cells. Transparent trailing padding is allowed, but gaps before visible cells are rejected.
   An empty optional row falls back to idle, and an empty idle row is invalid. Cells are 1 to 1,024 pixels, with up to 64
   columns, the sheet is at most 8,192 pixels per side, 16 MiB encoded and 32 MiB decoded, and the result keeps at most

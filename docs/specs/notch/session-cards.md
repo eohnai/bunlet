@@ -23,7 +23,7 @@ Clicking a row jumps to the session's terminal or app ([pane navigation](../sess
 the island. A **⋯** chip shows the full path, session ID and refresh time.
 
 A request with no local reply channel shows a card with the tool name, "Pending approval" or "Pending question",
-terminal guidance and **Jump to terminal**. A request with a verified channel shows only its [action card](../README.md#actions).
+terminal guidance and **Return to session**. A request with a verified channel shows only its [action card](../README.md#actions).
 
 ## Requirements
 

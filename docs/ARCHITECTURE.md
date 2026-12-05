@@ -19,6 +19,21 @@ instead, and each launch of Bunlet points the launchers at its own helpers. Hook
 Bunlet updates, moves, or another copy starts ([0043](specs/sessions/codex-setup.md#decisions)). The old status-line wrapper still names the helper inside the
 app.
 
+## Names
+
+The app is called Bunlet, and its source folder is `Sources/BunletApp/`. These parts keep the older name NotchPet:
+
+| Name | Why it stays |
+| --- | --- |
+| `NotchPet` Swift target and app executable | Packaging and the app's resource bundles use it |
+| `NotchPetHook`, `NotchPetActionHook` and `NotchPetStatusLine` helpers | Installed hooks and old status lines can name them |
+| `~/Library/Application Support/NotchPet/` | It holds imported pets, token totals, setup records and hook launchers |
+| Bundle identifier `local.notchpet.dev` | Preferences are saved under it |
+| `notch-pet` in the socket folder and build folder | The app and its helper must agree on the socket path |
+
+Renaming one can break packaging, installed hooks or saved data, so it needs a decision first.
+([0016 and 0046](specs/settings/settings.md#decisions))
+
 ## Targets
 
 | Target | Owns | Depends on |
@@ -30,8 +45,6 @@ app.
 | `HookReplies` | Action requests and replies, per-agent reply formats and the interactive transport | `EventBridge`, `SessionState` |
 | `Pet` | Artwork, packs, imports, preferences, placement and playback rules | nothing |
 | `NotchPet` | App composition, windows, Settings, the menu and app-owned services | all of the above |
-
-The two agent library names describe setup and replies through hooks. [Target names](specs/settings/settings.md#decisions)
 
 `Pet` imports no session or event types. The app translates session snapshots into pet moods.
 
@@ -69,7 +82,9 @@ follows whether the open island has at least two visible sessions.
 
 The island window is 760 points wide, or wider when **Maximum panel width** needs more room. The closed shape uses
 the same dimensions for drawing and hit testing. **Notch width** adjusts it and is 0 by default. `IslandVisibility`
-decides whether a closed island shows, waits for the pointer to reveal it, or stays hidden. Hiding uses the full list returned by `BunletSettings.visibleSessions`. The open island keeps collapsed project IDs and selection in `NotchWindowState`. Its row actions use the visible rows of `IslandSessionList`. For **Auto-hide at idle**,
+decides whether a closed island shows, waits for the pointer to reveal it, or stays hidden. Hiding uses the full list
+returned by `BunletSettings.visibleSessions`. The open island keeps collapsed project IDs and selection in
+`NotchWindowState`. Its row actions use the visible rows of `IslandSessionList`. For **Auto-hide at idle**,
 `NotchPanelController` measures quiet time from `SessionStore.lastEventReceiptNs`, the receipt time of the last
 accepted event ([0037](specs/settings/settings.md#decisions)).
 
