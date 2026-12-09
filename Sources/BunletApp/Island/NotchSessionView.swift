@@ -140,7 +140,7 @@ struct NotchSessionView: View {
         return NotchTopRow(sideWidth: sideWidth, notchWidth: notchWidth) {
             if expanded && isVisible && !isSleeping {
                 NotchAllowanceStrip(store: usageStore, activeProviders: shownLimitProviders,
-                                    showsUsed: settings?.usageValue == .used)
+                                    showsUsed: settings?.usageValue == .used, onToggleUsed: settings.map { s in { s.toggleUsageValue() } })
                     .padding(.trailing, windowState.hasNotch ? 6 : 0)
             }
         } trailing: {

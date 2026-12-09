@@ -16,7 +16,8 @@ A badge such as `5h 96% 3h45m` shows the 5-hour allowance and time until reset. 
 or neither window exists, the badge shows `5h unavailable` in gray.
 
 Bunlet stores the reported percentage used. By default the badge shows how much remains, rounding down to avoid
-overstating the allowance. Settings can show percent used instead. The color follows percent remaining. It is green above 50%, yellow from 20% through 50%, and red below 20%.
+overstating the allowance. Clicking any quota badge switches between percent left and percent used for all badges,
+updating the same Display setting. The color follows percent remaining. It is green above 50%, yellow from 20% through 50%, and red below 20%.
 
 The countdown updates every 30 seconds while the panel is open. Two full badges fit beside a 179-point notch on a
 1470-point screen. As space narrows, the badges drop the countdown first, then the window label. A dash marks missing
@@ -50,6 +51,7 @@ accounts. An agent that is not installed shows a badge only while it has a liste
 - [ ] Narrow the panel and check both compact badge layouts and the token count on screen.
 - [ ] Close the last session for a provider and check the badge against its cached reading.
 - [ ] Observe a reset and check the badge against the provider-specific reset rules above.
+- [ ] Click a quota badge on screen and verify it switches percent left/used in sync with Display settings.
 
 ## Decisions
 
