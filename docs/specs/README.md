@@ -22,6 +22,7 @@ reversible entries and never reads credentials. [Token counting policy](telemetr
 - [Monitoring controls](sessions/monitoring-controls.md) describes what happens when you pause or resume an agent.
 - [Pane navigation](sessions/pane-navigation.md) explains how Bunlet finds the terminal pane or app for a session.
 - [Desktop coding sessions](sessions/desktop-coding-sessions.md) covers setup and return navigation for ChatGPT and Claude Desktop.
+- [Antigravity setup](sessions/antigravity-setup.md) covers `~/.gemini/config/hooks.json` setup, observation and return navigation for Antigravity App, IDE and CLI.
 
 ## Notch
 
