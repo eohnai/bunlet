@@ -59,7 +59,11 @@ public struct ProviderSetupService: Sendable {
                 if try HookFileDirectory.exists(context.configurationDirectory) {
                     _ = try HookFileDirectory(context.configurationDirectory)
                 } else {
-                    _ = try HookFileDirectory(context.configurationDirectory.deletingLastPathComponent())
+                    var ancestor = context.configurationDirectory.deletingLastPathComponent()
+                    while ancestor.path != "/", !(try HookFileDirectory.exists(ancestor)) {
+                        ancestor = ancestor.deletingLastPathComponent()
+                    }
+                    _ = try HookFileDirectory(ancestor)
                 }
                 return true
             } catch { return false }
@@ -148,8 +152,8 @@ public struct ProviderSetupService: Sendable {
             policy = await qualification.inspectPolicy(executable, context.configurationDirectory)
         } else if context.agent == .codex {
             policy = await CodexHookPolicyProbe.inspect(executable: executable, configuration: context.configurationDirectory)
-        } else if context.agent == .cursor {
-            // Cursor exposes no hook policy Bunlet can read; the documented binding decides.
+        } else if context.agent == .cursor || context.agent == .antigravity {
+            // Cursor and Antigravity expose no hook policy Bunlet can read; the documented binding decides.
             policy = .unverified
         } else {
             let worker = Task.detached(priority: .utility) { Self.inspectClaudePolicy(context) }

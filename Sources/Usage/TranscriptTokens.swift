@@ -54,7 +54,7 @@ enum TranscriptParser {
         switch agent {
         case .claude: Data(#""usage""#.utf8)
         case .codex: Data(#""token_count""#.utf8)
-        case .cursor: nil
+        case .cursor, .antigravity: nil
         }
     }
 
@@ -63,7 +63,7 @@ enum TranscriptParser {
         switch agent {
         case .claude: claude(line)
         case .codex: codex(line, previous: &codexTotal)
-        case .cursor: .ignored
+        case .cursor, .antigravity: .ignored
         }
     }
 

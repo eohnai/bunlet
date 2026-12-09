@@ -144,6 +144,9 @@ public enum IntegrationHealthProbe {
     private static func readVersion(agent: Agent, executableURL: URL?) -> IntegrationVersionEvidence {
         guard let executableURL else { return .unavailable(.executableNotFound) }
         guard executableURL.isFileURL else { return .unavailable(.launchFailed) }
+        if agent == .antigravity, executableURL.pathExtension == "app" {
+            return AntigravityHookPlanner.readBundleVersion(executableURL)
+        }
         let process = Process()
         let output = Pipe()
         let fd = output.fileHandleForReading.fileDescriptor
@@ -210,6 +213,10 @@ public enum IntegrationHealthProbe {
         case .cursor:
             guard words.count == 1 else { return .unavailable(.invalidOutput) }
             version = String(words[0])
+        case .antigravity:
+            if words.count == 1 { version = String(words[0]) }
+            else if words.count == 2, ["agy", "antigravity"].contains(words[0].lowercased()) { version = String(words[1]) }
+            else { return .unavailable(.invalidOutput) }
         }
         guard agent.isVersion(version) else { return .unavailable(.invalidOutput) }
         return .reported(version)
@@ -246,6 +253,7 @@ public enum IntegrationHealthProbe {
         do { value = try JSONSerialization.jsonObject(with: data, options: [.fragmentsAllowed]) }
         catch { return .unavailable(.malformed) }
         guard let root = value as? [String: Any] else { return .unavailable(.unsupportedShape) }
+        if agent == .antigravity { return AntigravityHookPlanner.readConfiguration(root) }
         // Inspect only the hooks subtree. Never expose other fields, hook commands or decoder errors.
         guard let rawHooks = root["hooks"] else { return .recognizedShape(eventCount: 0, commandCount: 0) }
         guard let hooks = rawHooks as? [String: Any] else { return .unavailable(.unsupportedShape) }

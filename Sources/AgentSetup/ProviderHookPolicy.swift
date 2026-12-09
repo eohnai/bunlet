@@ -19,7 +19,7 @@ public enum ProviderHookPolicy {
     public static func minimumVersion(_ agent: Agent) -> String? {
         switch agent {
         case .codex: "0.129.0"
-        case .claude, .cursor: nil
+        case .claude, .cursor, .antigravity: nil
         }
     }
 
@@ -28,7 +28,7 @@ public enum ProviderHookPolicy {
         switch agent {
         case .codex: ["0.163.0", "0.164.0"]
         case .claude: ["2.1.306"]
-        case .cursor: []
+        case .cursor, .antigravity: []
         }
     }
 

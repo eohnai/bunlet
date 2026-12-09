@@ -189,6 +189,7 @@ struct ProviderBadge: View {
         case .codex: IslandPalette.codex
         case .claude: IslandPalette.claude
         case .cursor: IslandPalette.cursor
+        case .antigravity: IslandPalette.antigravity
         }
         HStack(spacing: 5) {
             if let logo {

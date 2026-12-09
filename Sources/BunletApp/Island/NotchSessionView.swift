@@ -78,7 +78,7 @@ struct NotchSessionView: View {
             switch provider {
             case .codex: settings?.showCodexLimits ?? true
             case .claude: settings?.showClaudeLimits ?? true
-            case .cursor: false // Cursor CLI reports no usage limits to Bunlet.
+            case .cursor, .antigravity: false // Cursor and Antigravity report no usage limits to Bunlet.
             }
         }
     }

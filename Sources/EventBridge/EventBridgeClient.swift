@@ -27,11 +27,24 @@ public struct EventBridgeClient: Sendable {
 
 /// A hook invocation always fails silently and never returns an approval decision.
 public enum HookHelper {
+    /// Antigravity parses hook stdout with strict protojson. Emitting `{}` avoids parse-error log noise
+    /// while leaving every permission and continuation decision untouched (never emitting `"allow"`).
+    public static func stdoutPayload(for agent: Agent) -> Data? {
+        agent == .antigravity ? Data("{}\n".utf8) : nil
+    }
+
     public static func run(arguments: [String], environment: [String: String], enteredAt: UInt64) {
         let total = enteredAt + 250_000_000
+        guard arguments.count == 2, arguments[0] == "--agent",
+              let agent = Agent(rawValue: arguments[1]) else { return }
+        defer {
+            if let payload = stdoutPayload(for: agent) {
+                _ = payload.withUnsafeBytes { bytes in
+                    Darwin.write(STDOUT_FILENO, bytes.baseAddress, bytes.count)
+                }
+            }
+        }
         do {
-            guard arguments.count == 2, arguments[0] == "--agent",
-                  let agent = Agent(rawValue: arguments[1]) else { return }
             let flags = fcntl(STDIN_FILENO, F_GETFL)
             guard flags >= 0, fcntl(STDIN_FILENO, F_SETFL, flags | O_NONBLOCK) == 0 else { return }
             defer { _ = fcntl(STDIN_FILENO, F_SETFL, flags) }
@@ -43,7 +56,7 @@ public enum HookHelper {
             try EventBridgeClient().send(envelope, until: total)
             try checkDeadline(total)
         } catch {
-            // No stdout, stderr, retries, acknowledgement, or spool.
+            // No stderr, retries, acknowledgement, or spool.
         }
     }
 }

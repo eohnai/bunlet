@@ -53,7 +53,7 @@ struct SettingsLayoutTests {
         try render(view, name: "pets-imported", minimum: minimum)
     }
 
-    @Test(arguments: [Agent.claude, .codex, .cursor], [false, true])
+    @Test(arguments: [Agent.claude, .codex, .cursor, .antigravity], [false, true])
     func rendersEachAgentDetailAtBothWindowWidths(agent: Agent, minimum: Bool) throws {
         let fixture = try Fixture()
         defer { fixture.cleanUp() }
@@ -117,7 +117,7 @@ struct SettingsLayoutTests {
             settings = BunletSettings(defaults: defaults)
             let monitoring = ProviderMonitoringModel(defaults: defaults) { _ in }
             self.monitoring = monitoring
-            let providers = Dictionary(uniqueKeysWithValues: [Agent.claude, .codex, .cursor].map { agent in
+            let providers = Dictionary(uniqueKeysWithValues: [Agent.claude, .codex, .cursor, .antigravity].map { agent in
                 (agent, ProviderSetupController(agent: agent, onConnected: {}, onInspection: { _ in }))
             })
             self.providers = providers
@@ -131,6 +131,7 @@ struct SettingsLayoutTests {
                                          quit: {}, updater: BunletUpdater(), desktopPetMode: { desktopPetVisible },
                                          codex: { providers[.codex] },
                                          claude: { providers[.claude] }, cursor: { providers[.cursor] },
+                                         antigravity: { providers[.antigravity] },
                                          monitoring: { monitoring }, quota: { quota }, petLibrary: { library },
                                          navigation: { navigation }, tokens: { statistics })
         }
