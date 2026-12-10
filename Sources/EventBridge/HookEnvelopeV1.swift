@@ -1,7 +1,7 @@
 import Foundation
 
 public enum BridgeError: Error {
-    case invalidMessage, timeout, unavailable, unsafeEndpoint
+    case invalidMessage, ignoredEvent, timeout, unavailable, unsafeEndpoint
 }
 
 /// The wire contract. Provider projection and shared session meanings are separate concerns.
@@ -189,8 +189,8 @@ public struct HookEnvelopeV1: Encodable, Sendable {
         guard promptPreview == nil || hook == .userPromptSubmit, replyPreview == nil || hook == .stop else {
             throw BridgeError.invalidMessage
         }
-        // Only Claude reports failed turns (decision 0030); the other agents' hooks have no such event.
-        guard hook != .stopFailure || agent == .claude else { throw BridgeError.invalidMessage }
+        // Claude and Antigravity report failed turns; the other agents' hooks have no such event.
+        guard hook != .stopFailure || agent == .claude || agent == .antigravity else { throw BridgeError.invalidMessage }
         // Subagent events must name their subagent; no other event may carry one.
         let agentID = try string("agent_id", 256, required: hook.isSubagent)
         guard agentID == nil || hook.isSubagent else { throw BridgeError.invalidMessage }
@@ -242,12 +242,10 @@ public struct HookEnvelopeV1: Encodable, Sendable {
 
     static func project(rawHook: Data, agent: Agent, terminal: Terminal?, deadline: UInt64?) throws -> Self {
         switch agent {
-        case .codex:
-            return try CodexEventAdapter.project(rawHook: rawHook, terminal: terminal, deadline: deadline)
-        case .claude:
-            return try ClaudeEventAdapter.project(rawHook: rawHook, terminal: terminal, deadline: deadline)
-        case .cursor:
-            return try CursorEventAdapter.project(rawHook: rawHook, terminal: terminal, deadline: deadline)
+        case .codex: return try CodexEventAdapter.project(rawHook: rawHook, terminal: terminal, deadline: deadline)
+        case .claude: return try ClaudeEventAdapter.project(rawHook: rawHook, terminal: terminal, deadline: deadline)
+        case .cursor: return try CursorEventAdapter.project(rawHook: rawHook, terminal: terminal, deadline: deadline)
+        case .antigravity: return try AntigravityEventAdapter.project(rawHook: rawHook, terminal: terminal, deadline: deadline)
         }
     }
 

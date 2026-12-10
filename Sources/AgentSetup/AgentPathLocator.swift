@@ -84,6 +84,10 @@ public enum AgentPathLocator {
             return nil
         case .cursor:
             return nil
+        case .antigravity:
+            let plist = application.appendingPathComponent("Contents/Info.plist")
+            return isExecutable(application.appendingPathComponent("Contents/MacOS/Antigravity").path) ||
+                FileManager.default.fileExists(atPath: plist.path) ? application : nil
         }
     }
 
@@ -96,7 +100,9 @@ public enum AgentPathLocator {
             .sorted { nodeVersion($1).lexicographicallyPrecedes(nodeVersion($0)) }
             .prefix(nvmVersionLimit)
             .map { "\(nvmRoot)/\($0)/bin" }
-        return [path(".local/bin"), "/opt/homebrew/bin", "/usr/local/bin",
+        return [path(".local/bin"), path(".gemini/antigravity/bin"),
+                path("Library/Application Support/Antigravity/bin"),
+                "/opt/homebrew/bin", "/usr/local/bin",
                 path(".bun/bin"), path(".volta/bin"), path(".npm-global/bin")] + nvm
     }
 

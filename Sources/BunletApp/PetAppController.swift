@@ -25,6 +25,7 @@ final class PetAppController: NSObject, NSApplicationDelegate {
     private(set) var codexSetup: ProviderSetupController?
     private(set) var claudeSetup: ProviderSetupController?
     private(set) var cursorSetup: ProviderSetupController?
+    private(set) var antigravitySetup: ProviderSetupController?
     @ObservationIgnored private(set) lazy var providerMonitoring: ProviderMonitoringModel = ProviderMonitoringModel(defaults: defaults) { [weak self] enabled in
         guard let self else { return }
         self.agents?.setEnabledProviders(enabled)
@@ -114,6 +115,7 @@ final class PetAppController: NSObject, NSApplicationDelegate {
             readCodex: { [weak self] in self?.codexSetup },
             readClaude: { [weak self] in self?.claudeSetup },
             readCursor: { [weak self] in self?.cursorSetup },
+            readAntigravity: { [weak self] in self?.antigravitySetup },
             readMonitoring: { [weak self] in self?.providerMonitoring },
             readQuota: { [weak self] in self?.usage },
             onCheckClaudeLimits: { [weak self] in self?.agents?.readClaudeLimits() },
@@ -166,6 +168,7 @@ final class PetAppController: NSObject, NSApplicationDelegate {
         case .codex: codexSetup
         case .claude: claudeSetup
         case .cursor: cursorSetup
+        case .antigravity: antigravitySetup
         }
     }
 
@@ -186,6 +189,7 @@ final class PetAppController: NSObject, NSApplicationDelegate {
             if codexSetup == nil { codexSetup = makeProviderSetup(.codex) }
             if claudeSetup == nil { claudeSetup = makeProviderSetup(.claude) }
             if cursorSetup == nil { cursorSetup = makeProviderSetup(.cursor) }
+            if antigravitySetup == nil { antigravitySetup = makeProviderSetup(.antigravity) }
             updateAutomaticSetup(providerMonitoring.enabledProviders)
         } else {
             updateAutomaticSetup([])
@@ -193,6 +197,7 @@ final class PetAppController: NSObject, NSApplicationDelegate {
             codexSetup = nil
             claudeSetup = nil
             cursorSetup = nil
+            antigravitySetup = nil
         }
         var active = installed
         if !monitoring { active.remove(.agents) }

@@ -55,6 +55,7 @@ struct AppSettingsActions {
     var codex: () -> ProviderSetupController? = { nil }
     var claude: () -> ProviderSetupController? = { nil }
     var cursor: () -> ProviderSetupController? = { nil }
+    var antigravity: () -> ProviderSetupController? = { nil }
     var monitoring: () -> ProviderMonitoringModel? = { nil }
     var quota: () -> UsageStore? = { nil }
     var checkClaudeLimits: () -> Void = {}

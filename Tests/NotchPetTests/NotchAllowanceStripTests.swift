@@ -44,7 +44,7 @@ struct NotchAllowanceStripTests {
                                      receivedAtMs: nowMs, measuredAtMs: nil,
                                      windows: [UsageWindow(id: "codex/primary", usedPercent: 38, durationMinutes: 300,
                                                            resetsAtMs: resetMs)], failure: nil))
-        let strip = NotchAllowanceStrip(store: store, activeProviders: [.claude, .codex])
+        let strip = NotchAllowanceStrip(store: store, activeProviders: [.claude, .codex], onToggleUsed: {})
         let panel = IslandGeometry.panelBodyWidth(windowWidth: IslandMetrics.windowWidth)
         // 18 pt outer inset on each side and a 6 pt margin before the notch.
         let side = (panel - 2 * 18 - 179) / 2 - 6
@@ -58,5 +58,19 @@ struct NotchAllowanceStripTests {
         renderer.proposedSize = ProposedViewSize(width: narrowSide, height: 32)
         let narrow = try #require(renderer.cgImage)
         #expect(CGFloat(narrow.width) <= narrowSide)
+    }
+
+    @Test func togglingUsageValuePersistsAcrossReloads() {
+        let suite = "bunlet-allowance-toggle-\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suite)!
+        defer { defaults.removePersistentDomain(forName: suite) }
+
+        let settings = BunletSettings(defaults: defaults)
+        #expect(settings.usageValue == .remaining)
+        settings.toggleUsageValue()
+        #expect(settings.usageValue == .used)
+        #expect(BunletSettings(defaults: defaults).usageValue == .used)
+        settings.toggleUsageValue()
+        #expect(settings.usageValue == .remaining)
     }
 }

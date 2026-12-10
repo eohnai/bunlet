@@ -9,6 +9,7 @@ struct NotchAllowanceStrip: View {
     let activeProviders: Set<Agent>
     /// Settings choose between percent left (the default, D6) and percent used.
     var showsUsed = false
+    var onToggleUsed: (() -> Void)?
     @State private var hovered: Agent?
 
     var body: some View {
@@ -58,7 +59,7 @@ struct NotchAllowanceStrip: View {
                 : "\(entry.windowLabel), \($0) percent left, \(resetSpoken)"
         }
             ?? "\(entry.windowLabel), usage limits unavailable"
-        return HStack(spacing: 6) {
+        let content = HStack(spacing: 6) {
             logo(entry.provider, name: name)
             HStack(spacing: 4) {
                 if let percentLeft = entry.percentLeft {
@@ -79,6 +80,14 @@ struct NotchAllowanceStrip: View {
         .lineLimit(1)
         .fixedSize()
         .contentShape(Rectangle())
+        return Group {
+            if let onToggleUsed {
+                Button(action: onToggleUsed) { content }
+                    .buttonStyle(.plain)
+            } else {
+                content
+            }
+        }
         .onHover { inside in
             if inside { hovered = entry.provider } else if hovered == entry.provider { hovered = nil }
         }
@@ -92,6 +101,7 @@ struct NotchAllowanceStrip: View {
         .zIndex(hovered == entry.provider ? 1 : 0)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(name), \(spoken)\(entry.accountUnverified ? ", account unverified" : "")")
+        .accessibilityHint(onToggleUsed == nil ? "" : "Switches between percent left and percent used")
     }
 
     @ViewBuilder private func logo(_ provider: Agent, name: String) -> some View {
@@ -127,5 +137,11 @@ struct NotchAllowanceStrip: View {
         case .red: Color(red: 1, green: 0x30 / 255, blue: 0x4B / 255)
         case .gray: IslandPalette.mutedText
         }
+    }
+}
+
+extension BunletSettings {
+    func toggleUsageValue() {
+        usageValue = usageValue == .remaining ? .used : .remaining
     }
 }

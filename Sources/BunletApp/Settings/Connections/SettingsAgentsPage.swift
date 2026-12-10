@@ -6,7 +6,7 @@ import SwiftUI
 struct AgentsSettingsPage: View {
     let actions: AppSettingsActions
     @State private var selectedAgent: Agent?
-    private let agents: [Agent] = [.claude, .codex, .cursor]
+    private let agents: [Agent] = [.claude, .codex, .cursor, .antigravity]
 
     var body: some View {
         VStack(alignment: .leading, spacing: 24) {
@@ -52,6 +52,7 @@ struct AgentsSettingsPage: View {
         case .codex: actions.codex()
         case .claude: actions.claude()
         case .cursor: actions.cursor()
+        case .antigravity: actions.antigravity()
         }
     }
 }

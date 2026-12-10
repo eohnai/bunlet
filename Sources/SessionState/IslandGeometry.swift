@@ -190,7 +190,7 @@ public enum IslandAutoOpen {
     public static let terminalBundleIDs: Set<String> = [
         "com.apple.Terminal", "com.googlecode.iterm2", "dev.warp.Warp-Stable", "com.mitchellh.ghostty",
         "net.kovidgoyal.kitty", "org.alacritty", "com.github.wez.wezterm", "co.zeit.hyper", "io.appmakes.otty",
-        "com.microsoft.VSCode", "com.todesktop.230313mzl4w4u92"
+        "com.microsoft.VSCode", "com.todesktop.230313mzl4w4u92", "com.google.antigravity"
     ]
 
     /// `sessions` are the listed sessions after the notification's change.

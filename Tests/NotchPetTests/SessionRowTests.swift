@@ -13,8 +13,9 @@ struct SessionRowTests {
         #expect(width(ProviderBadge(agent: agent)) > width(ProviderBadge(agent: agent, logo: nil)))
     }
 
-    @Test func cursorBadgeStaysTextOnly() {
-        #expect(width(ProviderBadge(agent: .cursor)) == width(ProviderBadge(agent: .cursor, logo: nil)))
+    @Test(arguments: [Agent.cursor, .antigravity])
+    func textOnlyBadgesHaveNoLogo(agent: Agent) {
+        #expect(width(ProviderBadge(agent: agent)) == width(ProviderBadge(agent: agent, logo: nil)))
     }
 
     @Test func hostNamesComeOnlyFromAKnownTerminalOrInstalledApp() {

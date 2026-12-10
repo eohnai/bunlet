@@ -314,16 +314,14 @@ final class ProviderSetupController {
             return inspection.installationUnavailable.map { explanation($0, agent: inspection.health.agent) } ?? "No owned entries. Connect can install this app’s entries."
         }
     }
-
-    /// Existing records keep their folders; Cursor gets its own.
     static func ownershipFolder(_ agent: Agent) -> String {
         switch agent {
         case .codex: "NotchPet/Integrations/Codex"
         case .claude: "NotchPet/Integrations/Claude"
         case .cursor: "NotchPet/Integrations/Cursor"
+        case .antigravity: "NotchPet/Integrations/Antigravity"
         }
     }
-
     static func explanation(_ failure: ProviderSetupFailure, agent: Agent = .codex) -> String {
         let name = agent.displayName
         switch failure {
@@ -332,6 +330,7 @@ final class ProviderSetupController {
             case .codex: return "Install ChatGPT or Codex CLI, then check again."
             case .claude: return "Open Claude’s Code tab once to install its local runtime, then check again. Claude Code CLI also works."
             case .cursor: return "Install Cursor CLI, then check again."
+            case .antigravity: return "Install Antigravity or its CLI, then check again."
             }
         case .unqualifiedVersion:
             if let floor = ProviderHookPolicy.minimumVersion(agent) {
