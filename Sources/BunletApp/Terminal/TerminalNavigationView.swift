@@ -1,38 +1,46 @@
 import SessionState
 import SwiftUI
 
+/// Compact inline fallback shown in the island only when a session's terminal could not be detected automatically.
 struct TerminalNavigationView: View {
     let controller: TerminalNavigation
     var session: SessionKey? = nil
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("Return to terminal").font(.subheadline.weight(.semibold))
-            HStack {
-                Button("Choose Application…", action: controller.chooseApplication)
+            HStack(spacing: 8) {
+                Button("Choose app…", action: controller.chooseApplication)
+                    .buttonStyle(IslandButtonStyle(kind: .jump, cornerRadius: 6))
                 if let name = controller.preferredName {
-                    Button("Activate \(name)", action: controller.activateApplication)
+                    Button("Open \(name)", action: controller.activateApplication)
+                        .buttonStyle(IslandButtonStyle(kind: .cancel, cornerRadius: 6))
                 }
             }
             .disabled(controller.busy)
             if let session {
                 if controller.hasLinkedPane(session) {
-                    HStack {
-                        Button("Focus Linked Pane") { controller.focusLinkedPane(for: session) }
+                    HStack(spacing: 8) {
+                        Button("Focus linked pane") { controller.focusLinkedPane(for: session) }
+                            .buttonStyle(IslandButtonStyle(kind: .jump, cornerRadius: 6))
                         Button("Unlink") { controller.unlink(session) }
+                            .buttonStyle(IslandButtonStyle(kind: .cancel, cornerRadius: 6))
                     }
                     .disabled(controller.busy)
                 }
                 if controller.canLinkPreferredPane {
-                    Text("Select the intended pane in your terminal, return here, then link it. This association is made by you; agent-to-pane mapping is unverified.")
-                        .font(.caption).foregroundStyle(.secondary)
-                    Button("Link Current Pane") { controller.linkCurrentPane(to: session) }.disabled(controller.busy)
+                    Button("Link current pane") { controller.linkCurrentPane(to: session) }
+                        .buttonStyle(IslandButtonStyle(kind: .cancel, cornerRadius: 6))
+                        .disabled(controller.busy)
                 }
             }
-            if controller.busy { Button("Cancel Navigation", action: controller.cancel) }
-            Text(controller.message).font(.caption).foregroundStyle(.secondary)
-            Text("Application activation works independently of pane support. Otherwise return to your existing session manually. Navigation never creates a replacement session.")
-                .font(.caption).foregroundStyle(.secondary)
+            if controller.busy {
+                Button("Cancel", action: controller.cancel)
+                    .buttonStyle(IslandButtonStyle(kind: .cancel, cornerRadius: 6))
+            }
+            Text(controller.message)
+                .font(.system(size: 11))
+                .foregroundStyle(IslandPalette.mutedText)
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 }

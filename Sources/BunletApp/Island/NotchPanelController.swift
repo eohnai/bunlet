@@ -137,16 +137,23 @@ final class NotchPanelController: NSObject, AppFeatureService, NSWindowDelegate 
                         self.handleTiming(.cancel(.hover))
                     }
                 case .leftMouseDragged:
-                    if let start = self.pillDragStart,
-                       IslandGeometry.isPillDragOut(from: start, to: NSEvent.mouseLocation) {
-                        self.pillDragStart = nil
-                        // The island may hide now and never see this button's release.
-                        self.pointerDown = false
-                        return self.onPillDragOut()
+                    if let start = self.pillDragStart {
+                        let current = NSEvent.mouseLocation
+                        if IslandGeometry.isPillDragOut(from: start, to: current) {
+                            self.pillDragStart = nil
+                            self.state.pillPullDistance = 0
+                            self.pointerDown = false
+                            if self.settings.hapticFeedback {
+                                NSHapticFeedbackManager.defaultPerformer.perform(.alignment, performanceTime: .now)
+                            }
+                            return self.onPillDragOut()
+                        }
+                        self.state.pillPullDistance = max(0, start.y - current.y)
                     }
                 case .leftMouseUp:
                     self.pointerDown = false
                     self.pillDragStart = nil
+                    self.state.pillPullDistance = 0
                 default:
                     break
                 }
@@ -219,6 +226,8 @@ final class NotchPanelController: NSObject, AppFeatureService, NSWindowDelegate 
         listObservation = nil
         hotKeys.unregisterAll()
         cancelTimers()
+        state.pillPullDistance = 0
+        state.dockHighlight = false
         state.setExpanded(false)
         endInput()
         panel.orderOut(nil)
@@ -240,6 +249,8 @@ final class NotchPanelController: NSObject, AppFeatureService, NSWindowDelegate 
 
     func setHiddenForPet(_ hidden: Bool) {
         hiddenForPet = hidden
+        state.pillPullDistance = 0
+        if !hidden { state.dockHighlight = false }
         if hidden {
             cancelTimers()
             state.setExpanded(false)
@@ -248,6 +259,18 @@ final class NotchPanelController: NSObject, AppFeatureService, NSWindowDelegate 
         scheduleIdleCheck()
         updateVisibility()
         updateHotKeys()
+    }
+
+    /// Shows a calm return-target cue at the notch while the user drags the pet back to dock.
+    func setDockHighlight(_ active: Bool) {
+        guard state.dockHighlight != active else { return }
+        state.dockHighlight = active
+        if active, hiddenForPet, running, !sleeping {
+            panel.ignoresMouseEvents = true
+            panel.orderFrontRegardless()
+        } else {
+            updateVisibility()
+        }
     }
 
     /// The closed pill in screen coordinates, where a dragged pet returns.
@@ -323,7 +346,7 @@ final class NotchPanelController: NSObject, AppFeatureService, NSWindowDelegate 
             let list = IslandVisibility.ListState(visibleSessions)
             visibility = IslandVisibility.evaluate(
                 expanded: state.expanded, alwaysHide: settings.alwaysHide,
-                fullscreenHidden: !state.expanded && settings.hideWhenFullscreen && frontAppIsFullscreen(on: screen),
+                fullscreenHidden: !state.expanded && settings.hideWhenFullscreen && NotchDisplayLookup.frontAppIsFullscreen(on: screen),
                 noSessionsHidden: settings.hideWhenNoSessions && list.isEmpty,
                 idle: settings.autoHideAtIdle && idleTimeRemaining == 0,
                 waitingForResponse: list.isWaiting
@@ -336,7 +359,7 @@ final class NotchPanelController: NSObject, AppFeatureService, NSWindowDelegate 
             revealTask = nil
             revealedByHover = false
         }
-        if visibility == .visible || revealedByHover {
+        if visibility == .visible || revealedByHover || (hiddenForPet && state.dockHighlight) {
             panel.orderFrontRegardless()
         } else {
             pointerDown = false
@@ -365,58 +388,12 @@ final class NotchPanelController: NSObject, AppFeatureService, NSWindowDelegate 
         }
     }
 
-    /// A fullscreen app's window covers its whole screen. Only window bounds are read, never names or contents.
-    private func frontAppIsFullscreen(on screen: NSScreen) -> Bool {
-        guard let pid = NSWorkspace.shared.frontmostApplication?.processIdentifier,
-              pid != ProcessInfo.processInfo.processIdentifier,
-              let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID)
-                as? [[String: Any]], let primary = NSScreen.screens.first else { return false }
-        return windows.contains { window in
-            guard (window[kCGWindowOwnerPID as String] as? pid_t) == pid,
-                  (window[kCGWindowLayer as String] as? Int) == 0,
-                  let bounds = window[kCGWindowBounds as String] as? [String: CGFloat] else { return false }
-            // Window bounds use a top-left origin on the primary screen; NSScreen frames use bottom-left.
-            let frame = CGRect(x: bounds["X"] ?? 0, y: primary.frame.maxY - (bounds["Y"] ?? 0) - (bounds["Height"] ?? 0),
-                               width: bounds["Width"] ?? 0, height: bounds["Height"] ?? 0)
-            return frame.equalTo(screen.frame)
-        }
-    }
-
     private var visibleSessions: [SessionSnapshot] { settings.visibleSessions(sessionStore.sessions) }
 
     private var panelRows: [SessionSnapshot] { state.sessionList(visibleSessions, settings: settings).rows }
 
-    private func identifier(_ screen: NSScreen) -> UInt32? {
-        (screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber)?.uint32Value
-    }
-
-    /// Main display is the menu-bar screen. Automatic follows the screen holding the active app's front window.
     private func preferredScreen() -> NSScreen? {
-        let screens = NSScreen.screens
-        if settings.islandDisplay == .automatic, let screen = activeAppScreen(screens) { return screen }
-        let previous = displayID.flatMap { wanted in screens.first(where: { identifier($0) == wanted }) }
-        return screens.first ?? previous ?? NSScreen.main
-    }
-
-    /// Window bounds need no screen-recording permission; names and contents are never read.
-    private func activeAppScreen(_ screens: [NSScreen]) -> NSScreen? {
-        guard let pid = NSWorkspace.shared.frontmostApplication?.processIdentifier,
-              let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID)
-                as? [[String: Any]],
-              let front = windows.first(where: {
-                  ($0[kCGWindowOwnerPID as String] as? pid_t) == pid && ($0[kCGWindowLayer as String] as? Int) == 0
-              }),
-              let bounds = front[kCGWindowBounds as String] as? [String: CGFloat],
-              let primary = screens.first else { return nil }
-        // Window bounds use a top-left origin on the primary screen; NSScreen frames use bottom-left.
-        let center = CGPoint(x: (bounds["X"] ?? 0) + (bounds["Width"] ?? 0) / 2,
-                             y: primary.frame.maxY - (bounds["Y"] ?? 0) - (bounds["Height"] ?? 0) / 2)
-        return screens.first { $0.frame.contains(center) }
-    }
-
-    private func cutoutWidth(_ screen: NSScreen) -> CGFloat {
-        guard let left = screen.auxiliaryTopLeftArea, let right = screen.auxiliaryTopRightArea else { return 0 }
-        return max(0, right.minX - left.maxX)
+        NotchDisplayLookup.preferredScreen(mode: settings.islandDisplay, previousDisplayID: displayID)
     }
 
     private func windowFrame(on screen: NSScreen) -> CGRect? {
@@ -430,8 +407,8 @@ final class NotchPanelController: NSObject, AppFeatureService, NSWindowDelegate 
             panel.orderOut(nil)
             return
         }
-        displayID = identifier(screen)
-        let notch = cutoutWidth(screen)
+        displayID = NotchDisplayLookup.identifier(screen)
+        let notch = NotchDisplayLookup.cutoutWidth(screen)
         state.hasNotch = screen.safeAreaInsets.top > 0 && notch > 0
         state.notchWidth = notch
         state.backingScale = screen.backingScaleFactor
@@ -630,6 +607,10 @@ final class NotchPanelController: NSObject, AppFeatureService, NSWindowDelegate 
 
     private func updateMousePassThrough() {
         guard !pointerDown else { return }
+        if hiddenForPet && state.dockHighlight {
+            panel.ignoresMouseEvents = true
+            return
+        }
         let location = NSEvent.mouseLocation
         let inside = panel.isVisible && islandContains(location)
         panel.ignoresMouseEvents = !inside

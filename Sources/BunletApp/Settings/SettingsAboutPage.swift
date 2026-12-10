@@ -13,8 +13,26 @@ struct AboutSettingsPage: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 24) {
             SettingsGroup {
-                SettingsRow(title: "Bunlet", subtitle: "A notch companion for your coding agents") {
-                    Text(version).font(.system(size: 13)).foregroundStyle(SettingsStyle.subtitle).textSelection(.enabled)
+                SettingsBlock {
+                    HStack(spacing: 14) {
+                        BunletMarkView(color: SettingsStyle.text, size: 34, eyeColor: SettingsStyle.card)
+                            .padding(8)
+                            .background(SettingsStyle.badgeFill, in: RoundedRectangle(cornerRadius: 12))
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Bunlet")
+                                .font(.system(size: 15, weight: .semibold))
+                                .foregroundStyle(SettingsStyle.text)
+                            Text("A warm notch companion for your coding agents")
+                                .font(.system(size: 12))
+                                .foregroundStyle(SettingsStyle.subtitle)
+                        }
+                        Spacer()
+                        Text(version)
+                            .font(.system(size: 12))
+                            .monospacedDigit()
+                            .foregroundStyle(SettingsStyle.subtitle)
+                            .textSelection(.enabled)
+                    }
                 }
                 SettingsRow(title: "Software updates",
                             subtitle: updater.isConfigured ? nil : "This build has no update feed.", last: true) {

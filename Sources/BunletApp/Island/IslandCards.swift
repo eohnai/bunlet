@@ -1,73 +1,123 @@
 import SessionState
 import SwiftUI
 
-/// Card container: hairline border, faint fill, optional header strip.
+/// Card container: warm hairline border, subtle obsidian fill, optional header strip.
 struct IslandCard<Header: View, Content: View>: View {
-    var cornerRadius: CGFloat = 4
+    var cornerRadius: CGFloat = 8
+    var accentBorder: Color? = nil
     @ViewBuilder let header: Header
     @ViewBuilder let content: Content
+    @Environment(\.colorSchemeContrast) private var contrast
 
     var body: some View {
+        let border = accentBorder ?? (contrast == .increased ? IslandPalette.warmIvory.opacity(0.32) : IslandPalette.cardBorder)
         VStack(alignment: .leading, spacing: 0) {
             header
-                .padding(.vertical, 5)
-                .padding(.horizontal, 8)
+                .padding(.vertical, 6)
+                .padding(.horizontal, 10)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(IslandPalette.cardHeaderFill)
                 .overlay(alignment: .bottom) { Rectangle().fill(IslandPalette.cardDivider).frame(height: 1) }
             content
-                .padding(8)
+                .padding(10)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
         .background(IslandPalette.cardFill, in: RoundedRectangle(cornerRadius: cornerRadius))
-        .overlay { RoundedRectangle(cornerRadius: cornerRadius).strokeBorder(IslandPalette.cardBorder, lineWidth: 1) }
+        .overlay { RoundedRectangle(cornerRadius: cornerRadius).strokeBorder(border, lineWidth: 1) }
         .clipShape(RoundedRectangle(cornerRadius: cornerRadius))
     }
 }
 
-/// Card buttons: deny, allow, jump, submit and cancel.
+/// Small keycap badge shown beside keyboard-accelerated island actions.
+struct IslandKeycap: View {
+    let text: String
+    var inverted = false
+
+    var body: some View {
+        Text(text)
+            .font(.system(size: 10, weight: .medium, design: .monospaced))
+            .foregroundStyle(inverted ? IslandPalette.primaryActionInk.opacity(0.72) : IslandPalette.mutedText)
+            .padding(.horizontal, 5)
+            .padding(.vertical, 1.5)
+            .background(inverted ? Color.black.opacity(0.10) : IslandPalette.warmIvory.opacity(0.08),
+                        in: RoundedRectangle(cornerRadius: 4))
+    }
+}
+
+/// Card buttons with distinct visual hierarchy, hover lift, and instant press-down feedback.
 struct IslandButtonStyle: ButtonStyle {
-    enum Kind { case deny, allow, jump, submit, cancel }
+    enum Kind { case deny, allow, allowAlways, jump, submit, cancel }
     let kind: Kind
-    var cornerRadius: CGFloat = 4
+    var cornerRadius: CGFloat = 6
     @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label
+        IslandButtonBody(kind: kind, cornerRadius: cornerRadius, isPressed: configuration.isPressed,
+                         isEnabled: isEnabled, reduceMotion: reduceMotion) {
+            configuration.label
+        }
+    }
+}
+
+private struct IslandButtonBody<Label: View>: View {
+    let kind: IslandButtonStyle.Kind
+    let cornerRadius: CGFloat
+    let isPressed: Bool
+    let isEnabled: Bool
+    let reduceMotion: Bool
+    @ViewBuilder let label: Label
+    @State private var hovering = false
+
+    var body: some View {
+        label
             .font(.system(size: 12, weight: .medium))
             .lineLimit(1)
-            .padding(.vertical, 5)
-            .padding(.horizontal, 6)
-            .frame(maxWidth: kind == .cancel ? 80 : .infinity)
+            .padding(.vertical, 6)
+            .padding(.horizontal, 8)
+            .frame(maxWidth: kind == .cancel ? 88 : .infinity)
             .foregroundStyle(foreground)
-            .background(background(pressed: configuration.isPressed), in: RoundedRectangle(cornerRadius: cornerRadius))
+            .background(background, in: RoundedRectangle(cornerRadius: cornerRadius))
             .overlay {
-                if kind == .cancel {
-                    RoundedRectangle(cornerRadius: cornerRadius).strokeBorder(IslandPalette.cardBorder, lineWidth: 1)
+                if let stroke = borderColor {
+                    RoundedRectangle(cornerRadius: cornerRadius).strokeBorder(stroke, lineWidth: 1)
                 }
             }
+            .scaleEffect(isPressed && !reduceMotion ? 0.985 : 1)
+            .animation(reduceMotion ? nil : .easeOut(duration: 0.09), value: isPressed)
             .opacity(isEnabled ? 1 : 0.45)
             .contentShape(RoundedRectangle(cornerRadius: cornerRadius))
+            .onHover { hovering = $0 }
     }
 
     private var foreground: Color {
         switch kind {
-        case .deny: IslandPalette.secondaryText
-        case .allow, .submit: Color(red: 0x0C / 255, green: 0x0C / 255, blue: 0x0D / 255)
-        case .jump: Color(red: 0xF5 / 255, green: 0xF7 / 255, blue: 1)
-        case .cancel: IslandPalette.mutedText
+        case .deny: hovering ? IslandPalette.failed : IslandPalette.secondaryText
+        case .allow, .submit: IslandPalette.primaryActionInk
+        case .allowAlways: IslandPalette.allowAlwaysAccent
+        case .jump: IslandPalette.primaryText
+        case .cancel: hovering ? IslandPalette.secondaryText : IslandPalette.mutedText
         }
     }
 
-    private func background(pressed: Bool) -> Color {
+    private var background: Color {
         let base: Color = switch kind {
-        case .deny: .white.opacity(0.08)
-        case .allow: Color(red: 0xDA / 255, green: 0xDD / 255, blue: 0xE5 / 255)
-        case .submit: Color(red: 0xD8 / 255, green: 0xDD / 255, blue: 0xE7 / 255)
-        case .jump: .white.opacity(0.14)
-        case .cancel: .clear
+        case .deny: hovering ? IslandPalette.failed.opacity(0.14) : IslandPalette.warmIvory.opacity(0.08)
+        case .allow, .submit: hovering ? .white : IslandPalette.primaryActionFill
+        case .allowAlways: IslandPalette.allowAlwaysAccent.opacity(hovering ? 0.22 : 0.14)
+        case .jump: IslandPalette.warmIvory.opacity(hovering ? 0.18 : 0.12)
+        case .cancel: hovering ? IslandPalette.warmIvory.opacity(0.06) : .clear
         }
-        return pressed ? base.opacity(0.8) : base
+        return isPressed ? base.opacity(0.82) : base
+    }
+
+    private var borderColor: Color? {
+        switch kind {
+        case .cancel: IslandPalette.cardBorder
+        case .allowAlways: IslandPalette.allowAlwaysAccent.opacity(0.32)
+        case .deny where hovering: IslandPalette.failed.opacity(0.32)
+        default: nil
+        }
     }
 }
 
@@ -78,24 +128,30 @@ struct NotchRequestCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            IslandCard {
-                Text(request.toolName)
-                    .font(.system(size: 12, design: .monospaced))
-                    .foregroundStyle(IslandPalette.secondaryText)
-                    .lineLimit(1)
-                    .truncationMode(.middle)
-            } content: {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Pending \(request.kind == .questionNeeded ? "question" : "approval")")
-                        .font(.system(size: 12, weight: .medium))
+            IslandCard(accentBorder: IslandPalette.attention.opacity(0.35)) {
+                HStack(spacing: 8) {
+                    Text(request.toolName)
+                        .font(.system(size: 12, weight: .medium, design: .monospaced))
+                        .foregroundStyle(IslandPalette.primaryText)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                    Spacer(minLength: 4)
+                    Text(request.kind == .questionNeeded ? "Question" : "Approval")
+                        .font(.system(size: 11, weight: .medium))
                         .foregroundStyle(IslandPalette.attention)
-                    Text(request.kind == .questionNeeded ? "Answer it in the terminal." : "Approve or deny it in the terminal.")
-                        .font(.system(size: 12))
-                        .foregroundStyle(IslandPalette.mutedText)
                 }
+            } content: {
+                Text(request.kind == .questionNeeded
+                     ? "Answer this question in the terminal."
+                     : "Approve or deny this request in the terminal.")
+                    .font(.system(size: 12))
+                    .foregroundStyle(IslandPalette.mutedText)
             }
             if let onJump {
-                Button("Return to session", action: onJump).buttonStyle(IslandButtonStyle(kind: .jump))
+                Button(action: onJump) {
+                    Label("Return to session", systemImage: "arrow.up.forward.app")
+                }
+                .buttonStyle(IslandButtonStyle(kind: .jump))
             }
         }
         .accessibilityElement(children: .contain)
@@ -109,15 +165,15 @@ struct CompletionCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            IslandCard(cornerRadius: 6) {
+            IslandCard(cornerRadius: 8) {
                 HStack(spacing: 8) {
-                    Text("Completed")
-                        .font(.system(size: 12))
-                        .foregroundStyle(IslandPalette.secondaryText)
+                    Text("Response ready")
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundStyle(IslandPalette.completed)
                     if let prompt = NotchPresentation.displayText(snapshot.latestPrompt, cwd: snapshot.projectPath) {
                         Text(prompt)
                             .font(.system(size: 12))
-                            .foregroundStyle(.white.opacity(0.42))
+                            .foregroundStyle(IslandPalette.mutedText)
                             .lineLimit(1)
                     }
                 }
@@ -126,7 +182,7 @@ struct CompletionCard: View {
                     Text(NotchPresentation.displayText(snapshot.lastReply, cwd: snapshot.projectPath) ?? "")
                         .font(.system(size: 12))
                         .lineSpacing(4)
-                        .foregroundStyle(.white)
+                        .foregroundStyle(IslandPalette.primaryText)
                         .textSelection(.enabled)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
@@ -134,8 +190,10 @@ struct CompletionCard: View {
                 .fixedSize(horizontal: false, vertical: true)
             }
             if let onJump {
-                Button("Return to session", action: onJump)
-                    .buttonStyle(IslandButtonStyle(kind: .jump, cornerRadius: 6))
+                Button(action: onJump) {
+                    Label("Return to session", systemImage: "arrow.up.forward.app")
+                }
+                .buttonStyle(IslandButtonStyle(kind: .jump, cornerRadius: 6))
             }
         }
     }

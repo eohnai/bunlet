@@ -1,13 +1,12 @@
 import SwiftUI
 
-/// System, visibility, terminal and hook settings.
+/// System, island trigger, session retention, optional saved fallback terminal, and Quit.
 struct GeneralSettingsPage: View {
     @Bindable var settings: BunletSettings
     let actions: AppSettingsActions
-    @State private var confirmRemoval = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 24) {
+        VStack(alignment: .leading, spacing: 22) {
             SettingsGroup(title: "System") {
                 SettingsRow(title: "Launch at login", subtitle: settings.launchAtLoginIssue, last: true) {
                     Toggle("Launch at login", isOn: Binding(get: { settings.launchAtLogin },
@@ -16,17 +15,22 @@ struct GeneralSettingsPage: View {
                 }
             }
             openMode
-            visibility
-            if let navigation = actions.navigation() {
-                SettingsGroup(title: "Terminal") {
-                    SettingsBlock(last: true) { TerminalNavigationView(controller: navigation) }
-                }
+            SettingsGroup(title: "Sessions") {
+                SettingsMenuRow(title: "Clear quiet sessions after",
+                                subtitle: "Sessions leave the list after this long without events, unless they are waiting for you.",
+                                last: true, width: 140, selection: $settings.sessionCleanupMinutes,
+                                options: BunletSettings.sessionCleanupChoices.map { (NotificationsSettingsPage.cleanupLabel($0), $0) })
             }
-            SettingsGroup(title: "Hooks") {
-                SettingsRow(title: "Remove all hook configuration",
-                            subtitle: "Removes the hooks Bunlet added to Claude Code and Codex. Other hooks are kept.",
-                            last: true) {
-                    Button("Remove…", role: .destructive) { confirmRemoval = true }
+            if let navigation = actions.navigation(), let name = navigation.preferredName {
+                SettingsGroup(title: "Fallback Terminal") {
+                    SettingsRow(title: name,
+                                subtitle: "Used only when a session's own terminal isn't recognized.", last: true) {
+                        HStack(spacing: 8) {
+                            Button("Change…", action: navigation.chooseApplication)
+                            Button("Clear", action: navigation.clearPreferredApplication)
+                        }
+                        .disabled(navigation.busy)
+                    }
                 }
             }
             SettingsGroup {
@@ -36,16 +40,10 @@ struct GeneralSettingsPage: View {
             }
         }
         .onAppear { settings.refreshLaunchAtLogin() }
-        .alert("Remove Bunlet's hooks?", isPresented: $confirmRemoval) {
-            Button("Cancel", role: .cancel) {}
-            Button("Remove", role: .destructive, action: actions.removeAllHooks)
-        } message: {
-            Text("Session tracking stops until you connect again. Tracked sessions leave the list, and other tools' hooks are unchanged.")
-        }
     }
 
     private var openMode: some View {
-        SettingsGroup(title: "Expand") {
+        SettingsGroup(title: "Island Trigger") {
             SettingsMenuRow(title: "Open by", subtitle: "Choose how to open the island.",
                             last: settings.openMode == .click, width: 150, selection: $settings.openMode,
                             options: BunletSettings.OpenMode.allCases.map { ($0.title, $0) })
@@ -55,23 +53,6 @@ struct GeneralSettingsPage: View {
                                   step: BunletSettings.hoverDelayStep,
                                   valueText: settings.hoverDelay.formatted(.number.precision(.fractionLength(1))) + " s")
             }
-        }
-    }
-
-    private var visibility: some View {
-        SettingsGroup(title: "Visibility") {
-            SettingsToggleRow(title: "Always hide",
-                              subtitle: "Rest the pointer on the island’s spot to reveal it.",
-                              isOn: $settings.alwaysHide)
-            SettingsToggleRow(title: "Hide in fullscreen",
-                              subtitle: "Hide the island on the fullscreen display. Rest the pointer on its spot to reveal it.",
-                              isOn: $settings.hideWhenFullscreen)
-            SettingsToggleRow(title: "Hide when no sessions",
-                              subtitle: "Show the island only while a session is listed",
-                              isOn: $settings.hideWhenNoSessions)
-            SettingsToggleRow(title: "Auto-hide at idle",
-                              subtitle: "Hide the closed island after one quiet minute. New activity reveals it.",
-                              last: true, isOn: $settings.autoHideAtIdle)
         }
     }
 }

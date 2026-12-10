@@ -12,6 +12,7 @@ struct ProviderSetupView: View {
     let quota: UsageStore?
     var checkClaudeLimits: () -> Void = {}
     let localActions: LocalActionController?
+    @State private var showDiagnostics = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 24) {
@@ -26,7 +27,13 @@ struct ProviderSetupView: View {
                         Button("Check", action: controller.check)
                     }
                 }
-                SettingsBlock(last: true) { connectionDetails }
+                SettingsBlock(last: true) {
+                    DisclosureGroup("Diagnostics", isExpanded: $showDiagnostics) {
+                        connectionDetails.padding(.top, 8)
+                    }
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(SettingsStyle.subtitle)
+                }
             }
             SettingsGroup(title: "Lifecycle Hooks") {
                 SettingsRow(title: "Install or repair") {

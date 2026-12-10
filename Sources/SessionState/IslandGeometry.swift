@@ -137,6 +137,19 @@ public enum IslandGeometry {
         start.y - current.y > IslandMetrics.pillDragThreshold
     }
 
+    /// Normalized 0...1 progress toward the downward detach threshold while dragging the closed pill.
+    public static func pillPullProgress(from start: CGPoint, to current: CGPoint) -> CGFloat {
+        let distance = start.y - current.y
+        guard distance.isFinite, distance > 0, IslandMetrics.pillDragThreshold > 0 else { return 0 }
+        return min(1, distance / IslandMetrics.pillDragThreshold)
+    }
+
+    /// Progressive rubber-band vertical stretch while pulling the closed pill downward before detaching the pet.
+    public static func pillPullStretch(dragDistance: CGFloat, maxStretch: CGFloat = 18, constant: CGFloat = 0.55) -> CGFloat {
+        guard dragDistance.isFinite, dragDistance > 0, maxStretch > 0 else { return 0 }
+        return (dragDistance * maxStretch * constant) / (maxStretch + constant * dragDistance)
+    }
+
     /// The open shape fits its content, at least the header plus 40, within the window.
     public static func openBottom(contentHeight: CGFloat, headerHeight: CGFloat, windowHeight: CGFloat) -> CGFloat {
         max(headerHeight + 40, min(contentHeight, windowHeight - 10))

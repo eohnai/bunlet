@@ -35,32 +35,44 @@ struct NotchSessionView: View {
     }
 
     var body: some View {
-        let motion: Animation? = reduceMotion ? nil
-            : expanded ? .timingCurve(0.32, 0.02, 0.2, 1, duration: 0.26) : .easeOut(duration: 0.24)
+        let shapeMotion: Animation? = reduceMotion ? nil
+            : windowState.pillPullDistance > 0 ? .interactiveSpring(response: 0.16, dampingFraction: 0.88)
+            : expanded ? .spring(response: 0.32, dampingFraction: 0.86) : .spring(response: 0.28, dampingFraction: 1.0)
+        let contentMotion: Animation? = reduceMotion ? .easeOut(duration: 0.12)
+            : .spring(response: 0.28, dampingFraction: 0.92)
+        let shapeSpec = windowState.shape(sessions: sessions)
         ZStack(alignment: .top) {
-            IslandShape(spec: windowState.shape(sessions: sessions))
+            IslandShape(spec: shapeSpec)
                 .fill(.black)
-                .shadow(color: .black.opacity(expanded ? 0.35 : 0), radius: 8, y: 8)
-                .animation(motion, value: windowState.shape(sessions: sessions))
+                .overlay {
+                    if windowState.dockHighlight && !expanded {
+                        IslandShape(spec: shapeSpec)
+                            .stroke(IslandPalette.primaryText.opacity(0.45), lineWidth: 1.5)
+                    }
+                }
+                .shadow(color: .black.opacity(expanded ? 0.42 : 0), radius: 12, y: 8)
+                .animation(shapeMotion, value: shapeSpec)
 
             pillLayer
                 .frame(width: windowState.pillWidth(sessions: sessions), height: headerHeight)
                 .opacity(expanded ? 0 : 1)
+                .scaleEffect(reduceMotion || !expanded ? 1 : 0.94, anchor: .top)
                 .allowsHitTesting(!expanded)
                 .accessibilityHidden(expanded)
 
             panelLayer
                 .frame(width: windowState.panelWidth)
                 .opacity(expanded ? 1 : 0)
+                .scaleEffect(reduceMotion || expanded ? 1 : 0.96, anchor: .top)
                 .allowsHitTesting(expanded)
                 .accessibilityHidden(!expanded)
         }
-        .animation(reduceMotion ? nil : .easeOut(duration: 0.15), value: expanded)
-        .phaseAnimator([CGFloat(1), 1.04, 1], trigger: reduceMotion ? 0 : attentionCount) { content, scale in
+        .animation(contentMotion, value: expanded)
+        .phaseAnimator([CGFloat(1), 1.035, 1], trigger: reduceMotion ? 0 : attentionCount) { content, scale in
             content.scaleEffect(scale, anchor: .top)
-        } animation: { _ in .timingCurve(0.32, 0.02, 0.2, 1, duration: 0.093) }
+        } animation: { _ in .spring(response: 0.24, dampingFraction: 0.78) }
         .frame(width: windowState.windowWidth, height: windowState.windowHeight, alignment: .top)
-        .foregroundStyle(.white)
+        .foregroundStyle(IslandPalette.primaryText)
         .preferredColorScheme(.dark)
         .onExitCommand {
             onExpand(false)
@@ -71,19 +83,17 @@ struct NotchSessionView: View {
         }
     }
 
-    /// A provider's limits show while it has a listed session or a kept reading (decision 0036), so a badge stays
-    /// after its sessions leave the list. Display → Top Info Items hides a provider's limits without affecting tracking.
+    /// A provider's limits show while it has a listed session or a kept reading (decision 0036).
     private var shownLimitProviders: Set<Agent> {
         NotchPresentation.activeProviders(sessions).union(usageStore.providersWithReadings).filter { provider in
             switch provider {
             case .codex: settings?.showCodexLimits ?? true
             case .claude: settings?.showClaudeLimits ?? true
-            case .cursor, .antigravity: false // Cursor and Antigravity report no usage limits to Bunlet.
+            case .cursor, .antigravity: false
             }
         }
     }
 
-    /// The running label: the prompt of the most recently updated working session.
     private var latestRunningPrompt: String? {
         sessions.filter { $0.status == .working }
             .max { ($0.receiptWallMs ?? 0) < ($1.receiptWallMs ?? 0) }
@@ -93,7 +103,7 @@ struct NotchSessionView: View {
     private var pillLayer: some View {
         Button(action: toggleExpansion) {
             IslandPillView(sessions: sessions, hasNotch: windowState.hasNotch, latestPrompt: latestRunningPrompt,
-                           animates: isVisible && !isSleeping && !expanded)
+                           animates: isVisible && !isSleeping && !expanded, pullProgress: windowState.pillPullProgress)
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Expand sessions")
@@ -105,7 +115,7 @@ struct NotchSessionView: View {
             usageRow
             Rectangle().fill(IslandPalette.divider).frame(height: 1).padding(.horizontal, 18)
             ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
+                VStack(alignment: .leading, spacing: 14) {
                     notices
                     if NotchPresentation.shouldTickPromptTimers(expanded: expanded && isVisible && !isSleeping,
                                                               sessions: list.rows) {
@@ -116,7 +126,8 @@ struct NotchSessionView: View {
                         sessionCards(at: Int64(Date.now.timeIntervalSince1970 * 1000))
                     }
                 }
-                .padding(16)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 14)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
                     listContentHeight = height
@@ -146,7 +157,6 @@ struct NotchSessionView: View {
         } trailing: {
             // At a narrow panel width the token count gives way, so it never slides under the notch.
             ViewThatFits(in: .horizontal) {
-                // Tokens sit with the panel actions so the left side holds only quota.
                 if expanded && isVisible && !isSleeping, let today = todayTokenLabel {
                     HStack(spacing: 12) {
                         TodayTokensButton(today: today, action: onOpenStatistics)
@@ -174,7 +184,6 @@ struct NotchSessionView: View {
                 }
             }
             if let settings {
-                // The same setting as Sound → Enable sounds.
                 IslandIconButton(systemImage: settings.soundEnabled ? "speaker.wave.2" : "speaker.slash",
                                  label: settings.soundEnabled ? "Mute sounds" : "Turn on sounds") {
                     settings.soundEnabled.toggle()
@@ -192,37 +201,37 @@ struct NotchSessionView: View {
     }
 
     @ViewBuilder private var notices: some View {
-        if let actions {
-            if actions.store.capacityReached {
-                Text("Local response history capacity reached. Return to the existing session for new requests.")
-                    .font(.system(size: 12)).foregroundStyle(.orange)
-            }
+        if let actions, actions.store.capacityReached {
+            Text("Local response history capacity reached. Return to the existing session for new requests.")
+                .font(.system(size: 12)).foregroundStyle(IslandPalette.attention).padding(.horizontal, 6)
         }
         if let issue = sessionStore.capacityIssue {
             Text(issue == .sessionCapacity
                  ? "Session capacity reached. New sessions are not being observed. Existing requests are retained."
                  : "A session has 64 open requests. Newer requests in it are not shown.")
-                .font(.system(size: 12)).foregroundStyle(IslandPalette.attention)
+                .font(.system(size: 12)).foregroundStyle(IslandPalette.attention).padding(.horizontal, 6)
         }
         if sessionStore.deliveryOverflowed {
             Text("Some events were lost. A session can show an old state until its next event.")
-                .font(.system(size: 12)).foregroundStyle(IslandPalette.attention)
+                .font(.system(size: 12)).foregroundStyle(IslandPalette.attention).padding(.horizontal, 6)
         }
         if sessions.isEmpty {
-            emptyState("No sessions", action: ("Connect agents", onOpenFeatures))
+            emptyState("No active sessions", action: ("Connect agents", onOpenFeatures))
         }
     }
 
     private func emptyState(_ text: String, action: (String, () -> Void)?) -> some View {
         VStack(spacing: 8) {
-            IslandPhaseIcon(kind: .idle, size: 40)
-            Text(text).font(.system(size: 11)).foregroundStyle(.white.opacity(0.9))
+            IslandPhaseIcon(kind: .idle, size: 42)
+            Text(text).font(.system(size: 12, weight: .medium)).foregroundStyle(IslandPalette.secondaryText)
             if let action {
-                Button(action.0, action: action.1).buttonStyle(.plain)
-                    .font(.system(size: 12, weight: .medium)).foregroundStyle(IslandPalette.mutedText)
+                Button(action.0, action: action.1)
+                    .buttonStyle(IslandButtonStyle(kind: .jump, cornerRadius: 6))
+                    .fixedSize()
+                    .padding(.top, 2)
             }
         }
-        .padding(.vertical, 12)
+        .padding(.vertical, 14)
         .frame(maxWidth: .infinity)
     }
 
@@ -231,36 +240,44 @@ struct NotchSessionView: View {
     }
 
     private func sessionCards(at nowMs: Int64) -> some View {
-        LazyVStack(alignment: .leading, spacing: 24) {
+        LazyVStack(alignment: .leading, spacing: 20) {
             ForEach(list.sections) { section in
-                if case .project(let path) = section.id {
-                    Button {
-                        windowState.toggleProject(section.id)
-                    } label: {
-                        HStack(spacing: 6) {
-                            Image(systemName: section.isCollapsed ? "chevron.right" : "chevron.down")
-                                .frame(width: 10)
-                            Text(section.id.title).lineLimit(1)
-                            Text(section.sessions.count, format: .number).monospacedDigit()
+                VStack(alignment: .leading, spacing: 8) {
+                    if case .project(let path) = section.id {
+                        Button {
+                            windowState.toggleProject(section.id)
+                        } label: {
+                            HStack(spacing: 6) {
+                                Image(systemName: section.isCollapsed ? "chevron.right" : "chevron.down")
+                                    .font(.system(size: 10, weight: .semibold))
+                                    .frame(width: 10)
+                                Text(section.id.title).lineLimit(1)
+                                Text(section.sessions.count, format: .number)
+                                    .monospacedDigit()
+                                    .foregroundStyle(IslandPalette.mutedText)
+                            }
+                            .font(.system(size: 11.5, weight: .semibold))
+                            .foregroundStyle(IslandPalette.secondaryText)
+                            .padding(.horizontal, 8)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .contentShape(Rectangle())
                         }
-                        .font(.system(size: 12, weight: .semibold))
-                        .foregroundStyle(IslandPalette.secondaryText)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .contentShape(Rectangle())
+                        .buttonStyle(.plain)
+                        .accessibilityValue(section.isCollapsed ? "Collapsed" : "Expanded")
+                        .help(path.isEmpty ? section.id.title : path)
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityValue(section.isCollapsed ? "Collapsed" : "Expanded")
-                    .help(path.isEmpty ? section.id.title : path)
-                }
-                ForEach(section.rows) { snapshot in
-                    sessionCard(snapshot, at: nowMs)
+                    VStack(alignment: .leading, spacing: 10) {
+                        ForEach(section.rows) { snapshot in
+                            sessionCard(snapshot, at: nowMs)
+                        }
+                    }
                 }
             }
         }
     }
 
     private func sessionCard(_ snapshot: SessionSnapshot, at nowMs: Int64) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 8) {
             NotchSessionCard(snapshot: snapshot,
                              presentation: NotchPresentation.card(for: snapshot, among: sessions),
                              nowMs: nowMs, isActive: windowState.selectedSession == snapshot.key,
@@ -274,38 +291,42 @@ struct NotchSessionView: View {
                                  detailsKey = detailsKey == snapshot.key ? nil : snapshot.key
                                  windowState.selectedSession = snapshot.key
                              })
-            VStack(alignment: .leading, spacing: 8) {
-                if detailsKey == snapshot.key, let navigation {
-                    TerminalNavigationView(controller: navigation, session: snapshot.key)
-                }
-                // A request with a verified local channel is shown by its action card instead.
-                ForEach(snapshot.pendingRequests.filter { request in
-                    actions?.store.snapshots.contains {
-                        $0.observedRequestID == request.eventID &&
-                            SessionKey(agent: $0.offer.provider, sessionID: $0.offer.sessionID) == snapshot.key &&
-                            $0.phase == .available
-                    } != true
-                }, id: \.eventID) { request in
-                    NotchRequestCard(request: request,
-                                     onJump: navigation.map { navigation in { jump(to: snapshot.key, using: navigation) } })
-                }
-                if windowState.selectedSession == snapshot.key, snapshot.status == .responseReady, snapshot.lastReply != nil {
-                    CompletionCard(snapshot: snapshot,
-                                   onJump: navigation.map { navigation in { jump(to: snapshot.key, using: navigation) } })
-                }
-                if let actions {
-                    ForEach(actions.store.snapshots.filter {
-                        SessionKey(agent: $0.offer.provider, sessionID: $0.offer.sessionID) == snapshot.key
-                    }) { action in
-                        LocalActionView(snapshot: action, controller: actions, beginInput: beginInput)
-                    }
-                }
-                // Claude's own Stop-hook reply wins while it is open (decision 0025).
-                if let replies, windowState.selectedSession == snapshot.key, replies.canReply(snapshot), !hasOpenFollowUp(snapshot.key) {
-                    TerminalReplyView(session: snapshot, controller: replies, beginInput: beginInput)
+            sessionSubcards(snapshot)
+        }
+    }
+
+    @ViewBuilder
+    private func sessionSubcards(_ snapshot: SessionSnapshot) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            if detailsKey == snapshot.key, let navigation {
+                TerminalNavigationView(controller: navigation, session: snapshot.key)
+            }
+            ForEach(snapshot.pendingRequests.filter { request in
+                actions?.store.snapshots.contains {
+                    $0.observedRequestID == request.eventID &&
+                        SessionKey(agent: $0.offer.provider, sessionID: $0.offer.sessionID) == snapshot.key &&
+                        $0.phase == .available
+                } != true
+            }, id: \.eventID) { request in
+                NotchRequestCard(request: request,
+                                 onJump: navigation.map { navigation in { jump(to: snapshot.key, using: navigation) } })
+            }
+            if windowState.selectedSession == snapshot.key, snapshot.status == .responseReady, snapshot.lastReply != nil {
+                CompletionCard(snapshot: snapshot,
+                               onJump: navigation.map { navigation in { jump(to: snapshot.key, using: navigation) } })
+            }
+            if let actions {
+                ForEach(actions.store.snapshots.filter {
+                    SessionKey(agent: $0.offer.provider, sessionID: $0.offer.sessionID) == snapshot.key
+                }) { action in
+                    LocalActionView(snapshot: action, controller: actions, settings: settings, beginInput: beginInput)
                 }
             }
+            if let replies, windowState.selectedSession == snapshot.key, replies.canReply(snapshot), !hasOpenFollowUp(snapshot.key) {
+                TerminalReplyView(session: snapshot, controller: replies, beginInput: beginInput)
+            }
         }
+        .padding(.horizontal, 8)
     }
 
     private func hasOpenFollowUp(_ key: SessionKey) -> Bool {
@@ -315,7 +336,6 @@ struct NotchSessionView: View {
         } == true
     }
 
-    /// A row click returns to the session's terminal, then collapse. Without a known target, show setup instead.
     private func jump(to key: SessionKey, using navigation: TerminalNavigation) {
         guard navigation.jump(to: key) else {
             detailsKey = key
@@ -323,48 +343,5 @@ struct NotchSessionView: View {
             return
         }
         onExpand(false)
-    }
-}
-
-/// Today's Claude Code and Codex tokens. Opens the page that shows the other days.
-private struct TodayTokensButton: View {
-    let today: String
-    let action: () -> Void
-    @State private var hovering = false
-
-    var body: some View {
-        Button(action: action) {
-            IslandChip(text: "\(today) today", color: hovering ? IslandPalette.secondaryText : IslandPalette.mutedText,
-                       size: 11, monospaced: true)
-                .frame(height: 22)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .onHover { hovering = $0 }
-        .help("Claude Code and Codex tokens today, including cached context. Click for statistics.")
-        .accessibilityLabel("\(today) Claude Code and Codex tokens today")
-        .accessibilityHint("Opens Statistics in Settings")
-    }
-}
-
-/// A 16-point panel icon button: half-white, brightening on hover.
-struct IslandIconButton: View {
-    let systemImage: String
-    let label: String
-    let action: () -> Void
-    @State private var hovering = false
-
-    var body: some View {
-        Button(action: action) {
-            Image(systemName: systemImage)
-                .font(.system(size: 13, weight: .medium))
-                .frame(width: 22, height: 22)
-                .foregroundStyle(.white.opacity(hovering ? 0.85 : 0.5))
-                .background(.white.opacity(hovering ? 0.08 : 0), in: RoundedRectangle(cornerRadius: 6))
-        }
-        .buttonStyle(.plain)
-        .onHover { hovering = $0 }
-        .accessibilityLabel(label)
-        .help(label)
     }
 }

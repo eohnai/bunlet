@@ -11,12 +11,14 @@ panel width needs more room, up to the screen's width. Only the black shape
 inside it takes the pointer. `IslandGeometry` computes the frame. Exact values are in the
 [island UI reference](../../notes/reference-ui.md).
 
-- **Closed:** a pill as tall as the notch with the phase icon, the session count, and a label on screens without a
+- **Closed:** a pill as tall as the notch with Bunlet's lionhead rabbit phase mark, the session count, and a label on screens without a
   notch. On a notched screen it reaches up to 1 pt below the safe area, to hide the step where the cutout meets the
   sides. Edges align to display pixels at the screen's backing scale. On a notched screen the body is 56 points
   wider than the notch, with or without sessions: 241 points on a 185-point notch and 235 on a 179-point one. The top
   flares sit outside the body. **Notch width** adds 0 to 30 points and defaults to 0. Saved values are kept.
-- **Opening:** clicking the pill opens the panel. With **Open by** set to Hover (the default), resting the pointer on
+- **Opening and closing motion:** the island morphs with velocity-preserving SwiftUI springs (a gentle spring on open
+  and a critically damped spring on close) with top-anchored content reveal, falling back to opacity transitions under
+  Reduce Motion. Clicking the pill opens the panel. With **Open by** set to Hover (the default), resting the pointer on
   the pill for the **Hover delay** (0.2 seconds by default) opens it too.
 - **Closing:** a click anywhere outside the island closes it, whether **Open by** is Hover or Click. This includes clicks
   in other apps, in Settings and on the island's transparent corners. A click while typing closes it too, and the
@@ -34,7 +36,9 @@ inside it takes the pointer. `IslandGeometry` computes the frame. Exact values a
   a text field is being edited. A completion does not open the panel
   while another listed session waits for an answer. Focus-aware suppression applies only when the session's own app
   is in front.
-- **Pet:** dragging the closed pill down more than 50 points pulls the pet out.
+- **Pet:** dragging the closed pill downward stretches the pill 1:1 with progressive rubber-band resistance while the
+  rabbit mark shifts downward; crossing 50 points fires an alignment haptic (when haptics are on) and pulls the pet out.
+  Dragging the detached pet back over the notch shows a subtle dock-target highlight on the closed pill before drop.
 
 **Hiding** ([0037](../settings/settings.md#decisions)). An open island is always
 shown. A closed island can be hidden in two ways:
@@ -125,11 +129,16 @@ row shown in the panel is selected. With every group collapsed, there is no sele
   measured while the reference showed its update icon, which makes it 40 points wider. It was also read against a
   179-point notch, but the screen's notch is 185. The reference also lets the width shrink by 30 points. Bunlet does not,
   because its icon needs 26 of the 28 points beside the notch. (2026-12-03)
+- **Adopt the Warm Hardware Companion visual language and fluid spring physics (supersedes 0017's reference-matching
+  skin).** Keep the true-black outer notch silhouette and tested behavior, but replace cold Electron tokens, CSS timing
+  curves, and generic `hare.fill` icons with a warm obsidian/stone-ivory interior palette, Bunlet's minimalist lionhead
+  rabbit mark with posture states, interruptible SwiftUI springs, 1:1 rubber-band pet detach, dock-target highlighting,
+  and tightened project-group spacing. (2026-12-10)
 - **0017. Match the reference island 0.1.25 in the pill, panel, Settings and pet UI while keeping Bunlet's Swift
   core.** The user chose its layout over the earlier two-reference design. Retaining the core preserves tested
   behavior. (replaces the 2026-11-02 [UI
-  choice](https://github.com/eohnai/bunlet/blob/9eda5eba3a6d6ae574e036aa07cfcf51bf52a58b/docs/notes/companion-ui-direction.md#accepted-product-choices))
-  (2026-11-12)
+  choice](https://github.com/eohnai/bunlet/blob/9eda5eba3a6d6ae574e036aa07cfcf51bf52a58b/docs/notes/companion-ui-direction.md#accepted-product-choices);
+  visual skin superseded 2026-12-10 by Warm Hardware Companion) (2026-11-12)
 - **0030. Keep waiting requests visible, scope focus suppression to the session's app, show failures and let users
   remove rows.** A completion can cover an unanswered request, and an unrelated frontmost app should not silence it.
   Failed turns need their own red state. (2026-11-24)

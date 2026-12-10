@@ -1,34 +1,43 @@
 # Interface direction
 
-Bunlet's island matches the reference island's visible UI ([0017](../specs/notch/session-island.md#decisions)).
-[Reference UI](reference-ui.md) holds the exact values, and [reference adoption](reference-adoption.md#how-the-reference-works)
-describes its behavior. Where Bunlet differs, it is to keep states truthful.
+Bunlet uses its own **Warm Hardware Companion** visual language rather than cloning the reference Electron app's styling
+([session island decisions](../specs/notch/session-island.md#decisions),
+[settings decisions](../specs/settings/settings.md#decisions)). Behavioral contracts from
+[reference adoption](reference-adoption.md#how-the-reference-works) still apply where adopted, while every visual
+surface, transition, and control follows native macOS craft and Apple's fluid-interface principles.
 
 ## Truthful states
 
-- Give every session state a text label. The current states omit Unknown.
+- Give every session state a clear visual posture and accessibility label. The current states omit Unknown.
 - Missing quota never looks like zero remaining. A quota badge shows its last reading, and the popup says how old it is.
 - Settings keeps four states apart for each agent: whether it is **on or paused**, whether its hooks are **connected**,
   what **health** checks show, and whether any session has been **seen**. A quiet agent is not "disconnected", and an
   empty session list is not a setup failure.
-- A request shows only the actions its channel really supports, or terminal guidance.
+- A request shows only the actions its channel really supports, or terminal guidance, with plain-language status copy.
 
-## Layout and interaction
+## Visual world and motion
 
-- Routine rows stay compact. Full paths, session IDs and refresh times sit behind the **⋯** chip.
-- One clear primary action per request card.
-- New events never take keyboard focus. Motion respects Reduce Motion.
-- Settings follows a sidebar with clear page titles, grouped rows and short explanatory subtitles, using native macOS
-  controls.
+- **Island:** pure `#000` outer shell so it fuses seamlessly with the MacBook hardware notch, paired with warm obsidian
+  and stone-ivory interior surfaces, WCAG AA+ contrast text, and warm semantic accents.
+- **Settings:** adaptive Light and Dark macOS appearance with native translucent `.sidebar` material, semantic grouped
+  cards, direct agent row drill-down, and Reduce Transparency fallbacks.
+- **Fluidity:** velocity-preserving SwiftUI springs for island open/close and pet-panel anchoring, 1:1 rubber-band
+  pull-down feedback before pet detach, dock-target highlighting on return, and causal trackpad haptics.
+- **Layout and interaction:** routine rows stay compact with clear hover and selection surfaces; project groups tighten
+  header-to-row proximity; approval cards summarize common tool inputs up front with raw JSON behind a disclosure and
+  distinct primary/secondary/deny buttons with shortcut keycaps. New events never take keyboard focus. Motion respects
+  Reduce Motion, and translucent chrome respects Reduce Transparency.
 
 ## Brand
 
-The rabbit is the identity. The default pet is an original white lionhead rabbit. A simplified rabbit mark for the app
-icon is a separate, undecided task. The user named REMME's Nemu-chan and the Palm Pals rabbit as visual inspiration for
-a soft, plush-like look, not as names or artwork to copy.
+The white lionhead rabbit is the identity. A bespoke minimalist lionhead rabbit mark (`BunletMark`) represents Bunlet
+across the closed pill, session rows, empty state, menu bar template icon, and Settings, shifting ear posture across
+idle, working, attention, response-ready, and failed states. The bundled desktop pet remains the original white lionhead
+rabbit.
 
 ## How to review UI changes
 
 Use the Impeccable skill in its Operate mode: scanning, finishing the task, familiar controls and clear states come
-before decoration. Check changes against Apple's Human Interface Guidelines for macOS. VoiceOver testing is excluded
-from acceptance at the user's request, but native labels, keyboard controls, Reduce Motion and focus behavior stay.
+before decoration. Check changes against Apple's Human Interface Guidelines and *Designing Fluid Interfaces* for macOS.
+VoiceOver testing is excluded from acceptance at the user's request, but native labels, keyboard controls, Reduce
+Motion, Reduce Transparency and focus behavior stay.

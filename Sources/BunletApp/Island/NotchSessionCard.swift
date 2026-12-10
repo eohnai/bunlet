@@ -3,7 +3,7 @@ import EventBridge
 import SessionState
 import SwiftUI
 
-/// A session row (decision 0017), with visible status words for ended and failed (decisions 0030, 0035).
+/// A session row with warm hover/selection feedback, clear primary identity, and quiet telemetry.
 struct NotchSessionCard: View {
     let snapshot: SessionSnapshot
     let presentation: NotchCardPresentation
@@ -16,6 +16,7 @@ struct NotchSessionCard: View {
     var onRemove: (() -> Void)? = nil
     let onToggleDetails: () -> Void
     @State private var hovering = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var statusWord: (String, Color)? {
         switch snapshot.status {
@@ -38,10 +39,10 @@ struct NotchSessionCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .center, spacing: 8) {
+            HStack(alignment: .center, spacing: 10) {
                 IslandPhaseIcon(status: snapshot.status, failed: snapshot.turnFailed,
-                                size: 32, animates: animates)
-                VStack(alignment: .leading, spacing: 2) {
+                                size: 30, animates: animates)
+                VStack(alignment: .leading, spacing: 3) {
                     headline
                     if let prompt = NotchPresentation.displayText(snapshot.latestPrompt, cwd: snapshot.projectPath) {
                         Text("You: \(prompt)")
@@ -52,7 +53,7 @@ struct NotchSessionCard: View {
                     }
                     if let activity = activity {
                         Text(activity)
-                            .font(.system(size: 12))
+                            .font(.system(size: 11.5))
                             .foregroundStyle(isActive ? IslandPalette.secondaryText : IslandPalette.dimText)
                             .lineLimit(1)
                             .truncationMode(.tail)
@@ -60,7 +61,17 @@ struct NotchSessionCard: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .contentShape(Rectangle())
+            .padding(.horizontal, 8)
+            .padding(.vertical, 6)
+            .background(rowFill, in: RoundedRectangle(cornerRadius: 10))
+            .overlay {
+                if isActive {
+                    RoundedRectangle(cornerRadius: 10)
+                        .strokeBorder(IslandPalette.rowSelectedBorder, lineWidth: 1)
+                }
+            }
+            .animation(reduceMotion ? nil : .easeOut(duration: 0.12), value: hovering)
+            .contentShape(RoundedRectangle(cornerRadius: 10))
             .onTapGesture { (onJump ?? onToggleDetails)() }
             .onHover { hovering = $0 }
             .accessibilityElement(children: .combine)
@@ -74,9 +85,15 @@ struct NotchSessionCard: View {
         }
     }
 
+    private var rowFill: Color {
+        if isActive { return IslandPalette.rowSelectedFill }
+        if hovering { return IslandPalette.rowHoverFill }
+        return .clear
+    }
+
     private var headline: some View {
         let host = SessionHost.name(snapshot.terminal)
-        // The pet panel is narrow. There the chip gives way before the folder name does.
+        // The pet panel is narrow. There the host label gives way before the folder name does.
         return ViewThatFits(in: .horizontal) {
             if let host { headline(host: host, titleIdeal: true) }
             headline(host: nil, titleIdeal: false)
@@ -85,11 +102,11 @@ struct NotchSessionCard: View {
 
     private func headline(host: String?, titleIdeal: Bool) -> some View {
         HStack(spacing: 8) {
-            HStack(spacing: 8) {
+            HStack(spacing: 6) {
                 ProviderBadge(agent: snapshot.key.agent)
                 Text(presentation.folderName)
-                    .font(.system(size: 13, weight: .medium))
-                    .foregroundStyle(.white)
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(IslandPalette.primaryText)
                     .lineLimit(1)
                     .truncationMode(.middle)
                     .fixedSize(horizontal: titleIdeal, vertical: false)
@@ -98,44 +115,52 @@ struct NotchSessionCard: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            HStack(spacing: 8) {
+            HStack(spacing: 6) {
                 if let (word, color) = statusWord {
-                    IslandChip(text: word, color: color)
+                    IslandChip(text: word, color: color, fill: color.opacity(0.14), size: 11)
                 }
                 if snapshot.runningSubagents > 0 {
-                    IslandChip(text: snapshot.runningSubagents == 1 ? "1 subagent" : "\(snapshot.runningSubagents) subagents")
+                    IslandChip(text: snapshot.runningSubagents == 1 ? "1 subagent" : "\(snapshot.runningSubagents) subagents",
+                               size: 11)
                         .help("Subagents running in this turn")
                 }
                 if let host {
-                    IslandChip(text: host).help("Runs in \(host)")
+                    Text(host)
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundStyle(IslandPalette.mutedText)
+                        .lineLimit(1)
+                        .fixedSize()
+                        .help("Runs in \(host)")
                 }
                 if let timer = presentation.timer {
-                    IslandChip(text: NotchPresentation.timerText(seconds: timer.elapsedSeconds(at: nowMs)), monospaced: true)
+                    IslandChip(text: NotchPresentation.timerText(seconds: timer.elapsedSeconds(at: nowMs)),
+                               color: IslandPalette.secondaryText, size: 11, monospaced: true)
                 }
-                Button(action: onToggleDetails) {
-                    IslandChip(text: "⋯", color: detailsOpen ? IslandPalette.secondaryText : IslandPalette.mutedText,
-                               fill: .white.opacity(detailsOpen ? 0.14 : 0.06))
-                }
-                .buttonStyle(.plain)
-                .opacity(hovering || detailsOpen || isActive ? 1 : 0.5)
-                .accessibilityLabel(detailsOpen ? "Hide session details" : "Show session details")
+                rowActionIcon("ellipsis", active: detailsOpen, label: detailsOpen ? "Hide session details" : "Show session details",
+                              action: onToggleDetails)
+                    .opacity(hovering || detailsOpen || isActive ? 1 : 0.45)
                 if let onRemove {
-                    Button(action: onRemove) {
-                        Image(systemName: "trash")
-                            .font(.system(size: 11, weight: .medium))
-                            .foregroundStyle(IslandPalette.mutedText)
-                            .frame(width: 18, height: 16)
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    // Shown with the pointer or selection, like the reference; the row action keeps it reachable otherwise.
-                    .opacity(hovering || isActive ? 1 : 0)
-                    .help("Remove from list until it has new activity")
-                    .accessibilityLabel("Remove session from list")
+                    rowActionIcon("trash", active: false, label: "Remove session from list", action: onRemove)
+                        .opacity(hovering || isActive ? 1 : 0)
+                        .help("Remove from list until it has new activity")
                 }
             }
             .fixedSize()
         }
+    }
+
+    private func rowActionIcon(_ systemImage: String, active: Bool, label: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: systemImage)
+                .font(.system(size: 11, weight: .medium))
+                .foregroundStyle(active ? IslandPalette.primaryText : IslandPalette.mutedText)
+                .frame(width: 20, height: 20)
+                .background(active ? IslandPalette.warmIvory.opacity(0.14) : IslandPalette.warmIvory.opacity(0.06),
+                            in: RoundedRectangle(cornerRadius: 5))
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(label)
     }
 
     /// Current activity, else the last reply. The only activity evidence is the tool name.
@@ -149,13 +174,13 @@ struct NotchSessionCard: View {
             Text(snapshot.projectPath.flatMap { $0.isEmpty ? nil : $0 } ?? "Project not observed")
             Text("Session: \(snapshot.key.sessionID)")
             if let receipt = snapshot.receiptWallMs {
-                Text("State refreshed: \(Date(timeIntervalSince1970: Double(receipt) / 1000).formatted())")
+                Text("Updated: \(Date(timeIntervalSince1970: Double(receipt) / 1000).formatted())")
             }
         }
         .font(.system(size: 11))
         .foregroundStyle(IslandPalette.mutedText)
         .textSelection(.enabled)
-        .padding(.leading, 40)
+        .padding(.leading, 48)
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
@@ -170,7 +195,7 @@ struct NotchSessionCard: View {
     }
 }
 
-/// The provider's logo, when one is bundled, beside its name in its color on a 16% fill.
+/// The provider's logo, when one is bundled, beside its name in its color on a soft tinted fill.
 struct ProviderBadge: View {
     let agent: Agent
     let logo: NSImage?
@@ -191,19 +216,20 @@ struct ProviderBadge: View {
         case .cursor: IslandPalette.cursor
         case .antigravity: IslandPalette.antigravity
         }
-        HStack(spacing: 5) {
+        HStack(spacing: 4) {
             if let logo {
                 Image(nsImage: logo)
                     .resizable()
                     .scaledToFit()
-                    .frame(width: 14, height: 14)
+                    .frame(width: 13, height: 13)
                     .accessibilityHidden(true)
             }
             Text(agent.displayName)
-                .font(.system(size: 12))
+                .font(.system(size: 11, weight: .medium))
                 .foregroundStyle(color)
-                .padding(.horizontal, 4)
-                .background(color.opacity(0.16), in: RoundedRectangle(cornerRadius: 4))
+                .padding(.horizontal, 5)
+                .padding(.vertical, 1)
+                .background(color.opacity(0.15), in: RoundedRectangle(cornerRadius: 4))
         }
         .fixedSize()
     }
@@ -214,15 +240,16 @@ struct IslandChip: View {
     let text: String
     var color: Color = IslandPalette.mutedText
     var fill: Color = IslandPalette.chipFill
-    var size: CGFloat = 12
+    var size: CGFloat = 11.5
     var monospaced = false
 
     var body: some View {
         Text(text)
-            .font(.system(size: size))
+            .font(.system(size: size, design: monospaced ? .monospaced : .default))
             .monospacedDigit()
             .foregroundStyle(color)
-            .padding(.horizontal, 4)
+            .padding(.horizontal, 5)
+            .padding(.vertical, 1)
             .background(fill, in: RoundedRectangle(cornerRadius: 4))
             .lineLimit(1)
             .fixedSize()

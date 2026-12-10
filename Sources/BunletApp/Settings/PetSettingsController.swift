@@ -82,7 +82,7 @@ final class PetSettingsController {
         window.contentMinSize = SettingsWindowSize.minimum
         window.isReleasedWhenClosed = false
         window.tabbingMode = .disallowed
-        window.appearance = NSAppearance(named: .darkAqua)
+        window.backgroundColor = .windowBackgroundColor
         Publishers.Merge(NotificationCenter.default.publisher(for: NSApplication.didChangeScreenParametersNotification),
                          NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.didWakeNotification))
             .receive(on: DispatchQueue.main).sink { [weak self] _ in
@@ -95,7 +95,7 @@ final class PetSettingsController {
 
     func show(page requested: AppSettingsPage? = nil, activate: Bool = true) {
         if !window.isVisible || requested != nil {
-            let page = requested ?? AppSettingsPage(rawValue: defaults.string(forKey: "settings.selectedPane") ?? "") ?? .general
+            let page = requested ?? AppSettingsPage.fromSaved(defaults.string(forKey: "settings.selectedPane"))
             let actions = AppSettingsActions(resizePet: { [weak self] size in
                 guard let self else { return }
                 var preferences = PetPreferences(defaults: self.defaults)

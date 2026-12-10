@@ -69,7 +69,10 @@ final class PetAppController: NSObject, NSApplicationDelegate {
                 }, returnTarget: { [weak self] in self?.notch?.returnTarget },
                 onReturn: { [weak self] in
                     self?.islandHiddenForPet = false
+                    self?.notch?.setDockHighlight(false)
                     self?.notch?.setHiddenForPet(false)
+                }, onDockHover: { [weak self] active in
+                    self?.notch?.setDockHighlight(active)
                 }, onBadgeClick: { [weak self] in self?.petSessions.toggle() },
                 onHide: { [weak self] in self?.petSessions.close() })
             panel.setReaction(self.petReactions.mood, cue: false)

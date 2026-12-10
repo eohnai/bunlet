@@ -2,8 +2,8 @@ import EventBridge
 import SwiftUI
 import Usage
 
-/// Usage row cells: logo, window, percentage and reset, separated by a faint bar.
-/// Hover shows an immediate custom popup instead of a delayed native tooltip (decision 0018).
+/// Usage row cells: logo, window, percentage and reset, separated by a faint warm bar.
+/// Hover shows an immediate custom popover instead of a delayed native tooltip (decision 0018).
 struct NotchAllowanceStrip: View {
     let store: UsageStore
     let activeProviders: Set<Agent>
@@ -11,6 +11,7 @@ struct NotchAllowanceStrip: View {
     var showsUsed = false
     var onToggleUsed: (() -> Void)?
     @State private var hovered: Agent?
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     var body: some View {
         // The parent creates this view only while expanded. With no providers,
@@ -41,8 +42,8 @@ struct NotchAllowanceStrip: View {
             ForEach(entries, id: \.provider) { entry in
                 if entry.provider != entries.first?.provider {
                     Text("|")
-                        .font(.system(size: 12))
-                        .foregroundStyle(Color(red: 224 / 255, green: 226 / 255, blue: 242 / 255).opacity(0.25))
+                        .font(.system(size: 11.5))
+                        .foregroundStyle(IslandPalette.warmIvory.opacity(0.22))
                         .accessibilityHidden(true)
                 }
                 cell(entry, nowMs: nowMs, density: density)
@@ -59,7 +60,8 @@ struct NotchAllowanceStrip: View {
                 : "\(entry.windowLabel), \($0) percent left, \(resetSpoken)"
         }
             ?? "\(entry.windowLabel), usage limits unavailable"
-        let content = HStack(spacing: 6) {
+        let isHovered = hovered == entry.provider
+        let content = HStack(spacing: 5) {
             logo(entry.provider, name: name)
             HStack(spacing: 4) {
                 if let percentLeft = entry.percentLeft {
@@ -72,11 +74,14 @@ struct NotchAllowanceStrip: View {
                     Text(density == .full ? "\(entry.windowLabel) unavailable" : "—")
                 }
             }
-            .font(.system(size: 12, weight: .medium))
-            .kerning(-0.2)
+            .font(.system(size: 11.5, weight: .medium))
             .monospacedDigit()
-            .foregroundStyle(.white.opacity(0.7))
+            .foregroundStyle(isHovered ? IslandPalette.primaryText.opacity(0.92) : IslandPalette.secondaryText.opacity(0.8))
         }
+        .padding(.horizontal, 4)
+        .padding(.vertical, 2)
+        .background(isHovered && onToggleUsed != nil ? IslandPalette.warmIvory.opacity(0.08) : .clear,
+                    in: RoundedRectangle(cornerRadius: 5))
         .lineLimit(1)
         .fixedSize()
         .contentShape(Rectangle())
@@ -92,13 +97,13 @@ struct NotchAllowanceStrip: View {
             if inside { hovered = entry.provider } else if hovered == entry.provider { hovered = nil }
         }
         .overlay(alignment: .topLeading) {
-            if hovered == entry.provider {
+            if isHovered {
                 popup(NotchAllowancePresentation.detailLines(for: entry, at: nowMs))
-                    .alignmentGuide(.top) { $0[.top] - 22 }
+                    .alignmentGuide(.top) { $0[.top] - 26 }
                     .allowsHitTesting(false)
             }
         }
-        .zIndex(hovered == entry.provider ? 1 : 0)
+        .zIndex(isHovered ? 1 : 0)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(name), \(spoken)\(entry.accountUnverified ? ", account unverified" : "")")
         .accessibilityHint(onToggleUsed == nil ? "" : "Switches between percent left and percent used")
@@ -112,29 +117,39 @@ struct NotchAllowanceStrip: View {
                 .frame(width: 12, height: 12)
                 .accessibilityHidden(true)
         } else {
-            Text(name).font(.system(size: 12, weight: .medium)).foregroundStyle(.white)
+            Text(name).font(.system(size: 11.5, weight: .medium)).foregroundStyle(IslandPalette.primaryText)
         }
     }
 
     private func popup(_ lines: [String]) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
+        VStack(alignment: .leading, spacing: 4) {
             ForEach(lines, id: \.self) { Text($0) }
         }
         .font(.system(size: 11))
-        .lineSpacing(6)
-        .foregroundStyle(.white.opacity(0.9))
+        .monospacedDigit()
+        .foregroundStyle(IslandPalette.primaryText.opacity(0.92))
         .fixedSize()
-        .padding(.vertical, 6)
-        .padding(.horizontal, 10)
-        .background(Color(white: 40 / 255).opacity(0.96), in: RoundedRectangle(cornerRadius: 6))
+        .padding(.vertical, 8)
+        .padding(.horizontal, 11)
+        .background {
+            if reduceTransparency {
+                RoundedRectangle(cornerRadius: 8).fill(IslandPalette.popoverFill)
+            } else {
+                RoundedRectangle(cornerRadius: 8)
+                    .fill(.ultraThinMaterial)
+                    .overlay { RoundedRectangle(cornerRadius: 8).fill(IslandPalette.popoverFill.opacity(0.84)) }
+            }
+        }
+        .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(IslandPalette.cardBorder, lineWidth: 1) }
+        .shadow(color: .black.opacity(0.45), radius: 12, y: 6)
     }
 
     /// Level colors applied to percent left (D6): above 50 green, 20–50 yellow, below 20 red.
     private func color(_ color: AllowanceColor) -> Color {
         switch color {
-        case .green: Color(red: 0, green: 0xF8 / 255, blue: 0x73 / 255)
-        case .yellow: Color(red: 1, green: 0xC2 / 255, blue: 0x24 / 255)
-        case .red: Color(red: 1, green: 0x30 / 255, blue: 0x4B / 255)
+        case .green: IslandPalette.completed
+        case .yellow: IslandPalette.attention
+        case .red: IslandPalette.failed
         case .gray: IslandPalette.mutedText
         }
     }

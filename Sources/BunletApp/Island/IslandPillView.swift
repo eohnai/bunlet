@@ -1,30 +1,40 @@
 import SessionState
 import SwiftUI
 
-/// Colors used across the island (decision 0017).
+/// Warm Hardware Companion palette used across the dark notch-welded island.
 enum IslandPalette {
-    static let secondaryText = Color(red: 0xD1 / 255, green: 0xD3 / 255, blue: 0xDB / 255)
-    static let mutedText = Color(red: 0x95 / 255, green: 0x99 / 255, blue: 0xA6 / 255)
-    static let dimText = Color(red: 0x64 / 255, green: 0x6B / 255, blue: 0x77 / 255)
-    static let chipFill = Color(red: 224 / 255, green: 230 / 255, blue: 242 / 255).opacity(0.06)
-    static let cardFill = Color(red: 224 / 255, green: 230 / 255, blue: 242 / 255).opacity(0.04)
-    static let cardHeaderFill = Color(red: 221 / 255, green: 230 / 255, blue: 244 / 255).opacity(0.04)
-    static let cardBorder = Color(red: 224 / 255, green: 226 / 255, blue: 242 / 255).opacity(0.16)
-    static let cardDivider = Color(red: 224 / 255, green: 226 / 255, blue: 242 / 255).opacity(0.1)
-    static let divider = Color.white.opacity(0.07)
-    static let attention = Color(red: 1, green: 0xD6 / 255, blue: 0x0A / 255)
-    static let workingHare = Color(red: 0x65 / 255, green: 0xAE / 255, blue: 1)
-    static let attentionHare = Color(red: 1, green: 0x9F / 255, blue: 0x43 / 255)
-    static let completed = Color(red: 0x42 / 255, green: 0xE8 / 255, blue: 0x6B / 255)
-    /// macOS dark-mode system red. A turn that ended in an error (decision 0035).
-    static let failed = Color(red: 1, green: 0x45 / 255, blue: 0x3A / 255)
-    static let claude = Color(red: 0xDA / 255, green: 0x72 / 255, blue: 0x50 / 255)
-    static let codex = Color(red: 0x8E / 255, green: 0xA1 / 255, blue: 0xFF / 255)
-    static let cursor = Color(red: 0xD4 / 255, green: 0xD4 / 255, blue: 0xD8 / 255)
-    static let antigravity = Color(red: 0x5B / 255, green: 0xC4 / 255, blue: 0xFF / 255)
+    static let primaryText = Color(red: 0xFA / 255, green: 0xF7 / 255, blue: 0xF2 / 255)
+    static let secondaryText = Color(red: 0xDF / 255, green: 0xDA / 255, blue: 0xD2 / 255)
+    static let mutedText = Color(red: 0xA6 / 255, green: 0xA0 / 255, blue: 0x97 / 255)
+    /// Calibrated above WCAG AA 4.5:1 on #000 while reading clearly subordinate to mutedText.
+    static let dimText = Color(red: 0x84 / 255, green: 0x7E / 255, blue: 0x76 / 255)
+    static let warmIvory = Color(red: 1, green: 0xF8 / 255, blue: 0xF0 / 255)
+    static let chipFill = warmIvory.opacity(0.075)
+    static let rowHoverFill = warmIvory.opacity(0.055)
+    static let rowSelectedFill = warmIvory.opacity(0.095)
+    static let rowSelectedBorder = warmIvory.opacity(0.20)
+    static let cardFill = warmIvory.opacity(0.048)
+    static let cardHeaderFill = warmIvory.opacity(0.042)
+    static let cardBorder = warmIvory.opacity(0.15)
+    static let cardDivider = warmIvory.opacity(0.09)
+    static let divider = warmIvory.opacity(0.085)
+    static let popoverFill = Color(red: 0x1A / 255, green: 0x18 / 255, blue: 0x16 / 255)
+    static let primaryActionFill = Color(red: 0xF4 / 255, green: 0xEF / 255, blue: 0xE8 / 255)
+    static let primaryActionInk = Color(red: 0x14 / 255, green: 0x12 / 255, blue: 0x10 / 255)
+    static let allowAlwaysAccent = Color(red: 0x6A / 255, green: 0xD2 / 255, blue: 1)
+    static let attention = Color(red: 1, green: 0xCA / 255, blue: 0x3A / 255)
+    static let workingHare = Color(red: 0x72 / 255, green: 0xB6 / 255, blue: 1)
+    static let attentionHare = Color(red: 1, green: 0xB3 / 255, blue: 0x47 / 255)
+    static let completed = Color(red: 0x4C / 255, green: 0xE3 / 255, blue: 0x84 / 255)
+    /// macOS dark-mode warm coral red for a turn that ended in an error (decision 0035).
+    static let failed = Color(red: 1, green: 0x57 / 255, blue: 0x4D / 255)
+    static let claude = Color(red: 0xE0 / 255, green: 0x7A / 255, blue: 0x57 / 255)
+    static let codex = Color(red: 0x93 / 255, green: 0xA6 / 255, blue: 1)
+    static let cursor = Color(red: 0xD6 / 255, green: 0xD3 / 255, blue: 0xCE / 255)
+    static let antigravity = Color(red: 0x64 / 255, green: 0xC8 / 255, blue: 1)
 }
 
-/// Bunlet's own phase artwork. Running animates only when motion is allowed.
+/// Bunlet's lionhead rabbit phase mark. Running breathes softly when motion is allowed.
 struct IslandPhaseIcon: View {
     enum Kind: Equatable { case idle, running, attention, completed, failed, ended }
     let kind: Kind
@@ -37,31 +47,42 @@ struct IslandPhaseIcon: View {
         ZStack {
             switch kind {
             case .idle:
-                hare(.white.opacity(0.9))
+                rabbit(IslandPalette.primaryText.opacity(0.92), posture: .calm)
             case .running:
-                hare(IslandPalette.workingHare)
-                    .modifier(WorkingHarePulse(enabled: animates && !reduceMotion))
+                rabbit(IslandPalette.workingHare, posture: .calm)
+                    .modifier(WorkingRabbitBreath(enabled: animates && !reduceMotion))
             case .attention:
-                hare(IslandPalette.attentionHare)
+                rabbit(IslandPalette.attentionHare, posture: .perked)
+                    .overlay(alignment: .topTrailing) {
+                        statusPip(IslandPalette.attention)
+                    }
             case .completed:
-                hare(IslandPalette.completed)
+                rabbit(IslandPalette.completed, posture: .calm)
             case .failed:
-                hare(IslandPalette.failed)
+                rabbit(IslandPalette.failed, posture: .drooped)
+                    .overlay(alignment: .topTrailing) {
+                        statusPip(IslandPalette.failed)
+                    }
             case .ended:
                 Image(systemName: "stop.circle").resizable().scaledToFit()
-                    .padding(size * 0.14).foregroundStyle(IslandPalette.mutedText)
+                    .padding(size * 0.16).foregroundStyle(IslandPalette.mutedText)
             }
         }
         .frame(width: size, height: size, alignment: alignment)
         .accessibilityHidden(true)
     }
 
-    private func hare(_ color: Color) -> some View {
-        Image(systemName: "hare.fill")
-            .resizable()
-            .scaledToFit()
-            .frame(width: size * 0.6, height: size * 0.6)
-            .foregroundStyle(color)
+    private func rabbit(_ color: Color, posture: BunletMarkShape.Posture) -> some View {
+        BunletMarkView(color: color, posture: posture, size: size * 0.72)
+    }
+
+    private func statusPip(_ color: Color) -> some View {
+        let pip = max(5, size * 0.21)
+        return Circle()
+            .fill(color)
+            .overlay { Circle().strokeBorder(.black, lineWidth: 1.5) }
+            .frame(width: pip, height: pip)
+            .offset(x: -size * 0.06, y: size * 0.06)
     }
 
     init(kind: Kind, size: CGFloat, animates: Bool = true) {
@@ -95,29 +116,36 @@ struct IslandPhaseIcon: View {
     }
 }
 
-/// Keeps the working hare distinguishable in motion while honoring Reduce Motion and visibility.
-private struct WorkingHarePulse: ViewModifier {
+/// Keeps the working rabbit gently alive while honoring Reduce Motion and visibility.
+private struct WorkingRabbitBreath: ViewModifier {
     let enabled: Bool
 
     func body(content: Content) -> some View {
         TimelineView(.animation(minimumInterval: 1.0 / 24, paused: !enabled)) { context in
-            let cycle = context.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 2)
-            content.opacity(enabled ? 0.9 + 0.1 * cos(cycle * .pi) : 1)
+            let cycle = context.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 2.2)
+            let wave = cos(cycle / 2.2 * 2 * .pi)
+            content
+                .opacity(enabled ? 0.90 + 0.10 * wave : 1)
+                .scaleEffect(enabled ? 1.0 + 0.03 * wave : 1)
         }
     }
 }
 
-/// The closed island: phase icon, optional label (no-notch screens only), visible session count.
+/// The closed island: lionhead phase mark, optional label (no-notch screens only), visible session count.
+/// During a downward drag, `pullProgress` (0...1) subtly shifts the rabbit downward as a peek hint.
 struct IslandPillView: View {
     let sessions: [SessionSnapshot]
     let hasNotch: Bool
     let latestPrompt: String?
     var animates = true
+    var pullProgress: CGFloat = 0
 
     var body: some View {
         let phase = IslandPhase.dominant(sessions)
         HStack(spacing: 6) {
             IslandPhaseIcon(phase: phase, size: 28, animates: animates, alignment: .leading)
+                .offset(y: pullProgress * 5)
+                .scaleEffect(1 + pullProgress * 0.08)
             if let label = label(phase: phase) {
                 label
                     .font(.system(size: 12, weight: .semibold))
@@ -130,9 +158,8 @@ struct IslandPillView: View {
             if !sessions.isEmpty {
                 Text("\(sessions.count)")
                     .font(.system(size: 12, weight: .semibold))
-                    .kerning(-0.2)
                     .monospacedDigit()
-                    .foregroundStyle(.white.opacity(0.9))
+                    .foregroundStyle(IslandPalette.primaryText.opacity(0.92))
             }
         }
         .padding(.horizontal, 10)
@@ -143,18 +170,18 @@ struct IslandPillView: View {
     private func label(phase: IslandPhase) -> Text? {
         // A notched screen has no room beside the cutout for words.
         guard !hasNotch else { return nil }
-        if sessions.isEmpty { return Text("Bunlet").foregroundColor(.white.opacity(0.9)) }
+        if sessions.isEmpty { return Text("Bunlet").foregroundColor(IslandPalette.primaryText.opacity(0.92)) }
         switch phase {
         case .attention:
-            return Text("Please note").foregroundColor(IslandPalette.attention)
+            return Text("Action needed").foregroundColor(IslandPalette.attention)
         case .completed:
             let count = sessions.filter { $0.status == .responseReady }.count
-            return Text("\(count) Completed").foregroundColor(IslandPalette.completed)
+            return Text("\(count) Ready").foregroundColor(IslandPalette.completed)
         case .running:
             if let latestPrompt, !latestPrompt.isEmpty {
-                return Text("You: \(latestPrompt)").foregroundColor(.white.opacity(0.9))
+                return Text("You: \(latestPrompt)").foregroundColor(IslandPalette.primaryText.opacity(0.92))
             }
-            return Text("In Progress").foregroundColor(.white.opacity(0.9))
+            return Text("Working").foregroundColor(IslandPalette.primaryText.opacity(0.92))
         case .idle:
             return nil
         }

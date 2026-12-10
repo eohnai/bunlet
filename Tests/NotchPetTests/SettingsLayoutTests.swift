@@ -49,7 +49,7 @@ struct SettingsLayoutTests {
         }
         try #require(fixture.library.presentation?.name == name)
         let view = AppSettingsView(features: fixture.features, settings: fixture.settings, defaults: fixture.defaults,
-                                   actions: fixture.actions, page: .petsAndIcons, isVisible: true, isSleeping: false)
+                                   actions: fixture.actions, page: .pet, isVisible: true, isSleeping: false)
         try render(view, name: "pets-imported", minimum: minimum)
     }
 
@@ -63,18 +63,25 @@ struct SettingsLayoutTests {
                               quota: fixture.quota, localActions: nil)
                 .padding(24)
         }
-        .padding(.leading, 190)
+        .padding(.leading, 196)
         .background(SettingsStyle.content)
         .background(SettingsStyle.window)
-        .preferredColorScheme(.dark)
         try render(view, name: "connection-\(agent.rawValue)", minimum: minimum)
     }
 
-    private func render(_ view: some View, name: String, minimum: Bool) throws {
+    @Test func rendersGeneralInLightAppearance() throws {
+        let fixture = try Fixture()
+        defer { fixture.cleanUp() }
+        let view = AppSettingsView(features: fixture.features, settings: fixture.settings, defaults: fixture.defaults,
+                                   actions: fixture.actions, page: .general, isVisible: true, isSleeping: false)
+        try render(view, name: "general-light", minimum: false, appearance: .aqua)
+    }
+
+    private func render(_ view: some View, name: String, minimum: Bool, appearance: NSAppearance.Name = .darkAqua) throws {
         _ = NSApplication.shared
         let size = minimum ? SettingsWindowSize.minimum : SettingsWindowSize.initial
         let host = NSHostingView(rootView: view)
-        host.appearance = NSAppearance(named: .darkAqua)
+        host.appearance = NSAppearance(named: appearance)
         host.sizingOptions = []
         host.frame = CGRect(origin: .zero, size: size)
         host.layoutSubtreeIfNeeded()

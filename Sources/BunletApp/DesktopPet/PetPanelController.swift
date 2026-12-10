@@ -5,145 +5,6 @@ import Pet
 import SwiftUI
 
 @MainActor
-@Observable
-private final class PetSurfaceState {
-    var mood: PetMood = .idle
-    var cue = false
-    var dragging = false
-    var detached: Bool
-    var size: Double
-    /// The built-in rabbit unless the user chose their own pet. Nil only if no artwork could be loaded.
-    var presentation: PetPresentation?
-
-    init(size: Double, presentation: PetPresentation?, detached: Bool) {
-        self.size = size
-        self.presentation = presentation
-        self.detached = detached
-    }
-
-    var pose: PetPose {
-        if mood == .attention { return mood.pose }
-        if dragging { return .drag }
-        return cue ? .complete : mood.pose
-    }
-}
-
-@MainActor
-private struct PetSurfaceView: View {
-    let state: PetSurfaceState
-    let visible: Bool
-    let sleeping: Bool
-    let onFrame: (NSImage?) -> Void
-
-    /// The speech bubble sits above the pet; clicking it toggles the session panel.
-    var body: some View {
-        VStack(spacing: 4) {
-            if state.mood != .idle {
-                Text(state.mood.label)
-                    .font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(bubbleColor)
-                    .lineLimit(1).minimumScaleFactor(0.7)
-                    .padding(.horizontal, 8).frame(height: 22)
-                    .background(Color(red: 18 / 255, green: 19 / 255, blue: 20 / 255).opacity(0.9), in: Capsule())
-                    .overlay { Capsule().strokeBorder(.white.opacity(0.1), lineWidth: 1) }
-                    .frame(height: 26)
-                    .accessibilityAddTraits(.isButton)
-                    .accessibilityHint("Shows sessions")
-            } else { Color.clear.frame(height: 26) }
-            if let presentation = state.presentation {
-                PetView(presentation: presentation, pose: state.pose, isVisible: visible,
-                        isSleeping: sleeping, onFrameImage: onFrame)
-                    .frame(width: state.size, height: state.size)
-            } else {
-                Color.clear.frame(width: state.size, height: state.size)
-            }
-        }
-    }
-
-    private var bubbleColor: Color {
-        switch state.mood {
-        case .attention: IslandPalette.attention
-        case .responseReady: IslandPalette.completed
-        case .failed: IslandPalette.failed
-        case .ended: IslandPalette.mutedText
-        case .working, .idle: .white.opacity(0.9)
-        }
-    }
-}
-
-/// Transparent pixels do not own input. A native drag never activates this panel.
-@MainActor
-private final class PetDragView: NSView {
-    var onBegin: (() -> Void)?
-    var onDrop: (() -> Void)?
-    var onImageChange: (() -> Void)?
-    var onBadgeClick: (() -> Void)?
-    var showsBadge = false
-    private var image: NSImage?
-    private var bitmap: NSBitmapImageRep?
-    private var dragStart: NSPoint?
-    private var initialOrigin: NSPoint = .zero
-    private var moved = false
-
-    func setImage(_ image: NSImage?) {
-        self.image = image
-        bitmap = image?.cgImage(forProposedRect: nil, context: nil, hints: nil).map { NSBitmapImageRep(cgImage: $0) }
-        onImageChange?()
-    }
-
-    override func hitTest(_ point: NSPoint) -> NSView? {
-        accepts(convert(point, from: superview)) ? self : nil
-    }
-
-    func accepts(_ local: NSPoint) -> Bool {
-        guard bounds.contains(local) else { return false }
-        if showsBadge && isBadge(local) { return true }
-        let art = NSRect(x: 0, y: 0, width: bounds.width, height: max(0, bounds.height - 30))
-        guard let image, let bitmap, image.size.width > 0, image.size.height > 0 else {
-            return art.insetBy(dx: art.width * 0.2, dy: art.height * 0.2).contains(local)
-        }
-        let scale = min(art.width / image.size.width, art.height / image.size.height)
-        let fitted = NSRect(x: art.midX - image.size.width * scale / 2,
-                            y: art.midY - image.size.height * scale / 2,
-                            width: image.size.width * scale, height: image.size.height * scale)
-        guard fitted.contains(local), fitted.width > 0, fitted.height > 0 else { return false }
-        let x = min(bitmap.pixelsWide - 1, max(0, Int((local.x - fitted.minX) / fitted.width * Double(bitmap.pixelsWide))))
-        let y = min(bitmap.pixelsHigh - 1, max(0, Int((fitted.maxY - local.y) / fitted.height * Double(bitmap.pixelsHigh))))
-        return (bitmap.colorAt(x: x, y: y)?.alphaComponent ?? 0) > 0.08
-    }
-
-    private func isBadge(_ local: NSPoint) -> Bool { local.y >= bounds.height - 26 }
-
-    override func mouseDown(with event: NSEvent) {
-        dragStart = NSEvent.mouseLocation
-        initialOrigin = window?.frame.origin ?? .zero
-        moved = false
-    }
-
-    override func mouseDragged(with event: NSEvent) {
-        guard let start = dragStart, let window else { return }
-        let current = NSEvent.mouseLocation
-        if !moved {
-            guard hypot(current.x - start.x, current.y - start.y) >= 3 else { return }
-            moved = true
-            onBegin?()
-        }
-        window.setFrameOrigin(NSPoint(x: initialOrigin.x + current.x - start.x,
-                                      y: initialOrigin.y + current.y - start.y))
-    }
-
-    override func mouseUp(with event: NSEvent) {
-        dragStart = nil
-        if moved {
-            onDrop?()
-        } else if showsBadge, isBadge(convert(event.locationInWindow, from: nil)) {
-            onBadgeClick?()
-        }
-        moved = false
-    }
-}
-
-@MainActor
 final class PetPanelController: AppFeatureService {
     private let panel: NSPanel
     private let state: PetSurfaceState
@@ -152,7 +13,9 @@ final class PetPanelController: AppFeatureService {
     private let onDragBegan: () -> Void
     private let returnTarget: () -> CGRect?
     private let onReturn: () -> Void
+    private let onDockHover: (Bool) -> Void
     private let onHide: () -> Void
+    private var hoveringDock = false
     private var subscriptions: Set<AnyCancellable> = []
     private var cueTask: Task<Void, Never>?
     private var sleeping = false
@@ -168,8 +31,10 @@ final class PetPanelController: AppFeatureService {
     init(size: Double, defaults: UserDefaults = .standard, presentation: PetPresentation? = nil,
           onDragBegan: @escaping () -> Void = {},
           returnTarget: @escaping () -> CGRect? = { nil }, onReturn: @escaping () -> Void = {},
+          onDockHover: @escaping (Bool) -> Void = { _ in },
           onBadgeClick: @escaping () -> Void = {}, onHide: @escaping () -> Void = {}) {
         self.onHide = onHide
+        self.onDockHover = onDockHover
         preferences = PetPreferences(defaults: defaults)
         self.onDragBegan = onDragBegan
         self.returnTarget = returnTarget
@@ -204,6 +69,7 @@ final class PetPanelController: AppFeatureService {
             self.state.dragging = true
             self.onDragBegan()
         }
+        dragView.onMove = { [weak self] in self?.updateDockHover() }
         dragView.onDrop = { [weak self] in self?.finishDrag() }
         dragView.onBadgeClick = onBadgeClick
         dragView.onImageChange = { [weak self] in self?.updateMousePassThrough() }
@@ -337,6 +203,17 @@ final class PetPanelController: AppFeatureService {
         let pointer = NSEvent.mouseLocation
         let frame = panel.frame
         panel.setFrameOrigin(NSPoint(x: pointer.x - frame.width / 2, y: pointer.y - state.size / 2))
+        updateDockHover()
+    }
+
+    private func updateDockHover() {
+        let over = state.dragging && (returnTarget().map { panel.frame.intersects($0) } ?? false)
+        guard over != hoveringDock else { return }
+        hoveringDock = over
+        onDockHover(over)
+        if over {
+            NSHapticFeedbackManager.defaultPerformer.perform(.alignment, performanceTime: .now)
+        }
     }
 
     /// Where the session panel anchors. Nil while hidden.
@@ -399,10 +276,25 @@ final class PetPanelController: AppFeatureService {
 
     private func finishDrag() {
         state.dragging = false
+        if hoveringDock {
+            hoveringDock = false
+            onDockHover(false)
+        }
         if let target = returnTarget(), panel.frame.intersects(target) { returnPet() }
         else {
             let display = screen(containing: panel.frame) ?? NSScreen.main
-            if let display { panel.setFrame(PetPlacement.clamped(panel.frame, in: display.visibleFrame), display: true) }
+            if let display {
+                let targetFrame = PetPlacement.clamped(panel.frame, in: display.visibleFrame)
+                if targetFrame != panel.frame && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
+                    NSAnimationContext.runAnimationGroup { context in
+                        context.duration = 0.24
+                        context.timingFunction = CAMediaTimingFunction(name: .easeOut)
+                        panel.animator().setFrame(targetFrame, display: true)
+                    }
+                } else {
+                    panel.setFrame(targetFrame, display: true)
+                }
+            }
             savePlacement()
         }
         updateMousePassThrough()
