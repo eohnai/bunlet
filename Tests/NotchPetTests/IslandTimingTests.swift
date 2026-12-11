@@ -97,7 +97,8 @@ struct IslandTimingTests {
     // MARK: Closing after an alert
 
     private func alerted(_ timing: inout Timing, _ input: Timing.Input) throws -> UInt64 {
-        try scheduledID(timing.handle(.alertShown(answerable: false, reminder: reminder), input), .reminder, after: reminder)
+        try scheduledID(timing.handle(.alertShown(openedByAlert: true, answerable: false, reminder: reminder), input),
+                        .reminder, after: reminder)
     }
 
     @Test func anAlertClosesAfterTheReminderOnce() throws {
@@ -108,11 +109,17 @@ struct IslandTimingTests {
         #expect(timing.handle(.fired(id), input).isEmpty)
     }
 
+    @Test func anAlertDoesNotCloseAnIslandTheUserOpened() {
+        var timing = Timing()
+        let input = Timing.Input(pointerInside: false, expanded: true, collapseOnLeave: false)
+        #expect(timing.handle(.alertShown(openedByAlert: false, answerable: false, reminder: reminder), input).isEmpty)
+    }
+
     @Test func aRequestAnswerableHereStaysOpenAndEndsAnEarlierReminder() throws {
         var timing = Timing()
         let input = Timing.Input(pointerInside: false, expanded: true)
         let id = try alerted(&timing, input)
-        #expect(timing.handle(.alertShown(answerable: true, reminder: reminder), input) == [.cancel(.reminder)])
+        #expect(timing.handle(.alertShown(openedByAlert: true, answerable: true, reminder: reminder), input) == [.cancel(.reminder)])
         #expect(timing.handle(.fired(id), input).isEmpty)
     }
 
@@ -134,6 +141,17 @@ struct IslandTimingTests {
         input.pointerInside = false
         #expect(timing.handle(.pointerChanged, input).isEmpty)
         #expect(timing.handle(.fired(id), input).isEmpty)
+        // Pointing at an island an alert opened does not make it the user's: the next alert can close it again.
+        _ = try alerted(&timing, input)
+    }
+
+    /// An island an alert opened for a request answered here is still the alert's. A later alert closes it.
+    @Test func anIslandAnAlertOpenedClosesAfterALaterAlert() throws {
+        var timing = Timing()
+        let input = Timing.Input(pointerInside: false, expanded: true)
+        #expect(timing.handle(.alertShown(openedByAlert: true, answerable: true, reminder: reminder), input).isEmpty)
+        let id = try alerted(&timing, input)
+        #expect(timing.handle(.fired(id), input) == [.close(restoreFocus: true)])
     }
 
     /// The panel can open under a resting pointer, which enters before the alert's reminder is scheduled.

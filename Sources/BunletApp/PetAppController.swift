@@ -50,6 +50,7 @@ final class PetAppController: NSObject, NSApplicationDelegate {
     }) { [weak self] mood, cue in
         self?.pet?.setReaction(mood, cue: cue)
     }
+    @ObservationIgnored private lazy var quietSessions = QuietSessionScheduler(sessions: sessions, settings: preferences)
     @ObservationIgnored private weak var pet: PetPanelController?
     @ObservationIgnored private weak var notch: NotchPanelController?
     @ObservationIgnored private weak var agents: AgentServices?
@@ -108,6 +109,7 @@ final class PetAppController: NSObject, NSApplicationDelegate {
         navigation.start()
         petLibrary.start()
         petReactions.start()
+        quietSessions.start()
         tokens.start()
         installHookLaunchers()
         features.start()
@@ -247,6 +249,7 @@ final class PetAppController: NSObject, NSApplicationDelegate {
         replies.stop()
         petLibrary.cancel()
         petReactions.stop()
+        quietSessions.stop()
         tokens.stop()
         runtimes.apply([])
         pet?.writeEvidence(phase: "terminated", agentsEnabled: false, focusBefore: focusBefore)

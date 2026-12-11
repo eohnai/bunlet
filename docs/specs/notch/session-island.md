@@ -99,13 +99,11 @@ row shown in the panel is selected. With every group collapsed, there is no sele
 - [x] Group sessions by project and remember the choice of grouped or flat view.
 - [x] Keep shortcuts on visible rows and expand a project when a new request arrives.
 - [x] Pass clicks just outside the open island's left and right edges to the app underneath.
+- [x] Recompute the visible session list when **Clear quiet sessions after** elapses, scheduling no timer when nothing can expire.
+- [x] Keep a user-opened island open when an alert arrives.
 
 ## Open work
 
-- The list is recomputed when a session or setting changes, not as time passes. A session that goes quiet past **Clear
-  quiet sessions after** can stay listed, and keep an otherwise empty island shown, until the next change.
-- [ ] Decide whether an alert's reminder may close an island the user opened. Today it does, unless the pointer is inside
-  or a text field is being edited. The proposal is to keep it open.
 - [ ] Check on screen: a completion closes after the reminder, moving the pointer onto the island keeps it open, and an
   approval that can be answered in Bunlet stays open.
 - [ ] Check on screen: click-through at transparent corners, keyboard expansion and focus during notification-open.
@@ -149,8 +147,16 @@ row shown in the panel is selected. With every group collapsed, there is no sele
   events and identities let tests cover re-entry without a window or real delays. One AppKit controller owns window
   effects. Review other timing flows separately. (2026-12-04)
 - **Put closing after an alert in the same state machine, `IslandTiming`.** Pointer entry already ended the reminder, so
-  the two flows share their inputs and need one order of events. Hover reveal and idle hiding stay in the controller
-  until they are reviewed. (2026-12-04)
+  the two flows share their inputs and need one order of events. (2026-12-04)
+- **Keep a user-opened island open when an alert arrives.** The controller records whether an alert or the user opened
+  the island. Only an island an alert opened closes after a reminder, including after later alerts; pointing at it
+  does not make it the user's, and opening it by hand does. Closing a panel the user explicitly opened was surprising
+  in click mode and after Open Sessions. Inferring the opener from whether the island was already open was rejected:
+  an island opened for a request answered here would never close again. (2026-12-11)
+- **Keep hover reveal and idle hiding outside `IslandTiming`.** Idle hiding already lives as a pure calculation in
+  `IslandVisibility.idleTimeRemaining`, and hover reveal depends on closed-pill pointer hit-testing in
+  `NotchPanelController`. Moving them into `IslandTiming` would widen its inputs and effects without removing
+  duplication. (2026-12-11)
 - **0025. Enable opening on turn completion by default.** The reference's separate four-second setting was unused.
   Bunlet already had a reminder duration. Receiving SessionEnd still never opens the island. (2026-11-16)
 
