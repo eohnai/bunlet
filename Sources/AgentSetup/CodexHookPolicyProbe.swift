@@ -9,7 +9,8 @@ enum CodexHookPolicyProbe {
     private static let timeoutNs: UInt64 = 3_000_000_000
 
     static func inspect(executable: URL, configuration: URL) async -> ProviderHookEnablement {
-        let worker = Task.detached(priority: .utility) { exchange(executable: executable, configuration: configuration) }
+        // Default priority: `.utility` probes starved in the parallel test suite (see automation/ci.md).
+        let worker = Task.detached { exchange(executable: executable, configuration: configuration) }
         return await withTaskCancellationHandler(operation: { await worker.value }, onCancel: { worker.cancel() })
     }
 
@@ -19,6 +20,8 @@ enum CodexHookPolicyProbe {
         let output = Pipe()
         let reader = output.fileHandleForReading.fileDescriptor
         let writer = input.fileHandleForWriting.fileDescriptor
+        let inputRead = input.fileHandleForReading.fileDescriptor
+        let outputWrite = output.fileHandleForWriting.fileDescriptor
         defer {
             if process.isRunning { _ = kill(process.processIdentifier, SIGKILL) }
             try? input.fileHandleForWriting.close()
@@ -29,6 +32,10 @@ enum CodexHookPolicyProbe {
         guard executable.isFileURL, configuration.isFileURL, !Task.isCancelled,
               fcntl(reader, F_SETFL, O_NONBLOCK) == 0,
               fcntl(writer, F_SETFL, O_NONBLOCK) == 0,
+              fcntl(reader, F_SETFD, FD_CLOEXEC) == 0,
+              fcntl(writer, F_SETFD, FD_CLOEXEC) == 0,
+              fcntl(inputRead, F_SETFD, FD_CLOEXEC) == 0,
+              fcntl(outputWrite, F_SETFD, FD_CLOEXEC) == 0,
               fcntl(writer, F_SETNOSIGPIPE, 1) == 0 else { return .unverified }
         process.executableURL = executable
         process.arguments = ["app-server", "-c", "analytics.enabled=false", "-c", "feedback.enabled=false"]
@@ -103,6 +110,7 @@ enum CodexHookPolicyProbe {
                 guard buffer.count <= frameLimit else { return .unverified }
             } else if count == 0 { return .unverified }
             else if errno != EAGAIN, errno != EINTR { return .unverified }
+            else if !process.isRunning { return .unverified }
             var descriptors = [pollfd(fd: reader, events: Int16(POLLIN), revents: 0),
                                pollfd(fd: writer, events: offset < pending.count ? Int16(POLLOUT) : 0, revents: 0)]
             _ = poll(&descriptors, 2, 20)

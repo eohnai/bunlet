@@ -82,6 +82,70 @@ struct AutoConnectRulesTests {
         #expect(try String(contentsOf: hookFile, encoding: .utf8).contains("NotchPetHook"))
     }
 
+    @Test func cancelDuringWriteAndRetryBeforeWorkerExitsRunsOnlyOneWrite() async throws {
+        let files = FileManager.default
+        let root = URL(fileURLWithPath: "/private/tmp/bunlet-cancel-retry-\(UUID().uuidString)", isDirectory: true)
+        try files.createDirectory(at: root, withIntermediateDirectories: false, attributes: [.posixPermissions: 0o700])
+        defer { try? files.removeItem(at: root) }
+        let runtime = root.appendingPathComponent("codex")
+        try "#!/bin/sh\n[ \"$1\" = --version ] || exit 1\nprintf 'codex-cli 0.169.0\\n'\n"
+            .write(to: runtime, atomically: true, encoding: .utf8)
+        try files.setAttributes([.posixPermissions: 0o700], ofItemAtPath: runtime.path)
+        let helper = root.appendingPathComponent("NotchPetHook")
+        try files.copyItem(at: runtime, to: helper)
+        let configuration = root.appendingPathComponent("configuration", isDirectory: true)
+        try files.createDirectory(at: configuration, withIntermediateDirectories: false, attributes: [.posixPermissions: 0o700])
+
+        final class Gate: @unchecked Sendable {
+            let lock = NSLock()
+            var writes = 0
+            var shouldBlock = true
+            let release = DispatchSemaphore(value: 0)
+        }
+        let gate = Gate()
+        let service = ProviderSetupService {
+            let block = gate.lock.withLock { () -> Bool in
+                gate.writes += 1
+                return gate.shouldBlock
+            }
+            if block { _ = gate.release.wait(timeout: .now() + 10) }
+        }
+        let controller = ProviderSetupController(
+            agent: .codex,
+            service: service,
+            onConnected: {},
+            onInspection: { _ in },
+            contextOverride: { needsExecutable, scope in
+                ProviderSetupContext(
+                    configurationDirectory: configuration,
+                    ownershipDirectory: root.appendingPathComponent("ownership"),
+                    helperURL: helper,
+                    executableURL: needsExecutable ? runtime : nil,
+                    agent: .codex,
+                    scope: scope
+                )
+            }
+        )
+
+        controller.start(.connect)
+        try await waitUntil(controller) { gate.lock.withLock { gate.writes > 0 } }
+
+        controller.cancel()
+        // Retry before the first worker exits: must be ignored so no second write can race.
+        #expect(controller.operation == .connect)
+        controller.start(.connect)
+
+        gate.lock.withLock { gate.shouldBlock = false }
+        gate.release.signal()
+        try await waitUntil(controller) { controller.operation == nil }
+        #expect(gate.lock.withLock { gate.writes } == 1)
+
+        // After the worker exits, a retry succeeds and leaves owned hooks installed.
+        controller.start(.connect)
+        try await waitUntil(controller) { controller.operation == nil && controller.inspection?.ownership == .owned }
+        #expect(gate.lock.withLock { gate.writes } == 2)
+    }
+
     private func waitUntil(_ controller: ProviderSetupController, _ ready: () -> Bool) async throws {
         let clock = ContinuousClock()
         // Other suites can hold the main actor for many seconds on a CI machine, so this only bounds a real hang.

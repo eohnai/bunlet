@@ -117,7 +117,8 @@ public enum IntegrationHealthProbe {
 
     public static func inspect(agent: Agent, executableURL: URL?,
                                configurationURL: URL?, helperURL: URL?) async -> IntegrationHealthEvidence {
-        let worker = Task.detached(priority: .utility) {
+        // Default priority: `.utility` probes starved in the parallel test suite (see automation/ci.md).
+        let worker = Task.detached {
             guard !Task.isCancelled else { return IntegrationHealthEvidence(agent: agent) }
             let version = readVersion(agent: agent, executableURL: executableURL)
             guard !Task.isCancelled else { return IntegrationHealthEvidence(agent: agent) }
@@ -150,32 +151,31 @@ public enum IntegrationHealthProbe {
         let process = Process()
         let output = Pipe()
         let fd = output.fileHandleForReading.fileDescriptor
+        let writeFD = output.fileHandleForWriting.fileDescriptor
         defer {
             // Kill only the process we launched. Never wait indefinitely for exit or inherited pipe writers.
             if process.isRunning { _ = Darwin.kill(process.processIdentifier, SIGKILL) }
             try? output.fileHandleForReading.close()
             try? output.fileHandleForWriting.close()
         }
-        guard fcntl(fd, F_SETFL, O_NONBLOCK) == 0 else { return .unavailable(.launchFailed) }
+        guard fcntl(fd, F_SETFL, O_NONBLOCK) == 0,
+              fcntl(fd, F_SETFD, FD_CLOEXEC) == 0,
+              fcntl(writeFD, F_SETFD, FD_CLOEXEC) == 0 else { return .unavailable(.launchFailed) }
         process.executableURL = executableURL
         process.arguments = ["--version"]
         process.environment = agent.launchEnvironment(for: executableURL)
         process.standardInput = FileHandle.nullDevice
         process.standardOutput = output
         process.standardError = output
-        let deadline = DispatchTime.now().uptimeNanoseconds + processTimeoutNs
         do { try process.run() }
         catch { return .unavailable(.launchFailed) }
+        let deadline = DispatchTime.now().uptimeNanoseconds + processTimeoutNs
         try? output.fileHandleForWriting.close()
         var data = Data()
         var bytes = [UInt8](repeating: 0, count: 8192)
         while true {
-            guard !Task.isCancelled else { return .unavailable(.timedOut) }
-            let now = DispatchTime.now().uptimeNanoseconds
-            guard now < deadline else { return .unavailable(.timedOut) }
-            let count = bytes.withUnsafeMutableBytes { buffer in
-                Darwin.read(fd, buffer.baseAddress, buffer.count)
-            }
+            guard !Task.isCancelled, DispatchTime.now().uptimeNanoseconds < deadline else { return .unavailable(.timedOut) }
+            let count = bytes.withUnsafeMutableBytes { Darwin.read(fd, $0.baseAddress, $0.count) }
             if count > 0 {
                 guard data.count + count <= outputLimit else { return .unavailable(.resourceLimit) }
                 data.append(contentsOf: bytes.prefix(count))
@@ -187,15 +187,19 @@ public enum IntegrationHealthProbe {
                 Thread.sleep(forTimeInterval: 0.01)
                 continue
             }
-            if count < 0 && errno != EAGAIN && errno != EWOULDBLOCK && errno != EINTR {
-                return .unavailable(.unreadable)
+            guard errno == EAGAIN || errno == EWOULDBLOCK || errno == EINTR else { return .unavailable(.unreadable) }
+            if !process.isRunning {
+                let tail = bytes.withUnsafeMutableBytes { Darwin.read(fd, $0.baseAddress, $0.count) }
+                if tail > 0 {
+                    guard data.count + tail <= outputLimit else { return .unavailable(.resourceLimit) }
+                    data.append(contentsOf: bytes.prefix(tail))
+                    continue
+                }
+                break
             }
             var descriptor = pollfd(fd: fd, events: Int16(POLLIN), revents: 0)
-            // Recheck exit/deadline even if a child holds the inherited output pipe open.
             let remainingMs = (deadline - min(deadline, DispatchTime.now().uptimeNanoseconds)) / 1_000_000
-            if poll(&descriptor, 1, Int32(min(remainingMs, 20))) < 0 && errno != EINTR {
-                return .unavailable(.unreadable)
-            }
+            if poll(&descriptor, 1, Int32(min(remainingMs, 20))) < 0 && errno != EINTR { return .unavailable(.unreadable) }
         }
         guard process.terminationStatus == 0 else { return .unavailable(.nonzeroExit) }
         guard let text = String(data: data, encoding: .utf8) else { return .unavailable(.invalidOutput) }

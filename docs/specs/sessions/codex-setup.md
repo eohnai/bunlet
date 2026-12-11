@@ -43,10 +43,10 @@ show as untested ([0026](#decisions)).
 ## Delivered
 
 - [x] Install and remove Bunlet's owned Codex hook entries while preserving unrelated configuration.
+- [x] Test `ProviderSetupController`: cancel during a write, retry before the worker exits, and confirm only one write runs.
 
 ## Open work
 
-- [ ] Test `ProviderSetupController`: cancel during a write, retry before the worker exits, and confirm only one write runs.
 - [ ] Start the development build, confirm Claude Code and Codex hooks move to the [fixed launchers](#decisions), and see
   events from both agents.
 - [ ] Connect twice in a disposable Codex installation and run Check to confirm the owned hooks are installed once.
