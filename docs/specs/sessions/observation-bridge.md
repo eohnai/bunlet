@@ -22,6 +22,8 @@ version-1 events, and Claude's `prompt_id` becomes the turn ID. Accepted events 
   deadline after launch, with 50 ms each for reading stdin, connecting and writing. The receiver allows 100 ms per frame.
 - Invalid, oversized, stale, future-dated, truncated, unsupported or extra frames never reach the store.
 - A successful helper exit does not count as delivery. Only an event that reaches the app does.
+- The receiver sleeps until a connection or a stop request arrives. If its socket fails, it stops, removes its
+  socket and reports the receiver unavailable in integration health instead of retrying.
 - Quitting stops the receiver and removes only the socket it owns. Other files, symlinks and live listeners are left alone.
 - The helper never forwards transcripts, commands or raw tool input. Prompt and reply previews are display-only
   ([0019](../notch/session-cards.md#decisions)).

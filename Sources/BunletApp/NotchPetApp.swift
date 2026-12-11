@@ -198,7 +198,9 @@ final class AgentServices: NSObject, AppAgentService {
             } else {
                 let inbox = SessionEventInbox(onBatch: deliver)
                 self.inbox = inbox
-                try bridge.start { inbox.receive($0) }
+                try bridge.start(onEnvelope: { inbox.receive($0) }, onFailure: { [weak self] in
+                    Task { @MainActor in self?.receiverFailed(generation: current) }
+                })
                 stopReceiver = { [weak self] in self?.bridge.stop() }
             }
             eventReceiverState = .listening
@@ -246,6 +248,13 @@ final class AgentServices: NSObject, AppAgentService {
         for agent in Agent.allCases { providerCutoffs[agent] = (receiptCutoffNs, wallMs()) }
         sessionStore.invalidateClocks()
         actions?.refreshEvidence()
+    }
+
+    /// The socket failed after it started listening. Report it rather than appear to listen.
+    private func receiverFailed(generation failed: UUID) {
+        guard generation == failed, eventReceiverState == .listening else { return }
+        eventReceiverState = .failed(.receiverUnavailable)
+        updateReceiverEvidence()
     }
 
     private func updateReceiverEvidence() {
