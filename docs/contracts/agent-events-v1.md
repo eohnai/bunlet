@@ -86,8 +86,8 @@ the hooks below, with `Shell`, `MCP`, `Read` or `Edit` as the tool name. Cursor 
 preview.
 For Antigravity, project `conversationId` into `session_id`, `toolCall.name` into `tool_name` and `toolCall.id` into
 `tool_use_id`. `PreInvocation` with `invocationNum` 0 becomes `UserPromptSubmit`, with `lastUserInput` as the prompt
-preview. Later invocations in the same turn are dropped. Every `Stop`, including `terminationReason` `ERROR`, becomes
-`Stop`. Antigravity sends no turn ID, `PermissionRequest`, `StopFailure` or reply preview.
+preview. Later invocations in the same turn are dropped. A `Stop` whose `terminationReason` is `ERROR` becomes
+`StopFailure`. Antigravity sends no turn ID, `PermissionRequest` or reply preview.
 For OpenCode, Bunlet's plugin already sends the shared hook names with `session_id`, `cwd`, `prompt`, `tool_name` and
 `tool_use_id`. Only `SessionStart`, `UserPromptSubmit`, `PreToolUse`, `PostToolUse`, `Stop` and `SessionEnd` are accepted.
 Tool names are capitalized. OpenCode sends no turn ID, `PermissionRequest`, `StopFailure` or reply preview.
@@ -117,7 +117,7 @@ It never logs or saves them, or uses them as lifecycle or health evidence.
 | `PostToolUse` | Tool finished | Clears only a matching request |
 | `Stop` | Response ready | Clears requests only for the matching current turn |
 | `SessionEnd` | Session ended | Creates a terminal record for this app run |
-| `StopFailure` | Response ready, marked as failed | Claude only. Without a turn ID it changes nothing |
+| `StopFailure` | Response ready, marked as failed | Claude and Antigravity only. A Claude failure without a turn ID changes nothing; Antigravity sends no turn IDs, so its failure ends the current turn |
 | `SubagentStart`, `SubagentStop` | A subagent started or stopped | Changes only the running count on a live session |
 
 Codex `request_user_input` and Claude `AskUserQuestion` identify structured questions.
@@ -187,7 +187,7 @@ Apply these rules in order:
 | `PostToolUse` | Close its request as described above. The session is working if no requests remain |
 | `PostToolUse` after a stop | A late copy. The app leaves state unchanged |
 | `Stop`, for any turn or none | Response ready. Close every request |
-| `StopFailure` with a turn ID | Response ready, marked as failed. Close every request |
+| `StopFailure` with a turn ID, or from Antigravity | Response ready, marked as failed. Close every request |
 
 Question requests take priority over approval requests when both are open.
 A session first seen in the middle of a turn takes its state from that event.

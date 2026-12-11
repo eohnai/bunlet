@@ -53,7 +53,7 @@ struct FailedTurnTests {
         #expect(!HookEvent.lifecycle(for: .cursor).contains(.stopFailure))
     }
 
-    @Test func antigravityErrorStopEndsTurnInsteadOfLeavingRowWorking() throws {
+    @Test func antigravityErrorStopFailsTheCurrentTurn() throws {
         let store = SessionStore()
         let start = try HookEnvelopeV1.project(
             rawHook: Data("""
@@ -73,5 +73,6 @@ struct FailedTurnTests {
         #expect(store.sessions.first?.status == .working)
         #expect(store.apply(SessionObservationV1(envelope: stop, receiptWallMs: stop.observedAtMs + 1, receiptMonotonicNs: 2)) == .applied)
         #expect(store.sessions.first?.status == .responseReady)
+        #expect(store.sessions.first?.turnFailed == true)
     }
 }

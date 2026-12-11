@@ -12,8 +12,8 @@ navigation. Display lookup was also extracted out of `NotchPanelController` into
 views out of `PetPanelController` into `PetSurfaceView`.
 
 [Pull request #64](https://github.com/eohnai/bunlet/pull/64) is merged, along with clickable quota badges and Antigravity
-observation/setup ([Antigravity setup](specs/sessions/antigravity-setup.md)). Antigravity error stops now end turns as
-response ready rather than leaving rows working, and Cursor stays observation-only without reply previews
+observation/setup ([Antigravity setup](specs/sessions/antigravity-setup.md)). An Antigravity turn that stops with an error now
+ends and shows **Failed** instead of staying working, and Cursor stays observation-only without reply previews
 ([observation-bridge](specs/sessions/observation-bridge.md#decisions)).
 
 Island and resource behavior are updated and unit-tested: an alert closes only an island an alert opened, never one

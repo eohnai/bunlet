@@ -13,7 +13,7 @@ session runs in, such as Otty, tmux, ChatGPT or Antigravity. It is left out when
 when a long folder name needs the room in the narrow pet panel. Inside tmux the chip says tmux, because the outer
 terminal's name can be out of date. Below the headline are "You: {prompt preview}", then
 "Using {tool}" while working or the reply preview when done ([0019](#decisions)). Paths inside the session
-folder are shown relative to it. A failed Claude turn shows **Failed**. Antigravity's failed turns end as response ready ([antigravity-setup](../sessions/antigravity-setup.md#decisions)).
+folder are shown relative to it. A failed Claude or Antigravity turn shows **Failed** ([antigravity-setup](../sessions/antigravity-setup.md#decisions)).
 
 The phase icon is Bunlet's lionhead rabbit mark (`BunletMark`): calm sky blue with a soft breath while working,
 perked warm amber with an alert pip while waiting for an approval or answer, calm emerald when the response is ready,

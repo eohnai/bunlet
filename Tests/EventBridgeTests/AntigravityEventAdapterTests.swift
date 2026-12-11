@@ -88,7 +88,7 @@ struct AntigravityEventAdapterTests {
         #expect(!framed.contains("secret-token-should-never-appear"))
     }
 
-    @Test func projectsStopIncludingErrorReasonAsStop() throws {
+    @Test func projectsStopAndStopFailure() throws {
         let okStop = Data("""
         {
           "hookEventName": "Stop",
@@ -106,9 +106,9 @@ struct AntigravityEventAdapterTests {
           "error": "upstream timeout"
         }
         """.utf8)
-        let ended = try HookEnvelopeV1.project(rawHook: errorStop, agent: .antigravity, terminal: nil)
-        #expect(ended.hookEventName == .stop)
-        #expect(try HookEnvelopeV1.decode(frame: ended.frame()).hookEventName == .stop)
+        let failed = try HookEnvelopeV1.project(rawHook: errorStop, agent: .antigravity, terminal: nil)
+        #expect(failed.hookEventName == .stopFailure)
+        #expect(try HookEnvelopeV1.decode(frame: failed.frame()).hookEventName == .stopFailure)
     }
 
     @Test func helperEmitsEmptyJSONObjectOnlyForAntigravity() {
