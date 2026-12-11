@@ -12,6 +12,7 @@ Owns local agent discovery, hook setup and repair, lifecycle event observation o
 - `pane-navigation`: jump from a session row back to its terminal pane, editor or app.
 - `desktop-coding-sessions`: discover and navigate to Codex in ChatGPT and Claude Code in Claude Desktop.
 - `antigravity-setup`: observe Antigravity sessions across Desktop App, IDE and CLI via `~/.gemini/config/hooks.json` and return to their surface on click.
+- `opencode-setup`: install, repair and remove one owned OpenCode plugin file that sends session, prompt, tool and stop events.
 
 ## Shared context
 - Event wire format: [agent-events-v1](../../contracts/agent-events-v1.md).

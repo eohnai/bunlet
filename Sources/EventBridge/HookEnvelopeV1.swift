@@ -240,15 +240,6 @@ public struct HookEnvelopeV1: Encodable, Sendable {
         try project(rawHook: rawHook, agent: agent, terminal: ottyTerminal(paneSelector), deadline: deadline)
     }
 
-    static func project(rawHook: Data, agent: Agent, terminal: Terminal?, deadline: UInt64?) throws -> Self {
-        switch agent {
-        case .codex: return try CodexEventAdapter.project(rawHook: rawHook, terminal: terminal, deadline: deadline)
-        case .claude: return try ClaudeEventAdapter.project(rawHook: rawHook, terminal: terminal, deadline: deadline)
-        case .cursor: return try CursorEventAdapter.project(rawHook: rawHook, terminal: terminal, deadline: deadline)
-        case .antigravity: return try AntigravityEventAdapter.project(rawHook: rawHook, terminal: terminal, deadline: deadline)
-        }
-    }
-
     static func ottyTerminal(_ paneSelector: String?) -> Terminal? {
         paneSelector.map { Terminal(kind: .otty, paneSelector: $0) }
     }

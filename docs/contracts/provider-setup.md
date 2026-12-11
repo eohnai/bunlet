@@ -4,7 +4,7 @@ How Bunlet installs, checks, repairs and removes its hooks for each agent, and r
 wrapper of earlier versions. Setup never grants hook
 trust or changes permissions.
 
-- Any agent version connects, with a floor of Codex 0.129.0 and none for Claude Code or Cursor CLI. Versions with
+- Any agent version connects, with a floor of Codex 0.129.0 and none for Claude Code, Cursor CLI, Antigravity or OpenCode. Versions with
   recorded evidence (Codex 0.163.0 and 0.164.0, Claude Code 2.1.306) show as tested, and others as untested
   ([0026](../specs/sessions/codex-setup.md#decisions)).
 - Check runs bounded, read-only version and configuration inspection when explicitly invoked.
@@ -17,6 +17,13 @@ trust or changes permissions.
   Both use separately owned command groups, shell-quoted absolute launcher paths and timeout 3s.
   Cursor writes only `~/.cursor/hooks.json`, with one plain command entry for each of ten events and no timeout. Cursor has
   no hook policy that Bunlet can read, so its policy always shows as unverified.
+  Antigravity writes only the top-level `"bunlet"` key of `~/.gemini/config/hooks.json`, with five events and a 5s
+  timeout. Its other named hooks are preserved byte for byte, and its policy also shows as unverified
+  ([0047](../specs/sessions/antigravity-setup.md#decisions)).
+  OpenCode writes only `~/.config/opencode/plugins/bunlet.js`, a whole file Bunlet owns, and never `opencode.json`.
+  Connect refuses an existing file of that name. Remove deletes the file only when its bytes match the record, through
+  the same journal, so an interrupted deletion finishes on the next run. Its policy also shows as unverified
+  ([0048](../specs/sessions/opencode-setup.md#decisions)).
   Each launcher runs the helper of the same name in the copy of Bunlet that started last ([0043](../specs/sessions/codex-setup.md#decisions)).
   The silent observer helper keeps its own 250ms deadline. Existing settings/statusLine are preserved
   byte for byte. No hook command is run during planning or setup.

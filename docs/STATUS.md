@@ -12,7 +12,10 @@ navigation. Display lookup was also extracted out of `NotchPanelController` into
 views out of `PetPanelController` into `PetSurfaceView`.
 
 [Pull request #64](https://github.com/eohnai/bunlet/pull/64) is merged, along with clickable quota badges and Antigravity
-observation/setup ([Antigravity setup](specs/sessions/antigravity-setup.md)).
+observation/setup ([Antigravity setup](specs/sessions/antigravity-setup.md)). A failed Antigravity turn leaves
+its row working ([open work](specs/sessions/antigravity-setup.md#open-work)).
+
+OpenCode is observed through one owned plugin file, `~/.config/opencode/plugins/bunlet.js` ([OpenCode setup](specs/sessions/opencode-setup.md)). It is unit-tested, and the generated plugin was run under Node and Bun against a fictional OpenCode context. OpenCode is not installed on this Mac, so it has not been checked against a real OpenCode.
 
 ## Next
 
@@ -25,6 +28,7 @@ observation/setup ([Antigravity setup](specs/sessions/antigravity-setup.md)).
 3. Stop the [event receiver](../Sources/EventBridge/EventBridgeServer.swift) from polling every 10 ms ([resource efficiency](specs/notch/resource-efficiency.md#open-work)).
 4. Decide whether an alert may close an island the user opened ([open work](specs/notch/session-island.md#open-work)), then whether hover reveal and idle hiding should move to `IslandTiming`.
 5. Add the cancel-and-retry test for [ProviderSetupController](../Sources/BunletApp/Settings/Connections/ProviderSetupController.swift).
+6. Install OpenCode and check Connect, a prompt, tool rows, Stop and Remove ([open work](specs/sessions/opencode-setup.md#open-work)).
 
 ## Blockers
 

@@ -32,6 +32,7 @@ enum IslandPalette {
     static let codex = Color(red: 0x93 / 255, green: 0xA6 / 255, blue: 1)
     static let cursor = Color(red: 0xD6 / 255, green: 0xD3 / 255, blue: 0xCE / 255)
     static let antigravity = Color(red: 0x64 / 255, green: 0xC8 / 255, blue: 1)
+    static let opencode = Color(red: 0xE8 / 255, green: 0xC5 / 255, blue: 0x47 / 255)
 }
 
 /// Bunlet's lionhead rabbit phase mark. Running breathes softly when motion is allowed.

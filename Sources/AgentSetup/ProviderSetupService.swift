@@ -152,8 +152,8 @@ public struct ProviderSetupService: Sendable {
             policy = await qualification.inspectPolicy(executable, context.configurationDirectory)
         } else if context.agent == .codex {
             policy = await CodexHookPolicyProbe.inspect(executable: executable, configuration: context.configurationDirectory)
-        } else if context.agent == .cursor || context.agent == .antigravity {
-            // Cursor and Antigravity expose no hook policy Bunlet can read; the documented binding decides.
+        } else if context.agent == .cursor || context.agent == .antigravity || context.agent == .opencode {
+            // Cursor, Antigravity and OpenCode expose no hook policy Bunlet can read; the documented binding decides.
             policy = .unverified
         } else {
             let worker = Task.detached(priority: .utility) { Self.inspectClaudePolicy(context) }

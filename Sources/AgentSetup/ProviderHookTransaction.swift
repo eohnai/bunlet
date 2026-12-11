@@ -59,20 +59,6 @@ public struct ProviderSetupContext: Sendable {
     }
 }
 
-private struct HookJournal: Codable {
-    let version: Int
-    let operation: ProviderSetupOperation
-    let transactionID: UUID
-    let target: HookSetupTarget
-    let previousConfiguration: String?
-    let candidateConfiguration: String
-    let previousOwnership: Data?
-    let previousOwnershipDigest: String?
-    let nextOwnership: Data?
-    let nextOwnershipDigest: String?
-    let temporaryName: String
-}
-
 /// One transaction implementation, with provider identity fixed for its complete recovery lifetime.
 struct ProviderHookTransaction {
     let agent: Agent
@@ -167,15 +153,21 @@ struct ProviderHookTransaction {
             }
         }
         guard candidate != previous.data || nextOwnership != previousOwner.data else { return .unchanged }
+        // Empty configuration means delete the file, which only an owned removal of a whole-file agent may ask for.
+        let deletes = candidate.isEmpty
+        guard !deletes || (operation == .remove && Self.ownsWholeFile(agent) && previous.data != nil) else {
+            throw ProviderSetupFailure.ownershipConflict
+        }
         let transactionID = UUID()
         let temporaryName = ".notch-pet-\(transactionID.uuidString).tmp"
-        let prepared = try configuration.prepare(candidate, name: temporaryName, preserving: previous, originalName: configurationName)
+        let prepared = deletes ? nil
+            : try configuration.prepare(candidate, name: temporaryName, preserving: previous, originalName: configurationName)
         var journalPublished = false
         defer {
             // Once intent is durable, only recovery may remove this transaction's candidate.
-            if !journalPublished {
+            if let prepared, !journalPublished {
                 configuration.discardTemporary(temporaryName, expected: prepared)
-            } else if let intent = try? records.read(journalName, privateFile: true), intent.data == nil {
+            } else if let prepared, let intent = try? records.read(journalName, privateFile: true), intent.data == nil {
                 configuration.discardTemporary(temporaryName, expected: prepared)
             }
         }
@@ -199,9 +191,13 @@ struct ProviderHookTransaction {
         journalPublished = true
         try records.replace(journalData, name: journalName)
         guard previous.same(as: try configuration.read(configurationName)),
-              previousOwner.same(as: try records.read(ownershipName, privateFile: true)),
-              try configuration.read(temporaryName).data == candidate else { throw ProviderSetupFailure.changed }
-        try configuration.publish(temporaryName, as: configurationName, expected: prepared)
+              previousOwner.same(as: try records.read(ownershipName, privateFile: true)) else { throw ProviderSetupFailure.changed }
+        if let prepared {
+            guard try configuration.read(temporaryName).data == candidate else { throw ProviderSetupFailure.changed }
+            try configuration.publish(temporaryName, as: configurationName, expected: prepared)
+        } else {
+            try configuration.remove(configurationName)
+        }
         try finalize(journal, configuration: configuration, records: records)
         return operation == .connect ? .installed : .removed
     }
@@ -214,7 +210,7 @@ struct ProviderHookTransaction {
         ProviderSetupPlanners.remove(configuration: configuration, ownership: ownership, target: target, agent: agent, scope: scope)
     }
 
-    private func validateOwner(_ data: Data, target: HookSetupTarget) throws -> UUID {
+    func validateOwner(_ data: Data, target: HookSetupTarget) throws -> UUID {
         try ProviderSetupPlanners.validatedOwner(data, target: target, agent: agent, scope: scope)
     }
 
@@ -222,7 +218,7 @@ struct ProviderHookTransaction {
         try ProviderSetupPlanners.verifyInstalled(configuration, ownership: ownership, target: target, agent: agent, scope: scope)
     }
 
-    private func target(_ directory: HookFileDirectory, helper: String) -> HookSetupTarget {
+    func target(_ directory: HookFileDirectory, helper: String) -> HookSetupTarget {
         HookSetupTarget(configurationPath: directory.url.appendingPathComponent(configurationName).path,
                         parentDevice: directory.device, parentInode: directory.inode, helperPath: helper)
     }
@@ -236,49 +232,6 @@ struct ProviderHookTransaction {
               info.st_mode & 0o022 == 0, info.st_uid == getuid() || info.st_uid == 0 else {
             throw ProviderSetupFailure.helperUnavailable
         }
-    }
-
-    private func readJournal(_ data: Data, configuration: HookFileDirectory) throws -> HookJournal {
-        let document = try HookConfigurationJSON(data: data)
-        let allowed = ["version", "operation", "transactionID", "target", "previousConfiguration",
-                       "candidateConfiguration", "previousOwnership", "previousOwnershipDigest",
-                       "nextOwnership", "nextOwnershipDigest", "temporaryName"]
-        // Codable omits absent optional members; unknown members remain conflicts.
-        guard Set(document.members(at: []) ?? []).isSubset(of: Set(allowed.map(JSONPathComponent.key))) else {
-            throw ProviderSetupFailure.recoveryRequired
-        }
-        let journal = try JSONDecoder().decode(HookJournal.self, from: data)
-        guard document.rawValue(at: [.key("version")]) == Data("1".utf8),
-              Set(document.members(at: [.key("target")]) ?? []) == Set(["configurationPath", "parentDevice", "parentInode", "helperPath"].map(JSONPathComponent.key)),
-              journal.version == 1,
-              journal.target.sameLocation(as: target(configuration, helper: journal.target.helperPath)),
-              journal.temporaryName == ".notch-pet-\(journal.transactionID.uuidString).tmp",
-              journal.previousOwnership.map(HookFileSnapshot.hash) == journal.previousOwnershipDigest,
-              journal.nextOwnership.map(HookFileSnapshot.hash) == journal.nextOwnershipDigest,
-              validDigest(journal.candidateConfiguration),
-              (journal.previousConfiguration.map { validDigest($0) } ?? true),
-              journal.previousConfiguration != journal.candidateConfiguration else {
-            throw ProviderSetupFailure.recoveryRequired
-        }
-        if let previous = journal.previousOwnership {
-            // A connect that moved entries to the launcher replaced a record that names the app's own helper.
-            _ = try validateOwner(previous, target: journal.target.checking(try HookSetupTarget.recorded(in: previous)))
-        }
-        switch journal.operation {
-        case .connect:
-            guard let owner = journal.nextOwnership else { throw ProviderSetupFailure.recoveryRequired }
-            _ = try validateOwner(owner, target: journal.target)
-        case .remove:
-            guard let owner = journal.previousOwnership, journal.nextOwnership == nil else {
-                throw ProviderSetupFailure.recoveryRequired
-            }
-            _ = try validateOwner(owner, target: journal.target)
-        }
-        return journal
-    }
-
-    private func validDigest(_ value: String) -> Bool {
-        value.count == 64 && value.utf8.allSatisfy { (48...57).contains($0) || (97...102).contains($0) }
     }
 
     private func recover(configuration: HookFileDirectory, records: HookFileDirectory) throws {
@@ -296,7 +249,7 @@ struct ProviderHookTransaction {
                 try records.remove(journalName)
                 return
             }
-            guard current.digest == journal.candidateConfiguration,
+            guard isCandidate(current, journal),
                   owner.data == journal.previousOwnership || owner.data == journal.nextOwnership else {
                 throw ProviderSetupFailure.recoveryRequired
             }
@@ -311,12 +264,10 @@ struct ProviderHookTransaction {
         try configuration.recheckIdentity()
         try records.recheckIdentity()
         let current = try configuration.read(configurationName)
-        guard current.digest == journal.candidateConfiguration, let hooks = current.data else {
-            throw ProviderSetupFailure.recoveryRequired
-        }
-        if let next = journal.nextOwnership {
+        guard isCandidate(current, journal) else { throw ProviderSetupFailure.recoveryRequired }
+        if let hooks = current.data, let next = journal.nextOwnership {
             try verifyInstalled(hooks, ownership: next, target: journal.target)
-        } else {
+        } else if let hooks = current.data {
             // No recognizable old helper invocation may survive a completed owned removal.
             guard case .unchanged = remove(configuration: hooks, ownership: nil, target: journal.target) else {
                 throw ProviderSetupFailure.recoveryRequired
@@ -326,7 +277,7 @@ struct ProviderHookTransaction {
         guard owner.data == journal.previousOwnership || owner.data == journal.nextOwnership else {
             throw ProviderSetupFailure.recoveryRequired
         }
-        try configuration.synchronizeFile(configurationName, expected: current)
+        if current.data != nil { try configuration.synchronizeFile(configurationName, expected: current) }
         try HookFileDirectory.synchronize(configuration.descriptor)
         if owner.data != journal.nextOwnership {
             if let next = journal.nextOwnership { try records.replace(next, name: ownershipName) }

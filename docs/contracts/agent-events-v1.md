@@ -48,7 +48,7 @@ Two invocations for the same source hook can have different IDs. The store must 
 |---|---|---|
 | `version` | yes | Integer `1`. Reject boolean values |
 | `event_id` | yes | Lowercase canonical UUID text, 36 ASCII bytes |
-| `agent` | yes | `codex`, `claude` or `cursor` |
+| `agent` | yes | `codex`, `claude`, `cursor`, `antigravity` or `opencode` |
 | `session_id` | yes | Source session ID, 1–256 UTF-8 bytes |
 | `hook_event_name` | yes | One hook name from the mapping table below |
 | `observed_at_ms` | yes | Integer from 0 through 9007199254740991 |
@@ -84,6 +84,13 @@ For Claude, project `prompt_id` into `turn_id`. For Codex, project `turn_id` unc
 For Cursor, project `conversation_id` into `session_id` and `generation_id` into `turn_id`. Translate its event names into
 the hooks below, with `Shell`, `MCP`, `Read` or `Edit` as the tool name. Cursor sends no `PermissionRequest` and no reply
 preview.
+For Antigravity, project `conversationId` into `session_id`, `toolCall.name` into `tool_name` and `toolCall.id` into
+`tool_use_id`. `PreInvocation` with `invocationNum` 0 becomes `UserPromptSubmit`, with `lastUserInput` as the prompt
+preview. Later invocations in the same turn are dropped. A `Stop` whose `terminationReason` is `ERROR` becomes
+`StopFailure`. Antigravity sends no turn ID, `PermissionRequest` or reply preview.
+For OpenCode, Bunlet's plugin already sends the shared hook names with `session_id`, `cwd`, `prompt`, `tool_name` and
+`tool_use_id`. Only `SessionStart`, `UserPromptSubmit`, `PreToolUse`, `PostToolUse`, `Stop` and `SessionEnd` are accepted.
+Tool names are capitalized. OpenCode sends no turn ID, `PermissionRequest`, `StopFailure` or reply preview.
 Project `tool_use_id` only when the source supplies it.
 Do not invent missing source identities or a source sequence number.
 `tool_name` is required for `PreToolUse`, `PermissionRequest`, and `PostToolUse`.
@@ -110,7 +117,7 @@ It never logs or saves them, or uses them as lifecycle or health evidence.
 | `PostToolUse` | Tool finished | Clears only a matching request |
 | `Stop` | Response ready | Clears requests only for the matching current turn |
 | `SessionEnd` | Session ended | Creates a terminal record for this app run |
-| `StopFailure` | Response ready, marked as failed | Claude only. Without a turn ID it changes nothing |
+| `StopFailure` | Response ready, marked as failed | Claude and Antigravity only. Without a turn ID it changes nothing |
 | `SubagentStart`, `SubagentStop` | A subagent started or stopped | Changes only the running count on a live session |
 
 Codex `request_user_input` and Claude `AskUserQuestion` identify structured questions.
@@ -251,10 +258,12 @@ There is one connection attempt and no retry, acknowledgement, queue, or disk sp
 An absent app, busy socket, broken connection, parse error, or timeout drops the message.
 A successful write does not prove that the app applied the message.
 
-For every handled failure, the hook helper returns exit `0` with empty stdout.
+For every handled failure, the hook helper returns exit `0` with empty stdout. For Antigravity, stdout is always `{}`
+followed by LF, because Antigravity parses hook output as protojson. That object carries no decision.
 It must never output an approval result, change an agent decision, or send terminal input.
 Routine stderr is also empty. Optional diagnostics use fixed reason codes without payloads or source identifiers.
-Setup also gives each Codex and Claude Code lifecycle hook a 3-second timeout. Cursor entries have no timeout.
+Setup also gives each Codex and Claude Code lifecycle hook a 3-second timeout and each Antigravity hook 5 seconds.
+Cursor entries have no timeout.
 
 ## Version changes and checks
 

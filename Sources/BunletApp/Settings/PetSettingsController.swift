@@ -31,6 +31,7 @@ final class PetSettingsController {
     private let readTokens: () -> TokenStatistics?
     private let readCursor: () -> ProviderSetupController?
     private let readAntigravity: () -> ProviderSetupController?
+    private let readOpenCode: () -> ProviderSetupController?
 
     init(defaults: UserDefaults, features: FeatureSettingsModel, settings: BunletSettings, updater: BunletUpdater,
          onRemoveAllHooks: @escaping () -> Void, onSizeChange: @escaping (Double) -> Void,
@@ -40,6 +41,7 @@ final class PetSettingsController {
          readClaude: @escaping () -> ProviderSetupController? = { nil },
          readCursor: @escaping () -> ProviderSetupController? = { nil },
          readAntigravity: @escaping () -> ProviderSetupController? = { nil },
+         readOpenCode: @escaping () -> ProviderSetupController? = { nil },
          readMonitoring: @escaping () -> ProviderMonitoringModel? = { nil },
          readQuota: @escaping () -> UsageStore? = { nil },
          onCheckClaudeLimits: @escaping () -> Void = {},
@@ -52,6 +54,7 @@ final class PetSettingsController {
         self.readTokens = readTokens
         self.readCursor = readCursor
         self.readAntigravity = readAntigravity
+        self.readOpenCode = readOpenCode
         self.defaults = defaults
         self.features = features
         self.settings = settings
@@ -106,7 +109,7 @@ final class PetSettingsController {
                 selectPage: { [weak self] page in self?.defaults.set(page.rawValue, forKey: "settings.selectedPane") },
                 removeAllHooks: onRemoveAllHooks, quit: PetAppController.quit, updater: updater,
                 desktopPetMode: readDesktopPetMode, codex: readCodex, claude: readClaude,
-                cursor: readCursor, antigravity: readAntigravity, monitoring: readMonitoring,
+                cursor: readCursor, antigravity: readAntigravity, opencode: readOpenCode, monitoring: readMonitoring,
                 quota: readQuota, checkClaudeLimits: onCheckClaudeLimits, localActions: readLocalActions, petLibrary: readPetLibrary, navigation: readNavigation,
                 tokens: readTokens)
             window.contentView = NSHostingView(rootView: PetWindowPlayback(window: window) { [features, settings, defaults] visible, sleeping in
