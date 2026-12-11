@@ -37,13 +37,13 @@ These are targets to review against a first measurement, not results.
 
 - [x] Stop pet animation when hidden and share each provider's quota reads across sessions.
 - [x] Make `EventBridgeServer` wait for a connection or a stop request instead of polling every 10 ms.
+- [x] Pause optional pet frame playback and working-rabbit breathing when macOS Low Power Mode is enabled.
 
 ## Open work
 
 - [ ] Measure five-minute idle CPU and warm memory on the M2 Air in a release build and review the proposed budgets.
 - [ ] Profile visible animation, hidden surfaces, active agents, failures and event bursts.
 - [ ] Remove any unnecessary idle work found during profiling and repeat the measurement.
-- [ ] Reduce optional motion in Low Power Mode. Bunlet does not check for it yet.
 - [ ] Repeat the 30-minute fixed workload and check memory, queues, threads and file descriptors for steady growth.
 
 ## Decisions
