@@ -42,7 +42,7 @@ protected file outside the repository.
 
 ## Open work
 
-- [ ] Verify **Check for Updates** in a release build after publishing to `eohnai/bunlet-releases` (builds up to 0.2.0
+- [ ] Verify **Check for Updates** in a release build after publishing to `eohnai/bunlet-releases` (builds up to 0.3.0
   pointed at the private source repository and need one manual install onto a release using the new feed URL).
 
 ## Known limitation
