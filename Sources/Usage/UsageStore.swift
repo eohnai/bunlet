@@ -65,16 +65,11 @@ public final class UsageStore {
     @discardableResult
     public func apply(_ observation: UsageObservation) -> Bool {
         guard UsageValidation.accepts(observation) else { return false }
-        // Expire only on intake; inactive apps need no cleanup timer.
-        observations.removeAll {
-            observation.receivedAtMs >= $0.receivedAtMs &&
-                observation.receivedAtMs - $0.receivedAtMs >= 86_400_000
-        }
         let key = Self.key(observation)
-        failures = failures.filter { entry in observations.contains { Self.key($0) == entry.key } }
         if let index = observations.firstIndex(where: { Self.key($0) == key }) {
-            guard observation.receivedAtMs >= observations[index].receivedAtMs else { return false }
-            if observation.windows.isEmpty, !observations[index].windows.isEmpty, !Self.endsReading(observation) {
+            let previous = observations[index]
+            guard observation.receivedAtMs >= previous.receivedAtMs else { return false }
+            if observation.windows.isEmpty, !previous.windows.isEmpty, !Self.endsReading(observation, previous: previous) {
                 // Decision 0036: a failed or empty read never hides the last good reading.
                 failures[key] = observation.failure ?? .awaitingSource
             } else {
@@ -88,9 +83,11 @@ public final class UsageStore {
         return true
     }
 
-    /// Claude's last number goes when its source can no longer confirm it. A brief failure keeps it (decision 0041).
-    private static func endsReading(_ observation: UsageObservation) -> Bool {
-        observation.provider == Agent.claude.rawValue
+    /// Ends the previous reading on sign-out, account change, unsupported account, or any non-brief Claude failure (0041).
+    private static func endsReading(_ observation: UsageObservation, previous: UsageObservation) -> Bool {
+        if observation.failure == .signedOut || observation.failure == .unsupportedAccount { return true }
+        if let old = previous.accountID, let new = observation.accountID, old != new { return true }
+        return observation.provider == Agent.claude.rawValue
             && observation.failure != .timedOut && observation.failure != .sourceUnavailable
     }
 

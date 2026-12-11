@@ -101,4 +101,40 @@ struct UsageStoreTests {
         #expect(store.apply(missing))
         #expect(store.snapshots(activeProviders: [.claude])[0].observation.failure == .awaitingSource)
     }
+
+    @Test func accountChangeAndSignOutDropPreviousAccountQuota() throws {
+        let store = UsageStore()
+        let first = UsageObservation(provider: "codex", sourceID: "codex", accountID: "acct-a",
+                                     receivedAtMs: 1000, measuredAtMs: nil,
+                                     windows: [UsageWindow(id: "codex/primary", usedPercent: 20, durationMinutes: 300, resetsAtMs: 900_000)],
+                                     failure: nil)
+        #expect(store.apply(first))
+        let switchedEmpty = UsageObservation(provider: "codex", sourceID: "codex", accountID: "acct-b",
+                                             receivedAtMs: 2000, measuredAtMs: nil, windows: [], failure: .awaitingSource)
+        #expect(store.apply(switchedEmpty))
+        let afterSwitch = try #require(store.snapshots(activeProviders: [.codex]).first)
+        #expect(afterSwitch.observation.accountID == "acct-b")
+        #expect(afterSwitch.observation.windows.isEmpty)
+
+        let second = UsageObservation(provider: "codex", sourceID: "codex", accountID: "acct-b",
+                                      receivedAtMs: 3000, measuredAtMs: nil,
+                                      windows: [UsageWindow(id: "codex/primary", usedPercent: 50, durationMinutes: 300, resetsAtMs: 900_000)],
+                                      failure: nil)
+        #expect(store.apply(second))
+        let signedOut = UsageObservation(provider: "codex", sourceID: "codex", accountID: nil,
+                                         receivedAtMs: 4000, measuredAtMs: nil, windows: [], failure: .signedOut)
+        #expect(store.apply(signedOut))
+        let afterSignOut = try #require(store.snapshots(activeProviders: [.codex]).first)
+        #expect(afterSignOut.observation.windows.isEmpty)
+        #expect(afterSignOut.failure == .signedOut)
+    }
+
+    @Test func newestReadingSurvivesAcrossDaysUntilBunletQuits() {
+        let store = UsageStore()
+        #expect(store.apply(observation(provider: "claude", source: "claude", percent: 35, receipt: 1_000)))
+        #expect(store.apply(observation(provider: "codex", source: "codex", percent: 15, receipt: 1_000 + 3 * 86_400_000)))
+        let claude = store.snapshots(activeProviders: [.claude])
+        #expect(claude.count == 1)
+        #expect(claude[0].observation.windows.first?.usedPercent == 35)
+    }
 }

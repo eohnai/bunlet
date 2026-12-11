@@ -73,4 +73,23 @@ struct NotchAllowanceStripTests {
         settings.toggleUsageValue()
         #expect(settings.usageValue == .remaining)
     }
+
+    @Test(arguments: [CGFloat(70), CGFloat(32)])
+    func extremelyNarrowSideNeverOverflows(width: CGFloat) throws {
+        let nowMs = Int64(Date().timeIntervalSince1970 * 1_000)
+        let store = UsageStore()
+        store.apply(UsageObservation(provider: "claude", sourceID: "claude-fixture", accountID: "a",
+                                     receivedAtMs: nowMs, measuredAtMs: nil,
+                                     windows: [UsageWindow(id: "five_hour", usedPercent: 38, durationMinutes: 300,
+                                                           resetsAtMs: nowMs + 600_000)], failure: nil))
+        store.apply(UsageObservation(provider: "codex", sourceID: "codex-fixture", accountID: "b",
+                                     receivedAtMs: nowMs, measuredAtMs: nil,
+                                     windows: [UsageWindow(id: "codex/primary", usedPercent: 12, durationMinutes: 300,
+                                                           resetsAtMs: nowMs + 600_000)], failure: nil))
+        let strip = NotchAllowanceStrip(store: store, activeProviders: [.claude, .codex], onToggleUsed: {})
+        let renderer = ImageRenderer(content: strip)
+        renderer.proposedSize = ProposedViewSize(width: width, height: 32)
+        let image = try #require(renderer.cgImage)
+        #expect(CGFloat(image.width) <= width)
+    }
 }
