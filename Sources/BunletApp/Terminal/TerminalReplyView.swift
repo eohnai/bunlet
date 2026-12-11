@@ -12,10 +12,12 @@ struct TerminalReplyView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             if !editing {
-                Button("💬 Reply in terminal") {
+                Button {
                     beginInput()
                     editing = true
                     focused = true
+                } label: {
+                    Label("Reply in terminal", systemImage: "terminal")
                 }
                 .buttonStyle(IslandButtonStyle(kind: .jump, cornerRadius: 6))
             } else {
@@ -23,8 +25,9 @@ struct TerminalReplyView: View {
                                                                    set: { controller.setDraft($0, for: session.key) }))
                     .textFieldStyle(.plain)
                     .font(.system(size: 12))
-                    .padding(6)
-                    .background(.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 4))
+                    .foregroundStyle(IslandPalette.primaryText)
+                    .padding(7)
+                    .background(IslandPalette.warmIvory.opacity(0.07), in: RoundedRectangle(cornerRadius: 6))
                     .focused($focused)
                     .onSubmit { controller.send(session.key) }
                     .accessibilityLabel("Reply typed into this session's terminal")

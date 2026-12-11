@@ -7,8 +7,10 @@ import SwiftUI
 struct LocalActionView: View {
     let snapshot: ActionSnapshot
     let controller: LocalActionController
+    var settings: BunletSettings? = nil
     let beginInput: () -> Void
     @State private var editing = false
+    @State private var showRawInput = false
     private enum Field: Hashable { case reply, question(String) }
     @FocusState private var focused: Field?
 
@@ -27,47 +29,109 @@ struct LocalActionView: View {
     // MARK: Approval
 
     private var permission: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            IslandCard {
-                Text(snapshot.offer.toolName ?? "Tool request")
-                    .font(.system(size: 12, design: .monospaced))
-                    .foregroundStyle(IslandPalette.secondaryText)
-                    .lineLimit(1)
-            } content: {
-                ScrollView {
-                    Text(details)
-                        .font(.system(size: 12, design: .monospaced))
-                        .foregroundStyle(IslandPalette.secondaryText)
-                        .textSelection(.enabled)
-                        .frame(maxWidth: .infinity, alignment: .leading)
+        let summary = ActionPayloadSummary.parse(toolName: snapshot.offer.toolName, input: snapshot.offer.input)
+        return VStack(alignment: .leading, spacing: 10) {
+            IslandCard(accentBorder: snapshot.phase == .available ? IslandPalette.attention.opacity(0.35) : nil) {
+                HStack(spacing: 8) {
+                    Text(snapshot.offer.toolName ?? "Tool request")
+                        .font(.system(size: 12, weight: .medium, design: .monospaced))
+                        .foregroundStyle(IslandPalette.primaryText)
+                        .lineLimit(1)
+                    Spacer(minLength: 4)
+                    if snapshot.phase == .available {
+                        Text("Approval needed")
+                            .font(.system(size: 11, weight: .medium))
+                            .foregroundStyle(IslandPalette.attention)
+                    }
                 }
-                .frame(maxHeight: 120)
-                .fixedSize(horizontal: false, vertical: true)
+            } content: {
+                VStack(alignment: .leading, spacing: 8) {
+                    if let headline = summary.headline {
+                        if let label = summary.label {
+                            Text(label)
+                                .font(.system(size: 11, weight: .medium))
+                                .foregroundStyle(IslandPalette.mutedText)
+                        }
+                        Text(headline)
+                            .font(.system(size: 12, design: .monospaced))
+                            .foregroundStyle(IslandPalette.primaryText)
+                            .textSelection(.enabled)
+                            .lineLimit(4)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        if let note = summary.note {
+                            Text(note)
+                                .font(.system(size: 11))
+                                .foregroundStyle(IslandPalette.mutedText)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        Button {
+                            showRawInput.toggle()
+                        } label: {
+                            Label(showRawInput ? "Hide raw input" : "Show raw input",
+                                  systemImage: showRawInput ? "chevron.down" : "chevron.right")
+                                .font(.system(size: 11, weight: .medium))
+                                .foregroundStyle(IslandPalette.mutedText)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                    if showRawInput || summary.headline == nil {
+                        ScrollView {
+                            Text(summary.rawJSON)
+                                .font(.system(size: 11.5, design: .monospaced))
+                                .foregroundStyle(IslandPalette.secondaryText)
+                                .textSelection(.enabled)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                        .frame(maxHeight: 120)
+                        .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
             }
             if snapshot.phase == .available {
                 HStack(spacing: 8) {
-                    Button("Deny") { controller.send(snapshot.id, choice: .deny) }
-                        .buttonStyle(IslandButtonStyle(kind: .deny))
-                    if snapshot.offer.canAllowAlways {
-                        Button("Always allow") { controller.send(snapshot.id, choice: .allowAlways) }
-                            .buttonStyle(IslandButtonStyle(kind: .allow))
+                    Button { controller.send(snapshot.id, choice: .deny) } label: {
+                        actionLabel("Deny", shortcut: .deny)
                     }
-                    Button("Allow once") { controller.send(snapshot.id, choice: .approveOnce) }
-                        .buttonStyle(IslandButtonStyle(kind: .allow))
+                    .buttonStyle(IslandButtonStyle(kind: .deny))
+                    if snapshot.offer.canAllowAlways {
+                        Button { controller.send(snapshot.id, choice: .allowAlways) } label: {
+                            actionLabel("Always allow", shortcut: .allowAlways)
+                        }
+                        .buttonStyle(IslandButtonStyle(kind: .allowAlways))
+                    }
+                    Button { controller.send(snapshot.id, choice: .approveOnce) } label: {
+                        actionLabel("Allow once", shortcut: .approve, inverted: true)
+                    }
+                    .buttonStyle(IslandButtonStyle(kind: .allow))
                 }
             }
         }
     }
 
+    @ViewBuilder
+    private func actionLabel(_ title: String, shortcut: BunletSettings.Shortcut, inverted: Bool = false) -> some View {
+        HStack(spacing: 6) {
+            Text(title)
+            if let keycap = shortcutKeycap(shortcut) {
+                IslandKeycap(text: keycap, inverted: inverted)
+            }
+        }
+    }
+
+    private func shortcutKeycap(_ shortcut: BunletSettings.Shortcut) -> String? {
+        guard let settings, settings.isShortcutOn(shortcut), !settings.shortcutConflicts.contains(shortcut) else { return nil }
+        return settings.label(for: shortcut)
+    }
+
     // MARK: Question
 
     private var question: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            IslandCard {
+        VStack(alignment: .leading, spacing: 10) {
+            IslandCard(accentBorder: snapshot.phase == .available ? IslandPalette.attention.opacity(0.35) : nil) {
                 HStack {
                     Text(snapshot.offer.questions.count == 1 ? "Question" : "\(snapshot.offer.questions.count) questions")
                         .font(.system(size: 12, weight: .medium))
-                        .foregroundStyle(.white)
+                        .foregroundStyle(IslandPalette.primaryText)
                     Spacer()
                 }
             } content: {
@@ -76,7 +140,7 @@ struct LocalActionView: View {
                         VStack(alignment: .leading, spacing: 6) {
                             Text(snapshot.offer.questions.count > 1 ? "\(index + 1). \(item.question)" : item.question)
                                 .font(.system(size: 12, weight: .medium))
-                                .foregroundStyle(.white)
+                                .foregroundStyle(IslandPalette.primaryText)
                                 .fixedSize(horizontal: false, vertical: true)
                             ForEach(item.options, id: \.label) { option in
                                 optionRow(option, question: item)
@@ -87,8 +151,8 @@ struct LocalActionView: View {
                                 }, set: { controller.store.setAnswer($0, question: item.question, for: snapshot.id) }))
                                 .textFieldStyle(.plain)
                                 .font(.system(size: 12))
-                                .padding(6)
-                                .background(.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 4))
+                                .padding(7)
+                                .background(IslandPalette.warmIvory.opacity(0.07), in: RoundedRectangle(cornerRadius: 6))
                                 .focused($focused, equals: .question(item.question))
                                 .accessibilityLabel(item.question)
                             }
@@ -133,10 +197,11 @@ struct LocalActionView: View {
                       ? (selected ? "checkmark.square.fill" : "square")
                       : (selected ? "largecircle.fill.circle" : "circle"))
                     .font(.system(size: 11))
+                    .foregroundStyle(selected ? IslandPalette.primaryText : IslandPalette.mutedText)
                 Text(option.label).font(.system(size: 12))
             }
-            .foregroundStyle(selected ? IslandPalette.secondaryText : IslandPalette.mutedText)
-            .frame(minHeight: 18)
+            .foregroundStyle(selected ? IslandPalette.primaryText : IslandPalette.secondaryText)
+            .frame(minHeight: 20)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -150,23 +215,27 @@ struct LocalActionView: View {
     private var followUp: some View {
         VStack(alignment: .leading, spacing: 8) {
             if snapshot.phase == .available, !editing {
-                Button("💬 Follow up") {
+                Button {
                     beginInput()
                     editing = true
                     focused = .reply
+                } label: {
+                    Label("Follow up", systemImage: "bubble.left")
                 }
                 .buttonStyle(IslandButtonStyle(kind: .jump, cornerRadius: 6))
             } else if snapshot.phase == .available {
                 VStack(alignment: .leading, spacing: 6) {
                     TextEditor(text: Binding(get: { snapshot.text }, set: { controller.store.setText($0, for: snapshot.id) }))
                         .font(.system(size: 12))
-                        .foregroundStyle(Color(white: 0xEE / 255))
+                        .foregroundStyle(IslandPalette.primaryText)
                         .scrollContentBackground(.hidden)
-                        .frame(minHeight: 40, maxHeight: 76)
+                        .padding(6)
+                        .background(IslandPalette.warmIvory.opacity(0.06), in: RoundedRectangle(cornerRadius: 6))
+                        .frame(minHeight: 44, maxHeight: 80)
                         .focused($focused, equals: .reply)
                         .accessibilityLabel("Follow-up for this session")
                     HStack {
-                        Text("Sent as feedback to this waiting turn. The reply window closes automatically.")
+                        Text("Sent to this waiting turn before it closes.")
                             .font(.system(size: 11))
                             .foregroundStyle(IslandPalette.mutedText)
                         Spacer()
@@ -182,13 +251,12 @@ struct LocalActionView: View {
                             focused = nil
                         }
                         .buttonStyle(IslandButtonStyle(kind: .submit, cornerRadius: 6))
-                        .frame(width: 64)
+                        .frame(width: 68)
                         .keyboardShortcut(.return, modifiers: .command)
                         .disabled(snapshot.draftWasClipped
                                   || snapshot.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                     }
                 }
-                .padding(.horizontal, 4)
             }
         }
     }
@@ -198,36 +266,26 @@ struct LocalActionView: View {
     @ViewBuilder private var footer: some View {
         if snapshot.draftWasClipped {
             Text("Draft exceeded the supported length and was trimmed. Edit it before sending.")
-                .font(.system(size: 11)).foregroundStyle(.orange)
+                .font(.system(size: 11)).foregroundStyle(IslandPalette.attention)
         }
-        HStack(spacing: 6) {
+        if let status {
             Text(status)
-            if snapshot.phase == .available { Text("· Documented channel; runtime unverified") }
+                .font(.system(size: 11))
+                .foregroundStyle(snapshot.phase == .uncertain ? IslandPalette.attention : IslandPalette.mutedText)
+                .fixedSize(horizontal: false, vertical: true)
         }
-        .font(.system(size: 11))
-        .foregroundStyle(IslandPalette.mutedText)
-        .fixedSize(horizontal: false, vertical: true)
     }
 
-    private var status: String {
+    private var status: String? {
         switch snapshot.phase {
-        case .awaitingEvidence: "Waiting for matching session evidence."
-        case .available: "Waiting for your response."
-        case .sending: "Sending once. Provider acceptance is not confirmed."
-        case .helperAcknowledged: "Helper wrote the response. Provider acceptance and session state remain separate."
-        case .cancelled: "Local response closed. Use the terminal if the request remains pending."
-        case .expired: "Reply window expired. Return to the existing session."
-        case .uncertain: "Delivery is uncertain. Do not replay; check the existing session."
-        case .unavailable: "Request identity or session evidence is ambiguous or stale. Return to the terminal."
+        case .awaitingEvidence: "Matching session…"
+        case .available: nil
+        case .sending: "Sending reply…"
+        case .helperAcknowledged: "Reply sent. Waiting for the agent to continue."
+        case .cancelled: "Cancelled. Answer in the terminal if still pending."
+        case .expired: "Reply window closed. Continue in the terminal."
+        case .uncertain: "Delivery uncertain. Check the terminal before trying again."
+        case .unavailable: "Session changed. Answer in the terminal."
         }
-    }
-
-    private var details: String {
-        guard let input = snapshot.offer.input,
-              let value = try? JSONSerialization.jsonObject(with: input),
-              let formatted = try? JSONSerialization.data(withJSONObject: value, options: [.prettyPrinted, .sortedKeys]) else {
-            return "Details unavailable."
-        }
-        return String(decoding: formatted, as: UTF8.self)
     }
 }

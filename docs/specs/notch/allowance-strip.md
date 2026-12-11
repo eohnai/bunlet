@@ -35,10 +35,11 @@ can make that figure too high. When a Claude limit resets, the badge drops it an
 `5h unavailable` if that has passed too ([0041](../usage/claude-allowance.md#decisions)).
 The cache lives in memory. An incoming reading can expire any agent's entries after 24 hours.
 
-Hover opens a custom popover immediately without taking keyboard focus. The native tooltip delay made it hard to
-tell whether hovering worked. The popover shows every reported window, its remaining allowance and reset time,
-the age of the reading, and any reported failure, including a failed first read. It also identifies unverified
-accounts. An agent that is not installed shows a badge only while it has a listed session.
+Hover highlights clickable quota badges and opens a warm translucent popover (solid under Reduce Transparency)
+immediately without taking keyboard focus. The native tooltip delay made it hard to tell whether hovering worked. The
+popover shows every reported window, its remaining allowance and reset time, the age of the reading, and any reported
+failure, including a failed first read. It also identifies unverified accounts. An agent that is not installed shows a
+badge only while it has a listed session.
 
 ## Delivered
 

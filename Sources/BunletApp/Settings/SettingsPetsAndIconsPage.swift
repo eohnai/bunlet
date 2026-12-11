@@ -13,7 +13,7 @@ struct PetsAndIconsSettingsPage: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 24) {
+        VStack(alignment: .leading, spacing: 22) {
             SettingsGroup(title: "Desktop Pet") {
                 SettingsToggleRow(title: "Show pet on desktop",
                                   subtitle: "Drag the island down to bring the pet out. Drop it on the island to put it back.",
@@ -21,7 +21,7 @@ struct PetsAndIconsSettingsPage: View {
                     if show { actions.showPet() } else { actions.returnPet() }
                 }))
                 .disabled(actions.desktopPetMode() == nil)
-                SettingsSliderRow(title: "Pet size", subtitle: "50–150%", last: true, value: $petPercent,
+                SettingsSliderRow(title: "Pet size", last: true, value: $petPercent,
                                   range: BunletSettings.petPercentRange, step: 5, valueText: "\(Int(petPercent))%")
                     .onChange(of: petPercent) { _, value in actions.resizePet(value / 100 * BunletSettings.petBaseSize) }
             }

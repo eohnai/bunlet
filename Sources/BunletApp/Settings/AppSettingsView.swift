@@ -2,18 +2,17 @@ import AgentSetup
 import SwiftUI
 import Usage
 
-/// Settings pages from decision 0037. Raw values are saved as the last selected page.
+/// Consolidated native macOS Settings pages. Legacy saved raw values migrate via `fromSaved(_:)`.
 enum AppSettingsPage: String, Hashable, CaseIterable {
-    case general, agents, notifications, display, petsAndIcons, sound, shortcuts, statistics, about
+    case general, agents, display, notifications, pet, shortcuts, statistics, about
 
     var title: String {
         switch self {
         case .general: "General"
         case .agents: "Agents"
-        case .notifications: "Notifications"
-        case .display: "Display"
-        case .petsAndIcons: "Pets and Icons"
-        case .sound: "Sound"
+        case .display: "Island & Display"
+        case .notifications: "Alerts & Sound"
+        case .pet: "Pet"
         case .shortcuts: "Shortcuts"
         case .statistics: "Statistics"
         case .about: "About"
@@ -23,14 +22,23 @@ enum AppSettingsPage: String, Hashable, CaseIterable {
     var icon: String {
         switch self {
         case .general: "gearshape"
-        case .agents: "face.smiling"
-        case .notifications: "paperplane"
-        case .display: "display"
-        case .petsAndIcons: "cat"
-        case .sound: "bell"
+        case .agents: "cpu"
+        case .display: "macwindow"
+        case .notifications: "bell.badge"
+        case .pet: "hare.fill"
         case .shortcuts: "keyboard"
         case .statistics: "chart.bar"
         case .about: "info.circle"
+        }
+    }
+
+    /// Maps saved page identifiers — including legacy names from earlier releases — to a current page.
+    static func fromSaved(_ rawValue: String?) -> AppSettingsPage {
+        guard let rawValue else { return .general }
+        switch rawValue {
+        case "sound": return .notifications
+        case "petsAndIcons": return .pet
+        default: return AppSettingsPage(rawValue: rawValue) ?? .general
         }
     }
 }
@@ -88,10 +96,11 @@ struct AppSettingsView: View {
     var body: some View {
         HStack(spacing: 0) {
             sidebar
+            Rectangle().fill(SettingsStyle.divider).frame(width: 1)
             VStack(spacing: 0) {
-                Color.clear.frame(height: 40)
+                Color.clear.frame(height: 36)
                 ScrollView {
-                    VStack(alignment: .leading, spacing: 16) {
+                    VStack(alignment: .leading, spacing: 18) {
                         Text(page.title)
                             .font(.system(size: 22, weight: .semibold))
                             .foregroundStyle(SettingsStyle.text)
@@ -107,8 +116,8 @@ struct AppSettingsView: View {
                             content
                         }
                     }
-                    .padding(.horizontal, 24)
-                    .padding(.bottom, 24)
+                    .padding(.horizontal, 26)
+                    .padding(.bottom, 28)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
@@ -117,7 +126,6 @@ struct AppSettingsView: View {
         .background(SettingsStyle.window)
         .ignoresSafeArea()
         .frame(minWidth: SettingsWindowSize.minimum.width, minHeight: SettingsWindowSize.minimum.height)
-        .preferredColorScheme(.dark)
         .onAppear { actions.selectPage(page) }
         .onChange(of: page) { _, value in actions.selectPage(value) }
         .onExitCommand(perform: actions.close)
@@ -126,9 +134,9 @@ struct AppSettingsView: View {
     private var sidebar: some View {
         VStack(alignment: .leading, spacing: 0) {
             // The native window places its traffic lights over this strip.
-            Color.clear.frame(height: 64)
-            VStack(alignment: .leading, spacing: 4) {
-                ForEach([AppSettingsPage.general, .agents, .notifications, .display, .petsAndIcons, .sound],
+            Color.clear.frame(height: 58)
+            VStack(alignment: .leading, spacing: 3) {
+                ForEach([AppSettingsPage.general, .agents, .display, .notifications, .pet],
                         id: \.self, content: navItem)
                 sectionHeader("Advanced")
                 navItem(.shortcuts)
@@ -139,17 +147,17 @@ struct AppSettingsView: View {
             Spacer()
         }
         .padding(.horizontal, 12)
-        .frame(width: 190)
+        .frame(width: 196)
         .frame(maxHeight: .infinity, alignment: .top)
-        .background(SettingsStyle.sidebar)
+        .background(SettingsSidebarMaterial())
     }
 
     private func sectionHeader(_ title: String) -> some View {
         Text(title)
-            .font(.system(size: 11, weight: .medium))
+            .font(.system(size: 11, weight: .semibold))
             .foregroundStyle(SettingsStyle.sectionHeader)
             .padding(.leading, 8)
-            .padding(.top, 8)
+            .padding(.top, 12)
             .padding(.bottom, 4)
     }
 
@@ -161,10 +169,9 @@ struct AppSettingsView: View {
         switch page {
         case .general: GeneralSettingsPage(settings: settings, actions: actions)
         case .agents: AgentsSettingsPage(actions: actions)
-        case .notifications: NotificationsSettingsPage(settings: settings)
         case .display: DisplaySettingsPage(settings: settings, actions: actions)
-        case .petsAndIcons: PetsAndIconsSettingsPage(defaults: defaults, actions: actions)
-        case .sound: SoundSettingsPage(settings: settings)
+        case .notifications: NotificationsSettingsPage(settings: settings)
+        case .pet: PetsAndIconsSettingsPage(defaults: defaults, actions: actions)
         case .shortcuts: ShortcutsSettingsPage(settings: settings)
         case .statistics: StatisticsSettingsPage(tokens: actions.tokens())
         case .about: AboutSettingsPage(updater: actions.updater)
@@ -180,26 +187,36 @@ private struct SidebarItem: View {
 
     var body: some View {
         Button(action: select) {
-            HStack(spacing: 0) {
-                Image(systemName: page.icon)
-                    .font(.system(size: 16))
-                    .foregroundStyle(SettingsStyle.icon)
-                    .frame(width: 28)
-                    .accessibilityHidden(true)
+            HStack(spacing: 8) {
+                sidebarIcon
+                    .frame(width: 22, alignment: .center)
                 Text(page.title)
-                    .font(.system(size: 13, weight: selected ? .medium : .regular))
+                    .font(.system(size: 13, weight: selected ? .semibold : .regular))
                     .foregroundStyle(SettingsStyle.text)
                 Spacer()
             }
             .padding(.horizontal, 8)
-            .frame(height: 32)
-            .background(SettingsStyle.tint.opacity(selected ? 0.06 : (hovering ? 0.04 : 0)),
-                        in: RoundedRectangle(cornerRadius: 8))
+            .frame(height: 30)
+            .background(selected ? SettingsStyle.selectionFill : (hovering ? SettingsStyle.hoverFill : .clear),
+                        in: RoundedRectangle(cornerRadius: 7))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .onHover { hovering = $0 }
         .accessibilityLabel(page.title)
         .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+
+    @ViewBuilder
+    private var sidebarIcon: some View {
+        if page == .pet {
+            BunletMarkView(color: selected ? Color.accentColor : SettingsStyle.icon,
+                           size: 16, eyeColor: SettingsStyle.window)
+        } else {
+            Image(systemName: page.icon)
+                .font(.system(size: 14, weight: .medium))
+                .foregroundStyle(selected ? Color.accentColor : SettingsStyle.icon)
+                .accessibilityHidden(true)
+        }
     }
 }

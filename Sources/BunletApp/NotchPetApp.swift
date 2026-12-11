@@ -12,8 +12,11 @@ struct NotchPetApp: App {
     @NSApplicationDelegateAdaptor(PetAppController.self) private var delegate
 
     var body: some Scene {
-        MenuBarExtra("Bunlet", systemImage: "hare.fill") {
+        MenuBarExtra {
             CompanionMenu(controller: delegate)
+        } label: {
+            Image(nsImage: BunletMarkView.menuBarTemplateImage())
+                .accessibilityLabel("Bunlet")
         }
         .menuBarExtraStyle(.menu)
         .commands {

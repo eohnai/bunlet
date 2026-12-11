@@ -25,7 +25,16 @@ final class NotchWindowState {
     var notchWidthExtra: CGFloat = 0
     var hasKeyboardFocus = false
     var selectedSession: SessionKey?
+    /// Live downward pointer pull while dragging the closed pill toward pet detach.
+    var pillPullDistance: CGFloat = 0
+    /// True while a detached pet hovers over the notch return target.
+    var dockHighlight = false
     private(set) var collapsedProjects: Set<IslandSessionList.SectionID> = []
+
+    var pillPullProgress: CGFloat {
+        guard pillPullDistance > 0, IslandMetrics.pillDragThreshold > 0 else { return 0 }
+        return min(1, pillPullDistance / IslandMetrics.pillDragThreshold)
+    }
 
     func toggleProject(_ id: IslandSessionList.SectionID) {
         if !collapsedProjects.insert(id).inserted { collapsedProjects.remove(id) }
@@ -76,8 +85,10 @@ final class NotchWindowState {
     }
 
     func closedShape(sessions: [SessionSnapshot]) -> IslandShapeSpec {
-        IslandShapeSpec(bodyWidth: pillWidth(sessions: sessions), bottom: headerHeight,
-                               topRadius: IslandMetrics.closedTopRadius, bottomRadius: IslandMetrics.closedBottomRadius)
+        let stretch = IslandGeometry.pillPullStretch(dragDistance: pillPullDistance)
+        return IslandShapeSpec(bodyWidth: pillWidth(sessions: sessions), bottom: headerHeight + stretch,
+                               topRadius: IslandMetrics.closedTopRadius,
+                               bottomRadius: IslandMetrics.closedBottomRadius + min(4, stretch * 0.25))
     }
 }
 

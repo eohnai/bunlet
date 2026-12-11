@@ -7,10 +7,13 @@ summary: A white lionhead rabbit docks in the island, comes out onto the desktop
 ## How it works
 
 Bunlet ships an original white lionhead rabbit as its default pet. The pet lives in the island. Dragging the closed
-pill down more than 50 points, or turning on **Show pet on desktop** in Settings, brings it out onto the desktop and
-hides the island. Dragging the pet back over the island, or turning the switch off, docks it again and shows the island
-([0020](#decisions)). The switch follows changes made by dragging. The pet takes the pointer only where its artwork is
-opaque.
+pill down stretches the pill 1:1 with rubber-band resistance; crossing 50 points, or turning on **Show pet on desktop**
+in Settings, brings the rabbit out onto the desktop and hides the island. Dragging the pet back over the island highlights
+the notch return target with an alignment haptic, and dropping it (or turning the switch off) docks it again and shows
+the island ([0020](#decisions)). Dropping near a display edge settles smoothly inside the visible frame unless Reduce
+Motion is enabled. The switch follows changes made by dragging. The pet takes the pointer only where its artwork is
+opaque. The pet session panel animates open and closed anchored to the pet with a warm translucent surface (solid under
+Reduce Transparency).
 The switch is disabled if the app has no artwork or no island to dock with.
 
 `PetSessionAdapter` turns session snapshots into a mood: idle, working, attention, response ready, failed or ended.

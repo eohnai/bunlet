@@ -185,6 +185,12 @@ final class TerminalNavigation {
 
     func unlink(_ key: SessionKey) { bindings.removeValue(forKey: key) }
 
+    func clearPreferredApplication() {
+        preferred = nil
+        defaults.removeObject(forKey: Self.preferenceKey)
+        message = "Fallback terminal cleared. Sessions return to their detected terminal automatically."
+    }
+
     func cancel() {
         chooser?.cancel(nil)
         task?.cancel()

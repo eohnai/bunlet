@@ -27,17 +27,21 @@ struct BunletSettingsTests {
         #expect(settings.expandOnSessionEnd && settings.expandOnActionNeeded)
     }
 
-    @Test func settingsPageRawValuesStillRoundTrip() {
+    @Test func settingsPageRawValuesStillRoundTripAndMigrateLegacyPages() {
         let saved: [(AppSettingsPage, String)] = [
-            (.general, "general"), (.agents, "agents"), (.display, "display"), (.sound, "sound"),
-            (.shortcuts, "shortcuts"), (.statistics, "statistics"), (.about, "about"),
-            (.notifications, "notifications"), (.petsAndIcons, "petsAndIcons")
+            (.general, "general"), (.agents, "agents"), (.display, "display"),
+            (.notifications, "notifications"), (.pet, "pet"),
+            (.shortcuts, "shortcuts"), (.statistics, "statistics"), (.about, "about")
         ]
         for (page, rawValue) in saved {
             #expect(page.rawValue == rawValue)
-            #expect(AppSettingsPage(rawValue: rawValue) == page)
+            #expect(AppSettingsPage.fromSaved(rawValue) == page)
         }
-        #expect(AppSettingsPage.allCases == [.general, .agents, .notifications, .display, .petsAndIcons, .sound,
+        #expect(AppSettingsPage.fromSaved("sound") == .notifications)
+        #expect(AppSettingsPage.fromSaved("petsAndIcons") == .pet)
+        #expect(AppSettingsPage.fromSaved("unknown") == .general)
+        #expect(AppSettingsPage.fromSaved(nil) == .general)
+        #expect(AppSettingsPage.allCases == [.general, .agents, .display, .notifications, .pet,
                                              .shortcuts, .statistics, .about])
     }
 

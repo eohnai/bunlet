@@ -1,38 +1,54 @@
 import SwiftUI
 
-/// Display placement, panel size and top info items.
+/// Display placement, visibility rules, merged panel/notch sizing, and top info items.
 struct DisplaySettingsPage: View {
     @Bindable var settings: BunletSettings
     let actions: AppSettingsActions
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 24) {
-            SettingsGroup(title: "Island Location") {
-                SettingsMenuRow(title: "Display preference", selection: $settings.islandDisplay,
-                                options: BunletSettings.IslandDisplay.allCases.map { ($0.title, $0) })
-                SettingsRow(title: "Island visibility", last: true) {
-                    Button("Show Notch", action: actions.showNotch)
+        VStack(alignment: .leading, spacing: 22) {
+            VStack(alignment: .leading, spacing: 8) {
+                SettingsGroup(title: "Island Location") {
+                    SettingsMenuRow(title: "Display preference", selection: $settings.islandDisplay,
+                                    options: BunletSettings.IslandDisplay.allCases.map { ($0.title, $0) })
+                    SettingsRow(title: "Island visibility", last: true) {
+                        Button("Show Notch", action: actions.showNotch)
+                    }
                 }
+                SettingsFootnote(settings.islandDisplay == .main
+                                 ? "The island stays on the main display, where the menu bar is."
+                                 : "The island moves to the screen of the app you are using.")
             }
-            SettingsFootnote(settings.islandDisplay == .main
-                             ? "The island stays on the main display, where the menu bar is."
-                             : "The island moves to the screen of the app you are using.")
-            SettingsGroup(title: "Panel Size") {
+            SettingsGroup(title: "Visibility") {
+                SettingsToggleRow(title: "Always hide",
+                                  subtitle: "Rest the pointer on the island’s spot to reveal it.",
+                                  isOn: $settings.alwaysHide)
+                SettingsToggleRow(title: "Hide in fullscreen",
+                                  subtitle: "Hide the island on the fullscreen display. Rest the pointer on its spot to reveal it.",
+                                  isOn: $settings.hideWhenFullscreen)
+                SettingsToggleRow(title: "Hide when no sessions",
+                                  subtitle: "Show the island only while a session is listed.",
+                                  isOn: $settings.hideWhenNoSessions)
+                SettingsToggleRow(title: "Auto-hide at idle",
+                                  subtitle: "Hide the closed island after one quiet minute. New activity reveals it.",
+                                  last: true, isOn: $settings.autoHideAtIdle)
+            }
+            SettingsGroup(title: "Sizing") {
+                Button("Reset", action: settings.resetPanelSize)
+                    .buttonStyle(.borderless)
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(Color.accentColor)
+            } content: {
                 SettingsSliderRow(title: "Maximum panel height",
-                                  subtitle: "How tall the open panel may grow (200–700 points)",
+                                  subtitle: "How tall the open panel may grow (200–700 pt).",
                                   value: $settings.panelMaxHeight, range: BunletSettings.panelHeightRange, step: 20,
                                   valueText: "\(Int(settings.panelMaxHeight)) pt")
                 SettingsSliderRow(title: "Maximum panel width",
-                                  subtitle: "How wide the open panel may grow (500–800 points).",
+                                  subtitle: "How wide the open panel may grow (500–800 pt).",
                                   value: $settings.panelMaxWidth, range: BunletSettings.panelWidthRange, step: 1,
                                   valueText: "\(Int(settings.panelMaxWidth)) pt")
-                SettingsRow(title: "Restore default panel size", last: true) {
-                    Button("Reset", action: settings.resetPanelSize)
-                }
-            }
-            SettingsGroup(title: "Notch Size") {
                 SettingsSliderRow(title: "Notch width", subtitle: "Extra width added to the closed pill.",
-                                  last: true, value: $settings.notchWidthExtra, range: BunletSettings.notchWidthRange,
+                                  last: true, value: $settings.notchWidthExtra, range: BunletSettings.notchWidthRange, step: 1,
                                   valueText: "+\(Int(settings.notchWidthExtra)) pt")
             }
             SettingsGroup(title: "Top Info Items") {

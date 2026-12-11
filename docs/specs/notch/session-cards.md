@@ -15,15 +15,22 @@ terminal's name can be out of date. Below the headline are "You: {prompt preview
 "Using {tool}" while working or the reply preview when done ([0019](#decisions)). Paths inside the session
 folder are shown relative to it. A failed Claude or Antigravity turn shows **Failed**.
 
-The phase icon is a hare: blue while working, orange while waiting for an approval or answer, green when the response
-is ready, and red when the turn failed ([0035](../sessions/session-state.md#decisions)). Status
-words appear only for failed (red) and ended. Every state is still in the row's accessibility label.
+The phase icon is Bunlet's lionhead rabbit mark (`BunletMark`): calm sky blue with a soft breath while working,
+perked warm amber with an alert pip while waiting for an approval or answer, calm emerald when the response is ready,
+and coral red with a drooped ear and alert pip when the turn failed ([0035](../sessions/session-state.md#decisions)).
+Status words appear only for failed (red) and ended. Every state is still in the row's accessibility label.
 
+Rows show a warm hover surface and an unmistakable selection surface with border when active or focused by keyboard.
 Clicking a row jumps to the session's terminal or app ([pane navigation](../sessions/pane-navigation.md)) and collapses
-the island. A **⋯** chip shows the full path, session ID and refresh time.
+the island. Rounded icon buttons at the right toggle full path, session ID and update time (`ellipsis`) or remove the
+row from the list (`trash`).
 
-A request with no local reply channel shows a card with the tool name, "Pending approval" or "Pending question",
-terminal guidance and **Return to session**. A request with a verified channel shows only its [action card](../README.md#actions).
+A request with no local reply channel shows an amber-accented card with the tool name, "Approval" or "Question",
+terminal guidance and **Return to session**. A request with a verified channel shows its [action card](../README.md#actions):
+approval cards summarize common tool inputs (command, file path, URL, search pattern) with raw JSON behind a
+"Show raw input" disclosure, visually separate **Allow once**, **Always allow**, and **Deny** with configured shortcut
+keycaps, and show concise plain-English status copy only when needed. Follow-up and terminal-reply triggers use native
+SF Symbols rather than emoji.
 
 ## Requirements
 

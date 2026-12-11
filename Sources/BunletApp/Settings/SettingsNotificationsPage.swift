@@ -1,28 +1,30 @@
+import AppKit
 import SwiftUI
 
+/// Alerts, auto-expand behavior, and sound preferences.
 struct NotificationsSettingsPage: View {
     @Bindable var settings: BunletSettings
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 24) {
+        VStack(alignment: .leading, spacing: 22) {
             behavior
-            sessions
+            sound
         }
     }
 
     private var behavior: some View {
-        SettingsGroup(title: "Behavior") {
+        SettingsGroup(title: "Panel Alerts") {
             SettingsToggleRow(title: "Expand when a session ends",
-                              subtitle: "Open the panel to show the result when a task completes",
+                              subtitle: "Open the panel to show the result when a turn completes.",
                               isOn: $settings.expandOnSessionEnd)
             SettingsToggleRow(title: "Expand when action is needed",
-                              subtitle: "Open the panel when an agent needs your response",
+                              subtitle: "Open the panel when an agent needs your response.",
                               isOn: $settings.expandOnActionNeeded)
             SettingsToggleRow(title: "Focus-aware suppression",
-                              subtitle: "Don't expand on its own while your terminal app is in front",
+                              subtitle: "Stay quiet while the session's own app is in front.",
                               isOn: $settings.focusAwareSuppression)
             SettingsToggleRow(title: "Haptic feedback",
-                              subtitle: "Tap the trackpad when the pointer opens the island",
+                              subtitle: "Subtle trackpad feedback on island open and pet dock/detach.",
                               isOn: $settings.hapticFeedback)
             SettingsToggleRow(title: "Collapse when the pointer leaves", isOn: $settings.collapseOnMouseLeave)
             SettingsMenuRow(title: "Reminder duration",
@@ -32,12 +34,44 @@ struct NotificationsSettingsPage: View {
         }
     }
 
-    private var sessions: some View {
-        SettingsGroup(title: "Sessions") {
-            SettingsMenuRow(title: "Clear quiet sessions after",
-                            subtitle: "Sessions leave the list after this long without events, unless they are waiting for you",
-                            last: true, width: 140, selection: $settings.sessionCleanupMinutes,
-                            options: BunletSettings.sessionCleanupChoices.map { (Self.cleanupLabel($0), $0) })
+    private var sound: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            SettingsGroup(title: "Sound") {
+                SettingsToggleRow(title: "Enable sounds", subtitle: "A sound does not mean the task succeeded.",
+                                  last: !settings.soundEnabled, isOn: $settings.soundEnabled)
+                if settings.soundEnabled {
+                    SettingsSliderRow(title: "Volume", last: true, value: $settings.soundVolume, range: 0...1,
+                                      valueText: "\(Int((settings.soundVolume * 100).rounded()))%")
+                }
+            }
+            if settings.soundEnabled {
+                SettingsGroup(title: "Sound Events") {
+                    ForEach(BunletSettings.SoundEvent.allCases) { event in
+                        eventRow(event)
+                    }
+                }
+            }
+        }
+    }
+
+    private func eventRow(_ event: BunletSettings.SoundEvent) -> some View {
+        SettingsRow(title: event.title, last: event == BunletSettings.SoundEvent.allCases.last) {
+            HStack(spacing: 10) {
+                Button {
+                    let sound = NSSound(named: NSSound.Name(event.systemSound))
+                    sound?.volume = Float(settings.soundVolume)
+                    sound?.play()
+                } label: {
+                    Image(systemName: "play.circle")
+                        .font(.system(size: 15))
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(SettingsStyle.subtitle)
+                .accessibilityLabel("Preview \(event.title)")
+                Toggle(event.title, isOn: Binding(get: { settings.isSoundOn(event) },
+                                                  set: { settings.setSound(event, on: $0) }))
+                    .toggleStyle(.switch).labelsHidden()
+            }
         }
     }
 

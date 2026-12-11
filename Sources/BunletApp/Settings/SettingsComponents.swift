@@ -1,38 +1,114 @@
+import AppKit
 import SwiftUI
 
-/// Dark Settings palette (decision 0037).
+/// Adaptive macOS semantic tokens for the Settings window (Default system theme, Light and Dark mode).
+/// Centralized here so selectable Island + Settings themes can swap these tokens cleanly later.
 enum SettingsStyle {
-    static let window = Color(white: 0.012)
-    static let tint = Color(red: 0xE0 / 255, green: 0xE6 / 255, blue: 0xF2 / 255)
-    static let sidebar = tint.opacity(0.04)
-    static let content = tint.opacity(0.06)
-    static let card = Color(red: 0x14 / 255, green: 0x15 / 255, blue: 0x17 / 255)
-    static let divider = Color(red: 0x24 / 255, green: 0x24 / 255, blue: 0x28 / 255)
-    static let text = Color(white: 0xEE / 255)
-    static let icon = Color(red: 0xDA / 255, green: 0xDC / 255, blue: 0xE1 / 255)
-    static let heading = Color(red: 0x95 / 255, green: 0x99 / 255, blue: 0xA6 / 255)
-    static let subtitle = heading
-    static let sectionHeader = Color(red: 0x66 / 255, green: 0x6B / 255, blue: 0x75 / 255)
-    static let rowInset: CGFloat = 12
+    static let window = Color(nsColor: NSColor(name: nil) { appearance in
+        appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+            ? NSColor(srgbRed: 0.105, green: 0.105, blue: 0.112, alpha: 1)
+            : NSColor(srgbRed: 0.961, green: 0.961, blue: 0.969, alpha: 1)
+    })
+    static let sidebar = window
+    static let content = window
+    static let card = Color(nsColor: NSColor(name: nil) { appearance in
+        appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+            ? NSColor(srgbRed: 0.148, green: 0.148, blue: 0.158, alpha: 1)
+            : NSColor.white
+    })
+    static let cardBorder = Color(nsColor: NSColor(name: nil) { appearance in
+        appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+            ? NSColor.white.withAlphaComponent(0.085)
+            : NSColor.black.withAlphaComponent(0.08)
+    })
+    static let divider = Color(nsColor: NSColor(name: nil) { appearance in
+        appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+            ? NSColor.white.withAlphaComponent(0.075)
+            : NSColor.black.withAlphaComponent(0.07)
+    })
+    static let selectionFill = Color.accentColor.opacity(0.14)
+    static let hoverFill = Color.primary.opacity(0.045)
+    static let badgeFill = Color.primary.opacity(0.075)
+    static let text = Color.primary
+    static let icon = Color.secondary
+    static let heading = Color.secondary
+    static let subtitle = Color.secondary
+    static let sectionHeader = Color.secondary.opacity(0.85)
+    static let rowInset: CGFloat = 14
 }
 
-/// A gray heading over a rounded card of rows.
-struct SettingsGroup<Content: View>: View {
-    var title: String?
-    @ViewBuilder let content: Content
+/// Native AppKit sidebar translucency, falling back to solid window fill when Reduce Transparency is enabled.
+struct SettingsSidebarMaterial: View {
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            if let title {
-                Text(title).font(.system(size: 15)).foregroundStyle(SettingsStyle.heading)
-            }
-            VStack(spacing: 0) { content }
-                .background(SettingsStyle.card, in: RoundedRectangle(cornerRadius: 10))
+        if reduceTransparency {
+            SettingsStyle.sidebar
+        } else {
+            VisualEffectBackdrop(material: .sidebar, blendingMode: .behindWindow)
         }
     }
 }
 
-/// A title, optional gray subtitle and trailing control, with an inset divider below unless it is the last row.
+private struct VisualEffectBackdrop: NSViewRepresentable {
+    let material: NSVisualEffectView.Material
+    let blendingMode: NSVisualEffectView.BlendingMode
+
+    func makeNSView(context: Context) -> NSVisualEffectView {
+        let view = NSVisualEffectView()
+        view.material = material
+        view.blendingMode = blendingMode
+        view.state = .followsWindowActiveState
+        return view
+    }
+
+    func updateNSView(_ nsView: NSVisualEffectView, context: Context) {
+        nsView.material = material
+        nsView.blendingMode = blendingMode
+    }
+}
+
+/// A subtle macOS section heading (with optional trailing header action) over a lifted rounded card of rows.
+struct SettingsGroup<HeaderAccessory: View, Content: View>: View {
+    var title: String?
+    @ViewBuilder let headerAccessory: HeaderAccessory
+    @ViewBuilder let content: Content
+
+    init(title: String? = nil, @ViewBuilder content: () -> Content) where HeaderAccessory == EmptyView {
+        self.title = title
+        self.headerAccessory = EmptyView()
+        self.content = content()
+    }
+
+    init(title: String?, @ViewBuilder headerAccessory: () -> HeaderAccessory, @ViewBuilder content: () -> Content) {
+        self.title = title
+        self.headerAccessory = headerAccessory()
+        self.content = content()
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 7) {
+            if let title {
+                HStack(alignment: .firstTextBaseline) {
+                    Text(title)
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(SettingsStyle.heading)
+                    Spacer()
+                    headerAccessory
+                }
+                .padding(.horizontal, 4)
+            }
+            VStack(spacing: 0) { content }
+                .background(SettingsStyle.card, in: RoundedRectangle(cornerRadius: 10))
+                .overlay {
+                    RoundedRectangle(cornerRadius: 10)
+                        .strokeBorder(SettingsStyle.cardBorder, lineWidth: 1)
+                }
+        }
+    }
+}
+
+/// A title, optional secondary subtitle and trailing control, with an inset divider below unless it is the last row.
 struct SettingsRow<Trailing: View>: View {
     let title: String
     var subtitle: String?
@@ -54,8 +130,8 @@ struct SettingsRow<Trailing: View>: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, SettingsStyle.rowInset)
-            .padding(.vertical, 12)
-            .frame(minHeight: 52)
+            .padding(.vertical, 10)
+            .frame(minHeight: subtitle == nil ? 44 : 50)
             if !last { Rectangle().fill(SettingsStyle.divider).frame(height: 1).padding(.horizontal, SettingsStyle.rowInset) }
         }
     }
@@ -64,7 +140,7 @@ struct SettingsRow<Trailing: View>: View {
         VStack(alignment: .leading, spacing: 2) {
             Text(title).font(.system(size: 13)).foregroundStyle(SettingsStyle.text)
             if let subtitle {
-                Text(subtitle).font(.system(size: 11)).foregroundStyle(SettingsStyle.subtitle)
+                Text(subtitle).font(.system(size: 11.5)).foregroundStyle(SettingsStyle.subtitle)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
@@ -128,28 +204,40 @@ struct SettingsMenuRow<Value: Hashable>: View {
     }
 }
 
-/// A row with a slider and its value on the right.
+/// A clean, tickless macOS slider row that snaps values in its binding without AppKit's crowded tick marks.
 struct SettingsSliderRow: View {
     let title: String
     var subtitle: String?
     var last = false
     @Binding var value: Double
     let range: ClosedRange<Double>
-    var step: Double = 1
+    var step: Double? = nil
     let valueText: String
+
+    private var snappedValue: Binding<Double> {
+        Binding(get: { value }, set: { incoming in
+            let next: Double
+            if let step, step > 0 {
+                next = ((incoming - range.lowerBound) / step).rounded() * step + range.lowerBound
+            } else {
+                next = incoming
+            }
+            value = min(max(next, range.lowerBound), range.upperBound)
+        })
+    }
 
     var body: some View {
         SettingsRow(title: title, subtitle: subtitle, last: last) {
             HStack(spacing: 12) {
-                Slider(value: $value, in: range, step: step).frame(width: 180)
-                Text(valueText).monospacedDigit().foregroundStyle(SettingsStyle.subtitle)
+                Slider(value: snappedValue, in: range).frame(width: 180)
+                Text(valueText).font(.system(size: 12)).monospacedDigit().foregroundStyle(SettingsStyle.subtitle)
                     .frame(width: 54, alignment: .trailing)
             }
         }
     }
 }
 
-/// Small gray explanation under a group.
+/// Small secondary explanation under a group.
 struct SettingsFootnote: View {
     let text: String
 
@@ -157,7 +245,7 @@ struct SettingsFootnote: View {
 
     var body: some View {
         Text(text)
-            .font(.system(size: 11))
+            .font(.system(size: 11.5))
             .foregroundStyle(SettingsStyle.subtitle)
             .fixedSize(horizontal: false, vertical: true)
             .padding(.horizontal, 4)
