@@ -12,8 +12,17 @@ navigation. Display lookup was also extracted out of `NotchPanelController` into
 views out of `PetPanelController` into `PetSurfaceView`.
 
 [Pull request #64](https://github.com/eohnai/bunlet/pull/64) is merged, along with clickable quota badges and Antigravity
-observation/setup ([Antigravity setup](specs/sessions/antigravity-setup.md)). A failed Antigravity turn leaves
-its row working ([open work](specs/sessions/antigravity-setup.md#open-work)).
+observation/setup ([Antigravity setup](specs/sessions/antigravity-setup.md)). Antigravity error stops now end turns as
+response ready rather than leaving rows working, and Cursor stays observation-only without reply previews
+([observation-bridge](specs/sessions/observation-bridge.md#decisions)).
+
+Island and resource behavior are updated and unit-tested: an alert closes only an island an alert opened, never one
+the user opened; `QuietSessionScheduler` removes expired quiet sessions on schedule without waiting for another event;
+`EventBridgeServer` waits on a wake pipe with no idle polling and reports a failed socket in integration health; Low
+Power Mode pauses pet frame playback and working breathing; `UsageStore` keeps each provider's newest reading until
+Bunlet quits and clears it on sign-out or account change; narrow quota strips fall back and clip without overflowing;
+and `scripts/check-event-contract.py` / `scripts/check-event-bridge.py` cover non-Otty terminal metadata. Rereading
+Codex quota on App Server notifications is still open ([Codex allowance](specs/usage/codex-allowance.md#open-work)).
 
 OpenCode is observed through one owned plugin file, `~/.config/opencode/plugins/bunlet.js` ([OpenCode setup](specs/sessions/opencode-setup.md)). It is unit-tested, and the generated plugin was run under Node and Bun against a fictional OpenCode context. OpenCode is not installed on this Mac, so it has not been checked against a real OpenCode.
 
@@ -25,10 +34,8 @@ OpenCode is observed through one owned plugin file, `~/.config/opencode/plugins/
 2. While running the development build, also check [closing after an alert](specs/notch/session-island.md#open-work),
    the [fixed hook launchers](specs/sessions/codex-setup.md#open-work), clicking a quota badge, and Antigravity
    Connect/prompt/return/Remove against `/Applications/Antigravity.app`.
-3. Stop the [event receiver](../Sources/EventBridge/EventBridgeServer.swift) from polling every 10 ms ([resource efficiency](specs/notch/resource-efficiency.md#open-work)).
-4. Decide whether an alert may close an island the user opened ([open work](specs/notch/session-island.md#open-work)), then whether hover reveal and idle hiding should move to `IslandTiming`.
-5. Add the cancel-and-retry test for [ProviderSetupController](../Sources/BunletApp/Settings/Connections/ProviderSetupController.swift).
-6. Install OpenCode and check Connect, a prompt, tool rows, Stop and Remove ([open work](specs/sessions/opencode-setup.md#open-work)).
+3. Install OpenCode and check Connect, a prompt, tool rows, Stop and Remove ([open work](specs/sessions/opencode-setup.md#open-work)).
+4. Review the [locked-screen replies](specs/actions/locked-screen-replies.md) (Telegram) proposal when ready.
 
 ## Blockers
 

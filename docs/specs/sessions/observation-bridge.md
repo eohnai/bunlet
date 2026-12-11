@@ -45,8 +45,6 @@ version-1 events, and Claude's `prompt_id` becomes the turn ID. Accepted events 
 
 - [ ] On a Mac without Otty installed, send a prompt from Claude and from Codex in another terminal and confirm both events arrive.
 - [ ] Launch Cursor from a terminal, submit a prompt and confirm its session appears.
-- [ ] Decide whether to show Cursor's replies. Its rows have no reply preview, because Bunlet does not install Cursor's
-  `afterAgentResponse` hook.
 
 ## Decisions
 
@@ -56,5 +54,10 @@ version-1 events, and Claude's `prompt_id` becomes the turn ID. Accepted events 
   spool would add cleanup and stale-event handling. (2026-10-22)
 - **0025. Add Cursor CLI as an observation-only source.** The silent helper can show Cursor activity while leaving its
   existing prompts in the terminal. (2026-11-16)
+- **Keep Cursor without reply previews (do not install `afterAgentResponse`).** Under the version-1 contract,
+  `reply_preview` belongs only on `Stop`. Cursor's `stop` hook omits reply text, while `afterAgentResponse` fires
+  separately on intermediate assistant messages mid-turn: mapping it to `Stop` would end active turns early, and
+  adding a dedicated event would spawn the helper on every mid-turn message and break existing `CursorHookPlanner`
+  ownership records. Matching Antigravity and OpenCode keeps Cursor's observation-only footprint small. (2026-12-11)
 
 See [session ordering](session-state.md#decisions) and [terminal independence](pane-navigation.md#decisions).
