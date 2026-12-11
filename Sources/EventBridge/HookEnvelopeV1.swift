@@ -189,8 +189,8 @@ public struct HookEnvelopeV1: Encodable, Sendable {
         guard promptPreview == nil || hook == .userPromptSubmit, replyPreview == nil || hook == .stop else {
             throw BridgeError.invalidMessage
         }
-        // Claude and Antigravity report failed turns; the other agents' hooks have no such event.
-        guard hook != .stopFailure || agent == .claude || agent == .antigravity else { throw BridgeError.invalidMessage }
+        // Only Claude reports failed turns with a turn ID; Antigravity's ERROR stops arrive as Stop.
+        guard hook != .stopFailure || agent == .claude else { throw BridgeError.invalidMessage }
         // Subagent events must name their subagent; no other event may carry one.
         let agentID = try string("agent_id", 256, required: hook.isSubagent)
         guard agentID == nil || hook.isSubagent else { throw BridgeError.invalidMessage }

@@ -25,11 +25,14 @@ ENDPOINT = DIRECTORY / "events-v1.sock"
 TIMINGS: list[float] = []
 
 
-def invoke(helper: Path, raw: bytes, agent: str = "codex", *, pane: str | None = None) -> None:
+def invoke(helper: Path, raw: bytes, agent: str = "codex", *, pane: str | None = None,
+           extra_env: dict[str, str] | None = None) -> None:
     environment = {key: value for key, value in os.environ.items()
                    if key in {"PATH", "TMPDIR", "DEVELOPER_DIR", "LLVM_PROFILE_FILE"}}
     if pane is not None:
         environment["OTTY_PANE_ID"] = pane
+    if extra_env:
+        environment.update(extra_env)
     started = time.monotonic()
     result = subprocess.run([str(helper), "--agent", agent], input=raw,
                             capture_output=True, env=environment, timeout=1)
@@ -40,7 +43,8 @@ def invoke(helper: Path, raw: bytes, agent: str = "codex", *, pane: str | None =
     assert elapsed < 0.75, "helper exceeded process deadline allowance"
 
 
-def receive_one(helper: Path, raw: bytes, agent: str, pane: str | None = None) -> dict:
+def receive_one(helper: Path, raw: bytes, agent: str, pane: str | None = None,
+                extra_env: dict[str, str] | None = None) -> dict:
     with socket.socket(socket.AF_UNIX) as listener:
         listener.bind(str(ENDPOINT))
         identity = ENDPOINT.lstat()
@@ -69,7 +73,7 @@ def receive_one(helper: Path, raw: bytes, agent: str, pane: str | None = None) -
         thread = threading.Thread(target=collect)
         thread.start()
         try:
-            invoke(helper, raw, agent, pane=pane)
+            invoke(helper, raw, agent, pane=pane, extra_env=extra_env)
             thread.join(timeout=2)
             assert not thread.is_alive() and not errors, "listener did not receive one frame"
             assert len(frames) == 1 and frames[0].endswith(b"\n")
@@ -155,6 +159,23 @@ def main() -> None:
             assert frame["session_id"] == "fictional"
             assert frame.get("terminal", {}).get("kind") in (None, "app")
         print("PASS unusable Otty pane metadata does not drop valid lifecycle events")
+
+        terminal_cases = [
+            ({"TMUX": "/private/tmp/tmux-501/default,123,0", "TMUX_PANE": "%4", "__CFBundleIdentifier": "com.mitchellh.ghostty"},
+             {"kind": "tmux", "pane_selector": "%4", "socket": "/private/tmp/tmux-501/default", "app": "com.mitchellh.ghostty"}),
+            ({"ITERM_SESSION_ID": "w0t0p0:6A0E1234-5678-49AB-8CDE-0123456789AB"},
+             {"kind": "iterm", "pane_selector": "6A0E1234-5678-49AB-8CDE-0123456789AB"}),
+            ({"WEZTERM_PANE": "12"},
+             {"kind": "wezterm", "pane_selector": "12"}),
+            ({"KITTY_WINDOW_ID": "7", "KITTY_LISTEN_ON": "unix:/tmp/kitty-123"},
+             {"kind": "kitty", "pane_selector": "7", "socket": "/tmp/kitty-123"}),
+            ({"TERM_PROGRAM": "vscode", "__CFBundleIdentifier": "com.microsoft.VSCode"},
+             {"kind": "editor", "pane_selector": "com.microsoft.VSCode"}),
+        ]
+        for extra_env, expected_terminal in terminal_cases:
+            frame = receive_one(helper, minimal, "codex", extra_env=extra_env)
+            assert frame.get("terminal") == expected_terminal, f"expected {expected_terminal}, got {frame.get('terminal')}"
+        print(f"PASS {len(terminal_cases)} non-Otty terminal metadata projections through the actual helper")
 
         with socket.socket(socket.AF_UNIX) as listener:
             listener.bind(str(ENDPOINT))

@@ -725,6 +725,187 @@
       "expect": "terminal"
     },
     {
+      "name": "valid tmux terminal",
+      "message": {
+        "version": 1,
+        "event_id": "00000000-0000-4000-8000-000000000001",
+        "agent": "codex",
+        "session_id": "fictional-session",
+        "hook_event_name": "SessionStart",
+        "observed_at_ms": 1000000,
+        "terminal": {
+          "kind": "tmux",
+          "pane_selector": "%4",
+          "socket": "/private/tmp/tmux-501/default",
+          "app": "com.mitchellh.ghostty"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "name": "valid apple terminal",
+      "message": {
+        "version": 1,
+        "event_id": "00000000-0000-4000-8000-000000000001",
+        "agent": "claude",
+        "session_id": "fictional-session",
+        "hook_event_name": "SessionStart",
+        "observed_at_ms": 1000000,
+        "terminal": {
+          "kind": "apple_terminal",
+          "pane_selector": "/dev/ttys003"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "name": "valid iterm terminal",
+      "message": {
+        "version": 1,
+        "event_id": "00000000-0000-4000-8000-000000000001",
+        "agent": "codex",
+        "session_id": "fictional-session",
+        "hook_event_name": "SessionStart",
+        "observed_at_ms": 1000000,
+        "terminal": {
+          "kind": "iterm",
+          "pane_selector": "6A0E1234-5678-49AB-8CDE-0123456789AB"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "name": "valid wezterm terminal",
+      "message": {
+        "version": 1,
+        "event_id": "00000000-0000-4000-8000-000000000001",
+        "agent": "codex",
+        "session_id": "fictional-session",
+        "hook_event_name": "SessionStart",
+        "observed_at_ms": 1000000,
+        "terminal": {
+          "kind": "wezterm",
+          "pane_selector": "12"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "name": "valid kitty terminal",
+      "message": {
+        "version": 1,
+        "event_id": "00000000-0000-4000-8000-000000000001",
+        "agent": "codex",
+        "session_id": "fictional-session",
+        "hook_event_name": "SessionStart",
+        "observed_at_ms": 1000000,
+        "terminal": {
+          "kind": "kitty",
+          "pane_selector": "7",
+          "socket": "/tmp/kitty-123"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "name": "valid editor terminal",
+      "message": {
+        "version": 1,
+        "event_id": "00000000-0000-4000-8000-000000000001",
+        "agent": "claude",
+        "session_id": "fictional-session",
+        "hook_event_name": "SessionStart",
+        "observed_at_ms": 1000000,
+        "terminal": {
+          "kind": "editor",
+          "pane_selector": "com.microsoft.VSCode"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "name": "valid app terminal",
+      "message": {
+        "version": 1,
+        "event_id": "00000000-0000-4000-8000-000000000001",
+        "agent": "codex",
+        "session_id": "fictional-session",
+        "hook_event_name": "SessionStart",
+        "observed_at_ms": 1000000,
+        "terminal": {
+          "kind": "app",
+          "pane_selector": "com.mitchellh.ghostty"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "name": "tmux missing socket",
+      "message": {
+        "version": 1,
+        "event_id": "00000000-0000-4000-8000-000000000001",
+        "agent": "codex",
+        "session_id": "fictional-session",
+        "hook_event_name": "SessionStart",
+        "observed_at_ms": 1000000,
+        "terminal": {
+          "kind": "tmux",
+          "pane_selector": "%4"
+        }
+      },
+      "expect": "terminal"
+    },
+    {
+      "name": "kitty relative socket",
+      "message": {
+        "version": 1,
+        "event_id": "00000000-0000-4000-8000-000000000001",
+        "agent": "codex",
+        "session_id": "fictional-session",
+        "hook_event_name": "SessionStart",
+        "observed_at_ms": 1000000,
+        "terminal": {
+          "kind": "kitty",
+          "pane_selector": "7",
+          "socket": "tmp/kitty"
+        }
+      },
+      "expect": "terminal"
+    },
+    {
+      "name": "invalid iterm uuid",
+      "message": {
+        "version": 1,
+        "event_id": "00000000-0000-4000-8000-000000000001",
+        "agent": "codex",
+        "session_id": "fictional-session",
+        "hook_event_name": "SessionStart",
+        "observed_at_ms": 1000000,
+        "terminal": {
+          "kind": "iterm",
+          "pane_selector": "not-a-uuid"
+        }
+      },
+      "expect": "terminal"
+    },
+    {
+      "name": "otty forbids socket",
+      "message": {
+        "version": 1,
+        "event_id": "00000000-0000-4000-8000-000000000001",
+        "agent": "codex",
+        "session_id": "fictional-session",
+        "hook_event_name": "SessionStart",
+        "observed_at_ms": 1000000,
+        "terminal": {
+          "kind": "otty",
+          "pane_selector": "fictional",
+          "socket": "/tmp/unexpected"
+        }
+      },
+      "expect": "terminal"
+    },
+    {
       "name": "duplicate root key",
       "raw": "{\"version\":1,\"event_id\":\"00000000-0000-4000-8000-000000000001\",\"agent\":\"codex\",\"session_id\":\"fictional-session\",\"hook_event_name\":\"SessionStart\",\"observed_at_ms\":1000000,\"version\":1}\n",
       "expect": "duplicate_key"

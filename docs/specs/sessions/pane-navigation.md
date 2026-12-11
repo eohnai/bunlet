@@ -33,13 +33,13 @@ Terminal tabs are selected through AppleScript too. Both need macOS Automation a
 ## Delivered
 
 - [x] Resolve a reported session target to a pane or app and expose a fallback when the target is missing.
+- [x] Extend `scripts/check-event-contract.py` and `scripts/check-event-bridge.py` to cover terminal metadata beyond Otty.
 
 ## Open work
 
 - [ ] Check exact pane focus, duplicate and reused IDs, denied Automation and timeouts in iTerm2, WezTerm and kitty.
 - [ ] Check app-only and manual return in other terminals with Claude and Codex.
 - [ ] Exercise pane focus, send-text from a file and Enter through the real Otty CLI.
-- [ ] Extend the Python event contract and bridge checks in `scripts/check-event-contract.py` and `scripts/check-event-bridge.py` to cover terminal metadata beyond Otty.
 
 iTerm2, WezTerm and kitty are unavailable on the development Mac.
 

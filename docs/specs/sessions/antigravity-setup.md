@@ -14,7 +14,7 @@ Bunlet tracks Google Antigravity sessions across the Antigravity 2.0 Desktop App
 - `SessionStart` → `.sessionStart` (using `conversationId` and `cwd` or `workspacePaths[0]`).
 - `PreInvocation` with `invocationNum == 0` → `.userPromptSubmit` with a bounded `lastUserInput` preview; later invocations in the same turn are ignored so the turn timer does not reset.
 - `PreToolUse` / `PostToolUse` → `.preToolUse` / `.postToolUse` with `toolCall.name` and `toolCall.id` (never forwarding arguments).
-- `Stop` → `.stopFailure` when `terminationReason == "ERROR"`, else `.stop`.
+- `Stop` → `.stop` (including `terminationReason == "ERROR"`, because Antigravity reports no turn ID and the store ignores `StopFailure` without one).
 - When no terminal or ancestor app is reported, `transcriptPath` / `artifactDirectoryPath` under `antigravity/` falls back to `com.google.antigravity`.
 
 `HookHelper` emits `{}\n` on stdout for Antigravity so strict protojson parsing succeeds without altering any tool or continuation decision.
@@ -36,13 +36,13 @@ Bunlet tracks Google Antigravity sessions across the Antigravity 2.0 Desktop App
 - [x] Add `Agent.antigravity`, `AntigravityEventAdapter` and Antigravity protojson stdout handling in `EventBridge`.
 - [x] Add `AntigravityHookPlanner`, desktop-bundle/CLI discovery and version/config probing in `AgentSetup`.
 - [x] Wire Antigravity into Settings → Agents, Connection Settings, session row badges and focus-aware suppression/return navigation in `BunletApp`.
+- [x] Project Antigravity `Stop` with `terminationReason == "ERROR"` as `Stop` so failed turns leave the working state.
 
 ## Open work
 
 - [ ] Verify end-to-end on this Mac against `/Applications/Antigravity.app` (Connect, prompt preview, turn timer, completion, click-to-return and Remove).
-- [ ] Fix failed turns. Antigravity sends no turn ID, and the store ignores `StopFailure` without one, so a turn that ends
-  with `terminationReason` `ERROR` leaves its row working. Send it as `Stop`, or find a turn identity in the payload.
 
 ## Decisions
 
 - **0047. Start with observation and return navigation only.** Antigravity's `hooks.json` covers App, IDE and CLI from one global file but has no `PermissionRequest` or `AskUserQuestion` hook. Matching Cursor's observation-only model delivers multi-surface tracking first; `Stop`-hook follow-ups stay out of scope for now. (2026-12-09)
+- **Project Antigravity `ERROR` stops as `Stop`.** Antigravity sends no turn ID, and `SessionStore` ignores `StopFailure` without a turn ID so unattributed failures cannot fail the active turn. Relaxing the store guard or inventing a synthetic turn ID would break turn-identity discipline, so Antigravity matches OpenCode and reports `ERROR` stops as `Stop` to end the turn cleanly. (2026-12-11)
