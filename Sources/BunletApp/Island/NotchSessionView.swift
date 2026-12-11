@@ -89,7 +89,7 @@ struct NotchSessionView: View {
             switch provider {
             case .codex: settings?.showCodexLimits ?? true
             case .claude: settings?.showClaudeLimits ?? true
-            case .cursor, .antigravity: false
+            case .cursor, .antigravity, .opencode: false // These agents report no usage limits to Bunlet.
             }
         }
     }

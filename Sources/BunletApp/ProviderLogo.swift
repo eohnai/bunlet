@@ -20,7 +20,7 @@ enum ProviderLogo {
         let file: String? = switch provider {
         case .codex: "codex.svg"
         case .claude: "claude-code.svg"
-        case .cursor, .antigravity: nil // No bundled artwork; the name is shown as text.
+        case .cursor, .antigravity, .opencode: nil // No bundled artwork; the name is shown as text.
         }
         guard let name = file, let url = directory?.appendingPathComponent(name),
               let image = NSImage(contentsOf: url), image.isValid else { return nil }

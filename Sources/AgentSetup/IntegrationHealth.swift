@@ -210,7 +210,7 @@ public enum IntegrationHealthProbe {
                 return .unavailable(.invalidOutput)
             }
             version = String(words[0])
-        case .cursor:
+        case .cursor, .opencode:
             guard words.count == 1 else { return .unavailable(.invalidOutput) }
             version = String(words[0])
         case .antigravity:
@@ -249,6 +249,8 @@ public enum IntegrationHealthProbe {
             data.append(contentsOf: bytes.prefix(count))
             guard data.count <= configurationLimit else { return .unavailable(.resourceLimit) }
         }
+        // OpenCode's file is a script, not JSON.
+        if agent == .opencode { return OpenCodePluginPlanner.readConfiguration(data) }
         let value: Any
         do { value = try JSONSerialization.jsonObject(with: data, options: [.fragmentsAllowed]) }
         catch { return .unavailable(.malformed) }

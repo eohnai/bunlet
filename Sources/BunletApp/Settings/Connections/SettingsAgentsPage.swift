@@ -7,7 +7,7 @@ struct AgentsSettingsPage: View {
     let actions: AppSettingsActions
     @State private var selectedAgent: Agent?
     @State private var confirmRemoval = false
-    private let agents: [Agent] = [.claude, .codex, .cursor, .antigravity]
+    private let agents: [Agent] = [.claude, .codex, .cursor, .antigravity, .opencode]
 
     var body: some View {
         VStack(alignment: .leading, spacing: 22) {
@@ -64,6 +64,7 @@ struct AgentsSettingsPage: View {
         case .claude: actions.claude()
         case .cursor: actions.cursor()
         case .antigravity: actions.antigravity()
+        case .opencode: actions.opencode()
         }
     }
 }

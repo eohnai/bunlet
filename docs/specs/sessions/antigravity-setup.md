@@ -40,7 +40,9 @@ Bunlet tracks Google Antigravity sessions across the Antigravity 2.0 Desktop App
 ## Open work
 
 - [ ] Verify end-to-end on this Mac against `/Applications/Antigravity.app` (Connect, prompt preview, turn timer, completion, click-to-return and Remove).
+- [ ] Fix failed turns. Antigravity sends no turn ID, and the store ignores `StopFailure` without one, so a turn that ends
+  with `terminationReason` `ERROR` leaves its row working. Send it as `Stop`, or find a turn identity in the payload.
 
 ## Decisions
 
-- **Start with observation and return navigation only.** Antigravity's `hooks.json` covers App, IDE and CLI from one global file but has no `PermissionRequest` or `AskUserQuestion` hook. Matching Cursor's observation-only model delivers multi-surface tracking first; `Stop`-hook follow-ups stay out of scope for now. (2026-12-09)
+- **0047. Start with observation and return navigation only.** Antigravity's `hooks.json` covers App, IDE and CLI from one global file but has no `PermissionRequest` or `AskUserQuestion` hook. Matching Cursor's observation-only model delivers multi-surface tracking first; `Stop`-hook follow-ups stay out of scope for now. (2026-12-09)

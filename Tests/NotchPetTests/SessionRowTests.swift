@@ -13,7 +13,7 @@ struct SessionRowTests {
         #expect(width(ProviderBadge(agent: agent)) > width(ProviderBadge(agent: agent, logo: nil)))
     }
 
-    @Test(arguments: [Agent.cursor, .antigravity])
+    @Test(arguments: [Agent.cursor, .antigravity, .opencode])
     func textOnlyBadgesHaveNoLogo(agent: Agent) {
         #expect(width(ProviderBadge(agent: agent)) == width(ProviderBadge(agent: agent, logo: nil)))
     }

@@ -6,8 +6,8 @@ summary: The bundled hook helper delivers allowed agent event fields to the runn
 
 ## How it works
 
-Codex, Claude Code, Cursor CLI and Antigravity run Bunlet's bundled helper, `NotchPetHook`, from their lifecycle hooks, through a
-launcher that runs the helper of the copy that started last ([0043](codex-setup.md#decisions)). The helper
+Codex, Claude Code, Cursor CLI and Antigravity run Bunlet's bundled helper, `NotchPetHook`, from their lifecycle hooks, and
+OpenCode runs it from Bunlet's plugin ([0048](opencode-setup.md#decisions)). Each runs it through a launcher that runs the helper of the copy that started last ([0043](codex-setup.md#decisions)). The helper
 reads the hook's JSON from stdin, keeps only the fields the [version-1 contract](../../contracts/agent-events-v1.md)
 allows, and makes one attempt to send them to the app. It always exits 0 without changing what the agent decides (and
 emits `{}` on stdout only for Antigravity's protojson parser).
@@ -30,13 +30,14 @@ version-1 events, and Claude's `prompt_id` becomes the turn ID. Accepted events 
 ## Out of scope
 
 - Session ordering and requests: [session-state](session-state.md).
-- Installing hooks: [codex-setup](codex-setup.md) and [claude-setup](claude-setup.md).
+- Installing hooks: [codex-setup](codex-setup.md), [claude-setup](claude-setup.md), [antigravity-setup](antigravity-setup.md) and
+  [opencode-setup](opencode-setup.md).
 - Replies to agents: the [actions specs](../README.md#actions).
 - Persistent history, retries, acknowledgements and disk spooling.
 
 ## Delivered
 
-- [x] Deliver supported Claude, Codex, Cursor and Antigravity hook events to the session store over the local socket.
+- [x] Deliver supported Claude, Codex, Cursor, Antigravity and OpenCode hook events to the session store over the local socket.
 
 ## Open work
 

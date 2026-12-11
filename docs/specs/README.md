@@ -23,6 +23,7 @@ reversible entries and never reads credentials. [Token counting policy](telemetr
 - [Pane navigation](sessions/pane-navigation.md) explains how Bunlet finds the terminal pane or app for a session.
 - [Desktop coding sessions](sessions/desktop-coding-sessions.md) covers setup and return navigation for ChatGPT and Claude Desktop.
 - [Antigravity setup](sessions/antigravity-setup.md) covers `~/.gemini/config/hooks.json` setup, observation and return navigation for Antigravity App, IDE and CLI.
+- [OpenCode setup](sessions/opencode-setup.md) covers the owned `~/.config/opencode/plugins/bunlet.js` plugin and what it observes.
 
 ## Notch
 

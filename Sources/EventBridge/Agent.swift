@@ -1,8 +1,8 @@
 import Foundation
 
 public enum Agent: String, Codable, CaseIterable, Sendable {
-    /// Cursor and Antigravity are observation only: no local actions, usage limits or subagents.
-    case codex, claude, cursor, antigravity
+    /// Cursor, Antigravity and OpenCode are observation only: no local actions, usage limits or subagents.
+    case codex, claude, cursor, antigravity, opencode
 
     /// Cursor's app and its CLI both report sessions here, so one name covers both.
     public var displayName: String {
@@ -11,6 +11,7 @@ public enum Agent: String, Codable, CaseIterable, Sendable {
         case .claude: "Claude Code"
         case .cursor: "Cursor"
         case .antigravity: "Antigravity"
+        case .opencode: "OpenCode"
         }
     }
 
@@ -21,6 +22,7 @@ public enum Agent: String, Codable, CaseIterable, Sendable {
         case .claude: "claude"
         case .cursor: "cursor-agent"
         case .antigravity: "agy"
+        case .opencode: "opencode"
         }
     }
 
@@ -28,14 +30,14 @@ public enum Agent: String, Codable, CaseIterable, Sendable {
         switch self {
         case .codex: "com.openai.codex"
         case .claude: "com.anthropic.claudefordesktop"
-        case .cursor: nil
+        case .cursor, .opencode: nil
         case .antigravity: "com.google.antigravity"
         }
     }
 
-    /// An npm-installed Codex or Claude launcher can require Node on PATH even when run by absolute path.
+    /// An npm-installed Codex, Claude or OpenCode launcher can require Node on PATH even when run by absolute path.
     public func launchEnvironment(for executable: URL, inheriting environment: [String: String] = ProcessInfo.processInfo.environment) -> [String: String] {
-        guard self == .codex || self == .claude, executable.isFileURL else { return environment }
+        guard self == .codex || self == .claude || self == .opencode, executable.isFileURL else { return environment }
         let bin = executable.deletingLastPathComponent()
         guard !bin.path.contains(":"), FileManager.default.isExecutableFile(atPath: bin.appendingPathComponent("node").path) else {
             return environment
@@ -53,6 +55,8 @@ public enum Agent: String, Codable, CaseIterable, Sendable {
         case .claude: ".claude"
         case .cursor: ".cursor"
         case .antigravity: ".gemini/config"
+        // OpenCode loads every script in this folder; Bunlet owns one file there, not an entry in opencode.json.
+        case .opencode: ".config/opencode/plugins"
         }
     }
 
@@ -60,20 +64,24 @@ public enum Agent: String, Codable, CaseIterable, Sendable {
         switch self {
         case .codex: "CODEX_HOME"
         case .claude: "CLAUDE_CONFIG_DIR"
-        case .cursor, .antigravity: nil
+        case .cursor, .antigravity, .opencode: nil
         }
     }
 
     /// The file that holds this agent's hooks.
     public var hookConfigurationName: String {
-        self == .claude ? "settings.json" : "hooks.json"
+        switch self {
+        case .claude: "settings.json"
+        case .opencode: "bunlet.js"
+        case .codex, .cursor, .antigravity: "hooks.json"
+        }
     }
 
     /// Whether `--version` output names a version in this agent's own format.
-    /// Claude uses `1.2.3`, Codex and Antigravity can append a prerelease, and Cursor CLI uses a dated build.
+    /// Claude uses `1.2.3`, Codex, Antigravity and OpenCode can append a prerelease, and Cursor CLI uses a dated build.
     public func isVersion(_ value: String) -> Bool {
         switch self {
-        case .codex, .claude, .antigravity:
+        case .codex, .claude, .antigravity, .opencode:
             guard value.utf8.count <= (self == .claude ? 32 : 64) else { return false }
             let release = value.split(separator: "-", maxSplits: 1, omittingEmptySubsequences: false)
             guard let core = release.first else { return false }
@@ -82,7 +90,7 @@ public enum Agent: String, Codable, CaseIterable, Sendable {
                 !$0.isEmpty && $0.utf8.allSatisfy { (48...57).contains($0) }
             }) else { return false }
             guard release.count == 2 else { return true }
-            if self == .antigravity {
+            if self == .antigravity || self == .opencode {
                 let suffix = release[1]
                 return !suffix.isEmpty && suffix.utf8.allSatisfy {
                     (48...57).contains($0) || (65...90).contains($0) || (97...122).contains($0) || $0 == 45 || $0 == 46

@@ -6,7 +6,7 @@ summary: The open island shows remaining quota for Codex and Claude Code. Hover 
 
 The open island shows one badge for Codex and one for Claude Code when their limits are enabled in Display settings.
 Each appears while the agent has a listed, non-ended session or a cached reading. Sessions share their agent's badge.
-Cursor reports no quota. See how Bunlet reads [Codex limits](../usage/codex-allowance.md) and
+Cursor, Antigravity and OpenCode report no quota. See how Bunlet reads [Codex limits](../usage/codex-allowance.md) and
 [Claude limits](../usage/claude-allowance.md).
 
 ## Reading a badge

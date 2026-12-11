@@ -40,7 +40,7 @@ failed send keeps the draft and warns that the text may already be in the pane.
   Requests wait at most 60 seconds.
 - Incoming requests never activate the app. Respond opens the composer.
 - Response hooks are opt-in, with their own ownership record. Disconnect turns responses off before removing hooks.
-- Cursor CLI has no local responses.
+- Cursor CLI, Antigravity and OpenCode have no local responses.
 
 ## Delivered
 

@@ -90,7 +90,7 @@ accepted event ([0037](specs/settings/settings.md#decisions)).
 
 ## Data flow
 
-**Events.** An agent hook runs `NotchPetHook`, whose adapter keeps only the fields the
+**Events.** An agent hook, or for OpenCode Bunlet's plugin, runs `NotchPetHook`, whose adapter keeps only the fields the
 [contract](contracts/agent-events-v1.md) allows, plus short prompt and reply previews. For Antigravity, the helper also
 writes `{}` to stdout to satisfy Antigravity's protojson contract without altering tool decisions. It writes one frame to
 `/private/tmp/notch-pet-<uid>/events-v1.sock`. The app validates the frame, drops it if that agent is paused, queues it
