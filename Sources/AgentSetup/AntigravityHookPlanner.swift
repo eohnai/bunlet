@@ -2,7 +2,7 @@ import EventBridge
 import Foundation
 
 /// Antigravity's `~/.gemini/config/hooks.json`: top-level named hook objects, e.g.
-/// `{"bunlet": {"SessionStart": [{"command": "…", "timeout": 5, "type": "command"}], "PreToolUse": [{"hooks": [...], "matcher": "*"}]}}`.
+/// `{"bunlet": {"SessionStart": [{"command": "…", "timeout": 5, "type": "command"}], "PostToolUse": [{"hooks": [...], "matcher": "*"}]}}`.
 /// Bunlet owns only the `"bunlet"` key, preserves all sibling entries byte for byte, and rejects lookalike collisions.
 public enum AntigravityHookPlanner {
     public static let hookKey = "bunlet"
@@ -20,19 +20,23 @@ public enum AntigravityHookPlanner {
         let matcher: String
     }
 
+    /// Managed hook written by Bunlet. Omits `PreToolUse` because Antigravity requires a `decision` there
+    /// (`"allow"` would bypass permission prompts and `{}` denies tool calls); optional `PreToolUse` stays
+    /// decodable only so legacy 0.3.0/0.3.1 installs repair and uninstall cleanly.
     struct ManagedHook: Codable, Equatable {
         let PostToolUse: [MatcherGroup]
         let PreInvocation: [Handler]
-        let PreToolUse: [MatcherGroup]
+        let PreToolUse: [MatcherGroup]?
         let SessionStart: [Handler]
         let Stop: [Handler]
     }
 
-    static func definitions(_ helper: String) throws -> [String: Data] {
+    static func definitions(_ helper: String, includeLegacyPreToolUse: Bool = false) throws -> [String: Data] {
         let command = "'" + helper.replacingOccurrences(of: "'", with: "'\"'\"'") + "' --agent antigravity"
         let handler = Handler(command: command, timeout: 5, type: "command")
         let group = MatcherGroup(hooks: [handler], matcher: "*")
-        let hook = ManagedHook(PostToolUse: [group], PreInvocation: [handler], PreToolUse: [group],
+        let hook = ManagedHook(PostToolUse: [group], PreInvocation: [handler],
+                               PreToolUse: includeLegacyPreToolUse ? [group] : nil,
                                SessionStart: [handler], Stop: [handler])
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
@@ -54,7 +58,7 @@ public enum AntigravityHookPlanner {
                 let owner = try validatedOwnership(record, target: recorded)
                 guard owner.installationID == input.installationID else { throw HookPlanningFailure.ownershipConflict }
                 try verifyInstalled(document.data, ownership: record, target: recorded)
-                if recorded.helperPath == input.target.helperPath { return .unchanged }
+                if recorded.helperPath == input.target.helperPath, owner.groups == groups { return .unchanged }
                 guard case .update(let cleaned, _) = remove(configuration: document.data, ownership: record, target: recorded) else {
                     throw HookPlanningFailure.ownershipConflict
                 }
@@ -108,9 +112,11 @@ public enum AntigravityHookPlanner {
         try HookSetupPlanner.validateTarget(target)
         let document = try HookConfigurationJSON(data: data)
         let owner = try JSONDecoder().decode(HookSetupOwnership.self, from: data)
-        let groups = try definitions(target.helperPath)
+        let current = try definitions(target.helperPath)
+        let legacy = try definitions(target.helperPath, includeLegacyPreToolUse: true)
         guard document.rawValue(at: [.key("version")]) == Data("1".utf8), owner.version == 1,
-              owner.agent == .antigravity, owner.target.sameLocation(as: target), owner.groups == groups,
+              owner.agent == .antigravity, owner.target.sameLocation(as: target),
+              owner.groups == current || owner.groups == legacy,
               !owner.createdHooksContainer, owner.createdEvents == [hookKey] else {
             throw HookPlanningFailure.ownershipConflict
         }
@@ -237,14 +243,14 @@ public enum AntigravityHookPlanner {
     }
 
     private static func matches(_ document: HookConfigurationJSON, at path: [JSONPathComponent], expected: Data) -> Bool {
-        guard let raw = document.rawValue(at: path),
+        guard let raw = document.rawValue(at: path), let members = document.members(at: path),
               let found = try? JSONDecoder().decode(ManagedHook.self, from: raw),
               let wanted = try? JSONDecoder().decode(ManagedHook.self, from: expected) else { return false }
-        let expectedKeys: Set<JSONPathComponent> = [
-            .key("PostToolUse"), .key("PreInvocation"), .key("PreToolUse"), .key("SessionStart"), .key("Stop")
+        var expectedKeys: Set<JSONPathComponent> = [
+            .key("PostToolUse"), .key("PreInvocation"), .key("SessionStart"), .key("Stop")
         ]
-        guard let members = document.members(at: path), Set(members) == expectedKeys else { return false }
-        return found == wanted
+        if wanted.PreToolUse != nil { expectedKeys.insert(.key("PreToolUse")) }
+        return Set(members) == expectedKeys && found == wanted
     }
 
     private static func inserting(_ groups: [String: Data], into document: HookConfigurationJSON) throws -> Data {
