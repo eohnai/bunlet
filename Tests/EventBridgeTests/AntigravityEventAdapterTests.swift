@@ -66,9 +66,11 @@ struct AntigravityEventAdapterTests {
     }
 
     @Test func projectsToolEventsWithoutForwardingArgs() throws {
+        #expect(AntigravityEventAdapter.installedEvents == ["SessionStart", "PreInvocation", "Stop", "PostToolUse"])
+
         let raw = Data("""
         {
-          "hookEventName": "PreToolUse",
+          "hookEventName": "PostToolUse",
           "conversationId": "conv-tool-1",
           "cwd": "/tmp/project",
           "toolCall": {
@@ -80,7 +82,7 @@ struct AntigravityEventAdapterTests {
         """.utf8)
         let explicit = HookEnvelopeV1.Terminal(kind: .iterm, paneSelector: "6A0E1234-5678-90AB-CDEF-1234567890AB")
         let envelope = try HookEnvelopeV1.project(rawHook: raw, agent: .antigravity, terminal: explicit)
-        #expect(envelope.hookEventName == .preToolUse)
+        #expect(envelope.hookEventName == .postToolUse)
         #expect(envelope.toolName == "run_command")
         #expect(envelope.toolUseID == "toolu_01")
         #expect(envelope.terminal == explicit)

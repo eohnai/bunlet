@@ -16,6 +16,14 @@ struct AntigravitySetupTests {
         let existing = Data("""
         {
           "lint-checker": {
+            "PreToolUse": [
+              {
+                "matcher": "run_command",
+                "hooks": [
+                  { "type": "command", "command": "./scripts/check.sh", "timeout": 10 }
+                ]
+              }
+            ],
             "PostToolUse": [
               {
                 "matcher": "run_command",
@@ -36,6 +44,10 @@ struct AntigravitySetupTests {
             Issue.record("Expected install update, got \(plan)")
             return
         }
+        let parsed = try JSONSerialization.jsonObject(with: installed) as? [String: Any]
+        let bunletHook = parsed?["bunlet"] as? [String: Any]
+        #expect(bunletHook?["PreToolUse"] == nil)
+        #expect(Set(bunletHook?.keys.map { $0 } ?? []) == ["SessionStart", "PreInvocation", "PostToolUse", "Stop"])
 
         let repeated = AntigravityHookPlanner.plan(HookSetupInput(
             agent: .antigravity, configuration: installed, ownership: ownership,
@@ -78,6 +90,39 @@ struct AntigravitySetupTests {
             return
         }
         #expect(String(decoding: newConfig, as: UTF8.self).contains("NotchPet/Launchers/NotchPetHook"))
+    }
+
+    @Test func plannerMigratesAndRemovesLegacyPreToolUseInstall() throws {
+        let installID = UUID()
+        let legacyGroups = try AntigravityHookPlanner.definitions(target.helperPath, includeLegacyPreToolUse: true)
+        let legacyPayload = try #require(legacyGroups[AntigravityHookPlanner.hookKey])
+        let legacyConfig = Data("{\"bunlet\":\(String(decoding: legacyPayload, as: UTF8.self))}".utf8)
+        let legacyOwner = try JSONEncoder().encode(HookSetupOwnership(
+            version: 1, agent: .antigravity, installationID: installID, target: target, groups: legacyGroups,
+            createdConfiguration: true, createdHooksContainer: false, createdEvents: [AntigravityHookPlanner.hookKey]
+        ))
+
+        let migrated = AntigravityHookPlanner.plan(HookSetupInput(
+            agent: .antigravity, configuration: legacyConfig, ownership: legacyOwner,
+            target: target, support: support, installationID: installID
+        ))
+        guard case .update(let repairedConfig, let repairedOwnership) = migrated else {
+            Issue.record("Expected legacy PreToolUse install to migrate, got \(migrated)")
+            return
+        }
+        #expect(!String(decoding: repairedConfig, as: UTF8.self).contains("PreToolUse"))
+        #expect(AntigravityHookPlanner.plan(HookSetupInput(
+            agent: .antigravity, configuration: repairedConfig, ownership: repairedOwnership,
+            target: target, support: support, installationID: installID
+        )) == .unchanged)
+
+        let removed = AntigravityHookPlanner.remove(configuration: legacyConfig, ownership: legacyOwner, target: target)
+        guard case .update(let cleaned, let cleared) = removed else {
+            Issue.record("Expected legacy install removal to succeed, got \(removed)")
+            return
+        }
+        #expect(cleared.isEmpty)
+        #expect(!String(decoding: cleaned, as: UTF8.self).contains("\"bunlet\""))
     }
 
     @Test func plannerRejectsUnownedBunletKeyOrHelperCollision() {
@@ -161,7 +206,7 @@ struct AntigravitySetupTests {
         let connected = try await service.executeAndInspect(.connect, context: context)
         #expect(connected.change == .installed)
         #expect(connected.inspection.ownership == .owned)
-        #expect(connected.inspection.health.configuration == .recognizedShape(eventCount: 5, commandCount: 5))
+        #expect(connected.inspection.health.configuration == .recognizedShape(eventCount: 4, commandCount: 4))
 
         let removed = try await service.executeAndInspect(.remove, context: context)
         #expect(removed.change == .removed)
