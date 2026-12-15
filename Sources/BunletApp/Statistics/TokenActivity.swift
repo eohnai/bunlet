@@ -41,4 +41,12 @@ extension TokenStatistics {
         guard let tokens, let pricePerMillion else { return nil }
         return Double(tokens) / 1_000_000 * pricePerMillion
     }
+
+    func dayDescription(_ day: Day) -> String {
+        guard day.total > 0 else { return "\(day.day) · No data" }
+        let count = "\(day.day) · \(day.total.formatted()) tokens"
+        guard let estimate = estimate(for: day.total) else { return count }
+        let cost = estimate < 0.01 ? "<$0.01" : estimate.formatted(.currency(code: "USD"))
+        return "\(count) · Est. \(cost)"
+    }
 }

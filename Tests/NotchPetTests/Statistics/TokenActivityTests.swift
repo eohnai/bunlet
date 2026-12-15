@@ -79,6 +79,21 @@ struct TokenActivityTests {
         }
     }
 
+    @Test func historyRepricesDailyTotalsAndKeepsEmptyDaysUnknown() throws {
+        let suite = "BunletHistory-\(UUID())"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let tokens = TokenStatistics(defaults: defaults, folders: [:])
+        let known = TokenStatistics.Day(day: "2026-06-01", totals: [.claude: 700_000, .codex: 300_000])
+        let missing = TokenStatistics.Day(day: "2026-06-02", totals: [:])
+        #expect(!tokens.dayDescription(known).contains("Est."))
+        tokens.price = "5"
+        #expect(tokens.dayDescription(known).hasSuffix(5.0.formatted(.currency(code: "USD"))))
+        tokens.price = "10"
+        #expect(tokens.dayDescription(known).hasSuffix(10.0.formatted(.currency(code: "USD"))))
+        #expect(tokens.dayDescription(missing) == "2026-06-02 · No data")
+    }
+
     private func render(_ tokens: TokenStatistics, defaults: UserDefaults) throws {
         _ = NSApplication.shared
         for dark in [false, true] {
