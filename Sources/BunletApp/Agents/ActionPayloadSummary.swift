@@ -42,7 +42,7 @@ struct ActionPayloadSummary: Equatable {
         for key in keys {
             if let value = dictionary[key] as? String {
                 let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
-                if !trimmed.isEmpty { return trimmed }
+                if !trimmed.isEmpty { return value }
             }
         }
         return nil
