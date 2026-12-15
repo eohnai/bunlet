@@ -218,6 +218,28 @@ struct TokenStatisticsTests {
         #expect(statistics.total(on: .now) == 3021)
     }
 
+    @Test func aSupersededResumeCannotReadTheNextIntervalsReply() async throws {
+        let fixture = try Fixture()
+        defer { fixture.cleanUp() }
+        let statistics = fixture.statistics()
+        statistics.start()
+        defer { statistics.stop() }
+        statistics.setOn(true)
+        try fixture.claude("original", output: 5)
+        try await wait { statistics.total(on: .now) == 1005 }
+
+        // Queue both resumes before the main actor can process the first one.
+        for _ in 0..<2 {
+            statistics.setOn(false)
+            statistics.setOn(true)
+        }
+        try fixture.claude("immediate", output: 7)
+        try await wait { statistics.total(on: .now) >= 2012 }
+        try fixture.claude("later", output: 9)
+        try await wait { statistics.total(on: .now) >= 3021 }
+        #expect(statistics.total(on: .now) == 3021)
+    }
+
     @Test func expiredTotalsAreRemovedAtLaunchEvenWithCountingOff() async throws {
         let fixture = try Fixture()
         defer { fixture.cleanUp() }

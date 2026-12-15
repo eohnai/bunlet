@@ -28,9 +28,12 @@ final class TokenStatistics {
     static let switchKey = "statistics.countLocalTokens"
     private static let earlierKey = "statistics.tokens.v1"
 
+    private typealias ReadInterval = TranscriptTokenCounter.ReadInterval
+    @ObservationIgnored private var interval = ReadInterval()
+
     private enum Command {
-        case on(Date), off, reset, save, expire
-        case changed(Agent, TranscriptWatcher.Change)
+        case on(Date, ReadInterval), off, reset, save, expire
+        case changed(Agent, TranscriptWatcher.Change, ReadInterval)
     }
 
     var price: String { didSet { defaults.set(price, forKey: "statistics.pricePerMillion") } }
@@ -95,12 +98,14 @@ final class TokenStatistics {
         dayChanges = NotificationCenter.default.publisher(for: .NSCalendarDayChanged)
             .sink { _ in continuation.yield(.expire) }
         continuation.yield(.expire)
-        continuation.yield(isOn ? .on(.now) : .off)
+        continuation.yield(isOn ? .on(.now, interval) : .off)
         if isOn { watch() }
     }
 
     /// Anything not saved yet is read again at the next launch.
     func stop() {
+        interval.cancel()
+        interval = ReadInterval()
         watchers = []
         dayChanges = nil
         saveTask?.cancel()
@@ -111,7 +116,9 @@ final class TokenStatistics {
 
     func setOn(_ on: Bool) {
         guard on != isOn else { return }
-        let command: Command = on ? .on(.now) : .off
+        interval.cancel()
+        interval = ReadInterval()
+        let command: Command = on ? .on(.now, interval) : .off
         isOn = on
         defaults.set(on, forKey: Self.switchKey)
         commands?.yield(command)
@@ -121,9 +128,9 @@ final class TokenStatistics {
     func reset() { commands?.yield(.reset) }
 
     private func watch() {
-        let commands = commands
+        let commands = commands, interval = interval
         watchers = folders.compactMap { agent, folder in
-            TranscriptWatcher(folder: folder, delay: readDelay) { commands?.yield(.changed(agent, $0)) }
+            TranscriptWatcher(folder: folder, delay: readDelay) { commands?.yield(.changed(agent, $0, interval)) }
         }
     }
 
@@ -132,9 +139,11 @@ final class TokenStatistics {
         switch command {
         case .expire:
             await counter.expireHistory(nowMs: nowMs)
-        case .on(let enabledAt):
+        case .on(let enabledAt, let interval):
             await counter.start(nowMs: Int64(enabledAt.timeIntervalSince1970 * 1000))
-            for (agent, folder) in folders { await counter.catchUp(agent: agent, root: folder, nowMs: nowMs) }
+            for (agent, folder) in folders {
+                await counter.catchUp(agent: agent, root: folder, nowMs: nowMs, interval: interval)
+            }
             scheduleSave()
         case .off:
             if await counter.isStarted { await counter.stop() }
@@ -142,11 +151,11 @@ final class TokenStatistics {
             await counter.reset()
         case .save:
             await counter.save()
-        case .changed(let agent, let change):
+        case .changed(let agent, let change, let interval):
             guard let folder = folders[agent] else { return }
             switch change {
-            case .files(let files): await counter.read(files, agent: agent, root: folder, nowMs: nowMs)
-            case .rescan: await counter.catchUp(agent: agent, root: folder, nowMs: nowMs)
+            case .files(let files): await counter.read(files, agent: agent, root: folder, nowMs: nowMs, interval: interval)
+            case .rescan: await counter.catchUp(agent: agent, root: folder, nowMs: nowMs, interval: interval)
             }
             scheduleSave()
         }

@@ -89,6 +89,9 @@ Cursor, actual charges, totals per project or session, and compressed Codex file
 
 ## Decisions
 
+- **Cancel pending transcript reads on pause.** Each read checks its counting interval before accepting a line.
+  Otherwise a queued read can count a new reply before the resumed reader counts it again. (2026-12-15)
+
 - **Reuse daily totals for history.** The heatmap and cost chart need no new reads or saved identifiers.
   The current price applies to every day, so the estimate changes with the price. A single rate makes the
   daily cost and token charts proportional. One chart covers both. (2026-12-15)
