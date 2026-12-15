@@ -10,6 +10,7 @@ struct NotchSessionCard: View {
     let nowMs: Int64
     let isActive: Bool
     let detailsOpen: Bool
+    var showsProject = true
     var animates = true
     var isPinned = false
     var onTogglePin: (() -> Void)?
@@ -107,13 +108,16 @@ struct NotchSessionCard: View {
         HStack(spacing: 8) {
             HStack(spacing: 6) {
                 ProviderBadge(agent: snapshot.key.agent)
-                Text(presentation.folderName)
-                    .font(BunletFont.title)
-                    .foregroundStyle(IslandPalette.primaryText)
-                    .lineLimit(1)
-                    .truncationMode(.middle)
+                if showsProject {
+                    Text(presentation.folderName)
+                        .font(BunletFont.title)
+                        .foregroundStyle(IslandPalette.primaryText)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                }
                 if let shortID = presentation.shortSessionID {
-                    IslandChip(text: shortID)
+                    Text(shortID).font(BunletFont.caption).monospacedDigit()
+                        .foregroundStyle(IslandPalette.mutedText).lineLimit(1)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -126,12 +130,12 @@ struct NotchSessionCard: View {
                         .help("Subagents running in this turn")
                 }
                 if let timer = presentation.timer {
-                    IslandChip(text: NotchPresentation.timerText(seconds: timer.elapsedSeconds(at: nowMs)),
-                               color: IslandPalette.secondaryText, numeric: true)
+                    Text(NotchPresentation.timerText(seconds: timer.elapsedSeconds(at: nowMs)))
+                        .font(BunletFont.metric).foregroundStyle(IslandPalette.secondaryText)
                 }
                 rowActionIcon("ellipsis", active: detailsOpen, label: detailsOpen ? "Hide session details" : "Show session details",
                               action: onToggleDetails)
-                    .opacity(hovering || detailsOpen || isActive ? 1 : 0.45)
+                    .opacity(hovering || detailsOpen || isActive ? 1 : 0)
                 if let onRemove {
                     rowActionIcon("trash", active: false, label: "Remove session from list", action: onRemove)
                         .opacity(hovering || isActive ? 1 : 0)
@@ -191,7 +195,7 @@ struct NotchSessionCard: View {
     }
 }
 
-/// The provider's logo, when one is bundled, beside its name in its color on a soft tinted fill.
+/// Keep the agent identifiable even if its artwork cannot load.
 struct ProviderBadge: View {
     let agent: Agent
     let logo: NSImage?
@@ -218,11 +222,8 @@ struct ProviderBadge: View {
                 ProviderIcon(agent: agent, image: logo, size: 13)
             }
             Text(agent.displayName)
-                .font(BunletFont.badge)
+                .font(BunletFont.emphasis)
                 .foregroundStyle(color)
-                .padding(.horizontal, 5)
-                .padding(.vertical, 1)
-                .background(color.opacity(0.15), in: RoundedRectangle(cornerRadius: 4))
         }
         .fixedSize()
     }
@@ -233,11 +234,10 @@ struct IslandChip: View {
     let text: String
     var color: Color = IslandPalette.mutedText
     var fill: Color = IslandPalette.chipFill
-    var numeric = false
 
     var body: some View {
         Text(text)
-            .font(numeric ? BunletFont.metric : BunletFont.badge)
+            .font(BunletFont.badge)
             .monospacedDigit()
             .foregroundStyle(color)
             .padding(.horizontal, 5)

@@ -18,7 +18,7 @@ budgets. The badge shows the group with the least left in the selected window.
 
 Bunlet stores the reported percentage used. By default the badge shows how much remains, rounding down to avoid
 overstating the allowance. Clicking any quota badge switches between percent left and percent used for all badges,
-updating the same Display setting. The color follows percent remaining. It is green above 50%, yellow from 20% through 50%, and red below 20%.
+updating the same Display setting. The color follows percent remaining. It stays neutral above 50%, turns amber from 20% through 50%, and turns red below 20%.
 
 The optional thin bar fills as the agent consumes quota. A vertical mark shows how much of the window has elapsed.
 When the fill passes the mark, usage is ahead of an even pace. A missing or inconsistent reset time hides the mark.
@@ -56,6 +56,9 @@ Antigravity omits expired windows from the displayed balance, as Claude does.
 - [ ] Click a quota badge on screen and verify it switches percent left/used in sync with Display settings.
 
 ## Decisions
+
+- **Reserve color for low allowance.** A two-point track and short time marker keep the numbers prominent.
+  A divider separates contiguous limit and metric groups. Mixed custom orders omit the divider to avoid repeated lines.
 
 - **Compare usage with time in the activity bar.** Always fill from zero used so the elapsed-time mark has
   the same meaning when the user switches the numeric display. The shared row

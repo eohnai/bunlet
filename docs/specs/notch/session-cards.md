@@ -6,8 +6,8 @@ summary: Each session row shows its agent, folder, prompt timer and previews. A 
 
 ## How it works
 
-A row has a 32-point phase icon, the agent badge in its color (Codex, Claude Code, Cursor, Antigravity or OpenCode), the project folder name,
-a short session ID chip when two sessions share a folder, and a timer chip. Each agent has a bundled logo beside its name.
+A row has a 32-point phase icon, the agent badge in its color (Codex, Claude Code, Cursor, Antigravity or OpenCode), a short session ID when two sessions share a folder, and a timer.
+The project heading supplies the folder name in project groups. Flat lists, agent groups and the monitor show it in the row. Each agent has a bundled logo beside its name.
 The floating monitor uses the same badge. Open the ellipsis to see **Runs in**
 when Bunlet can identify the terminal or app. For tmux this shows tmux because the outer app can be stale.
 The prompt appears below the headline. A completed turn adds its reply preview ([0019](#decisions)). Paths inside the session
@@ -20,7 +20,7 @@ Status words appear only for failed (red) and ended. Every state is still in the
 
 Rows show a warm hover surface and an unmistakable selection surface with border when active or focused by keyboard.
 Clicking a row jumps to the session's terminal or app ([pane navigation](../sessions/pane-navigation.md)) and collapses
-the island. Rounded icon buttons at the right toggle full path, session ID and update time (`ellipsis`) or remove the
+the island. On hover or selection, buttons at the right toggle full path, session ID and update time (`ellipsis`) or remove the
 row from the list (`trash`).
 
 A request with no local reply channel shows an amber-accented card with the tool name, "Approval" or "Question",
@@ -45,16 +45,20 @@ recent changes with times, tools and running child counts. Right-click for pin a
 
 ## Delivered
 
-- [x] Show the agent, project, prompt timer and available preview on each row.
+- [x] Show agent, timer and available preview on the row and project on the row or group.
 
 ## Open work
 
-- [ ] Open two sessions in one folder and check the ID chips distinguish them.
+- [ ] Open two sessions in one folder and check the short IDs distinguish them.
 - [ ] Finish one turn while another runs and check only the active timer keeps advancing.
 - [ ] Open a waiting request and check the card offers the actions available through its channel.
 - [ ] Trigger a failed Claude turn and check the row shows a red hare and Failed.
 
 ## Decisions
+
+- **Show the project once per group.** Keep the agent mark and name together without a tinted background.
+  Plain timers and muted IDs leave more space for identity. Reserve button space so hover never moves the text.
+  Keep the branch in secondary text and retain the full path in details.
 
 - **Share agent marks across surfaces.** Use the Cursor 2.5D cube, full-color Antigravity mark and transparent
   OpenCode variants alongside the existing Codex and Claude Code logos. The island and monitor use dark backgrounds.

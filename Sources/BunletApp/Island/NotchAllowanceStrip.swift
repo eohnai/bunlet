@@ -42,7 +42,7 @@ struct ActivityQuotaCell: View {
             .overlay(alignment: .bottom) {
                 if progress, let used = entry.usedFraction {
                     track(used: used, elapsed: entry.elapsedFraction(at: nowMs))
-                        .frame(height: 7)
+                        .frame(height: 5)
                         .padding(.bottom, 1)
                 }
             }
@@ -57,11 +57,11 @@ struct ActivityQuotaCell: View {
         GeometryReader { proxy in
             let width = proxy.size.width
             ZStack(alignment: .leading) {
-                Capsule().fill(IslandPalette.warmIvory.opacity(0.24)).frame(height: 3)
-                Capsule().fill(color(entry.color)).frame(width: width * used, height: 3)
+                Capsule().fill(IslandPalette.warmIvory.opacity(0.18)).frame(height: 2)
+                Capsule().fill(color(entry.color).opacity(0.8)).frame(width: width * used, height: 2)
                 if let elapsed {
                     Capsule().fill(IslandPalette.primaryText)
-                        .frame(width: 1.5, height: 7)
+                        .frame(width: 1.5, height: 5)
                         .background(Capsule().fill(.black).padding(-0.5))
                         .offset(x: (width - 1.5) * elapsed)
                 }
@@ -80,11 +80,11 @@ struct ActivityQuotaCell: View {
         }
     }
 
-    /// Level colors applied to percent left (D6): above 50 green, 20–50 yellow, below 20 red.
+    /// Level colors applied to percent left (D6): above 50 neutral, 20–50 amber, below 20 red.
     private func color(_ color: AllowanceColor) -> Color {
         switch color {
-        case .green: IslandPalette.completed
-        case .yellow: IslandPalette.attention
+        case .green: IslandPalette.secondaryText
+        case .yellow: IslandPalette.attention.opacity(0.85)
         case .red: IslandPalette.failed
         case .gray: IslandPalette.mutedText
         }

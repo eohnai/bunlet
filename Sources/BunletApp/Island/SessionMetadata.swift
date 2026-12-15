@@ -34,8 +34,8 @@ struct SessionMetadata: View {
             }
         }
         .lineLimit(1)
-        .font(BunletFont.badge)
-        .foregroundStyle(IslandPalette.secondaryText)
+        .font(BunletFont.caption)
+        .foregroundStyle(IslandPalette.mutedText)
         .task(id: lookup) {
             guard let directory = lookup.path else {
                 workspace = nil
