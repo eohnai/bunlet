@@ -200,6 +200,37 @@ struct TokenStatisticsTests {
         #expect(fixture.defaults.data(forKey: "statistics.tokens.v1") == nil)
     }
 
+    @Test func aReplyImmediatelyAfterResumingCountsEvenWhenCommandsAreQueued() async throws {
+        let fixture = try Fixture()
+        defer { fixture.cleanUp() }
+        let statistics = fixture.statistics()
+        statistics.start()
+        defer { statistics.stop() }
+        statistics.setOn(true)
+        try fixture.claude("original", output: 5)
+        try await wait { statistics.total(on: .now) == 1005 }
+        statistics.setOn(false)
+        statistics.setOn(true)
+        try fixture.claude("immediate", output: 7)
+        try await Task.sleep(for: .milliseconds(30))
+        try fixture.claude("later", output: 9)
+        try await wait { statistics.total(on: .now) >= 2014 }
+        #expect(statistics.total(on: .now) == 3021)
+    }
+
+    @Test func expiredTotalsAreRemovedAtLaunchEvenWithCountingOff() async throws {
+        let fixture = try Fixture()
+        defer { fixture.cleanUp() }
+        let today = TranscriptTokenCounter.dayString(.now, calendar: .current)
+        await TranscriptTokenCounter(storeURL: fixture.store).addEarlier(["2001-01-01": 90, today: 5])
+        let statistics = fixture.statistics()
+        statistics.start()
+        defer { statistics.stop() }
+        try await wait { statistics.total(on: .now) == 5 }
+        #expect(statistics.snapshot.days.map(\.day) == [today])
+        #expect(await TranscriptTokenCounter(storeURL: fixture.store).snapshot.days.map(\.day) == [today])
+    }
+
     @Test func recentDaysAreFilledInOldestFirst() throws {
         let calendar = Calendar.current, now = Date.now
         let yesterday = TranscriptTokenCounter.dayString(try #require(calendar.date(byAdding: .day, value: -1, to: now)), calendar: calendar)
