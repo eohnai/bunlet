@@ -122,22 +122,19 @@ in `SessionEventInbox` and applies it once to `SessionStore` on the main actor. 
 watermark, and a later start or prompt passes the ordering and turn checks before it can resume that session ID
 ([0035](specs/sessions/session-state.md#decisions)). The island, pet and sounds react to the new snapshot.
 
-**Quota.** `AgentUsageController` reads Codex limits once at startup. Active Codex sessions share a
-[bounded App Server connection](specs/usage/codex-allowance.md#decisions). `CodexUsageProtocol` requests a full
-snapshot on quota or account notifications. The controller reconnects every 120 seconds while active.
-For Claude it starts the installed `claude` command for one `get_usage` request
-at the same start, then every 5 minutes while a Claude session is active
-([0041](specs/usage/claude-allowance.md#decisions)). `UsageProcess` runs both programs within fixed
-limits, and both feed `UsageStore` ([quota intake](specs/notch/allowance-strip.md#quota-readings)). `UsageStore` retains each provider's
-newest successful reading in memory until Bunlet quits and clears previous windows on sign-out, unsupported accounts,
-account changes, or non-brief Claude failures. The badge shows the last cached reading with
-windows under the [quota cache rules](specs/notch/allowance-strip.md#last-reading). Quota cells display pace inline.
+**Quota.** `AgentUsageController` starts one read per enabled quota provider at launch.
+Sessions share one task per provider. [Codex](specs/usage/codex-allowance.md) uses a bounded App Server connection.
+Quota and account notifications trigger a full read. [Claude Code](specs/usage/claude-allowance.md) uses `get_usage`.
+[Antigravity](specs/usage/antigravity-allowance.md) uses `agy usage --json`.
+`UsageProcess` limits time and output. `UsageStore` keeps the latest reading in memory under the
+[quota cache rules](specs/notch/allowance-strip.md#last-reading). The activity bar shows usage and elapsed time.
+
 `ProviderLogo` caches the five agents’ SVGs for the island, monitor and Settings. OpenCode uses a separate light variant.
 
 **Tokens.** `TokenStatistics` owns the switch in Settings → Statistics. While it is on, `TranscriptWatcher` reports
-changed session files, and `TranscriptTokenCounter` reads only what was added to them, off the main actor. One loop runs
-every command in order, so switching off comes after any read that began earlier. While it is off, no session file is
-opened. The counter persists a pause flag separately from totals and resumes at the time of the switch.
+changed session files, and `TranscriptTokenCounter` reads only what was added to them, off the main actor. The command loop orders switches and saves.
+Pausing cancels the current counting interval. Queued reads check that interval before opening a file and accepting each line.
+The counter persists a pause flag separately from totals and resumes at the time of the switch.
 Startup and calendar day changes expire old history through the same command loop, even while paused
 ([Token counting decisions](specs/telemetry/statistics.md#decisions)).
 

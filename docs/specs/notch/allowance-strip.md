@@ -30,17 +30,14 @@ layout also shows the window and countdown. Today’s token count sits on the le
 
 ## Last reading
 
-Bunlet keeps the newest reading with quota windows and its usual color after an empty or failed refresh. For Claude it
-does so only after a timeout or a failed start. Any other failure clears the number, so a reading that Claude can no
-longer confirm does not look current.
+The cache keeps one reading per provider until Bunlet quits. Signing out, switching accounts or reporting an
+unsupported account clears the previous windows. Codex keeps the last valid reading after other failed or empty reads.
+Claude and Antigravity keep it only after a timeout or an unavailable process.
 
 When a Codex limit resets, the badge assumes 100% remains and drops the countdown until the next reading. Usage elsewhere
 can make that figure too high. When a Claude limit resets, the badge drops it and shows the weekly limit, or
 `5h unavailable` if that has passed too ([0041](../usage/claude-allowance.md#decisions)).
-The cache lives in memory and retains each provider's newest successful reading until Bunlet quits, unless cleared by
-sign-out, an unsupported account, an account change, or a non-brief Claude failure.
-
-Antigravity omits expired windows from the displayed balance, as Claude does.
+Antigravity also hides expired windows until the next reading.
 
 ## Open work
 
@@ -69,11 +66,8 @@ Antigravity omits expired windows from the displayed balance, as Claude does.
 - **0036. Keep the last quota reading visible across quiet periods.** The user found a stale label after five
   minutes ambiguous and wanted the last reading to stay visible. [0041](../usage/claude-allowance.md#decisions)
   narrows which Claude failures and resets can retain a reading. (2026-11-28)
-- **Retain each provider's newest successful reading in memory until Bunlet quits.** The previous 24-hour
-  cross-provider sweep could unpredictably drop a quiet provider's last reading whenever another provider reported,
-  causing badges to vanish mid-session. Memory holds at most one entry per provider, so keeping the newest reading
-  until quit is bounded and predictable; sign-out, unsupported accounts, account changes, and non-brief Claude
-  failures still clear stale windows immediately. (2026-12-11)
+- **Keep the latest reading until quit.** A 24-hour sweep could remove one provider's badge when another
+  provider refreshed. Keeping one reading per provider bounds storage without that sweep. (2026-12-11)
 
 ## Quota readings
 

@@ -7,21 +7,26 @@ summary: Bunlet stays cheap at idle on a 16 GB M2 MacBook Air. Its budgets are p
 ## Behavior
 
 Low idle energy use is a release requirement ([D1](#decisions)).
-The event receiver, the reply receiver, and the app's other observers wait for events instead of polling. The inbox and session store have capacity
-limits. Codex quota is read only while Codex is relevant, with retries after 5, 15, 30, 60 and 120
-seconds and a 120-second loop while active. Claude quota follows the same rule with a 5-minute loop, because each read
-starts Claude Code for a moment ([Claude allowance](../usage/claude-allowance.md)). Hidden or sleeping surfaces stop their animation and countdown timers.
+The event receiver blocks until a connection or a stop request arrives. The reply receiver uses dispatch sources.
+The inbox and session store limit queued work. While monitoring is on, the
+[connection watcher](../sessions/integration-health.md) checks file metadata about every 20 seconds.
+It requests a new probe when that metadata changes.
+
+[Codex](../usage/codex-allowance.md) shares a connection for up to 120 seconds while active.
+[Claude Code](../usage/claude-allowance.md) and [Antigravity](../usage/antigravity-allowance.md) normally refresh every five minutes.
+A reset can bring the next read forward. Each provider has its own retry schedule.
 
 [Token activity](../telemetry/statistics.md#decisions) uses file notifications. Visible speed labels refresh from
-memory every five seconds. Statistics and the [island strip](session-island.md#decisions) share one Mac reading every two seconds.
-Only visible, awake surfaces requesting CPU, GPU or memory keep it running. A speed-only strip needs no Mac sampling.
+memory every five seconds. Statistics and the [activity bar](session-island.md#decisions) share one Mac reading every two seconds.
+Only visible, awake surfaces requesting CPU, GPU or memory keep it running. An output-only bar needs no Mac sampling.
 
 ## Requirements
 
-- With no sessions and no user action, nothing wakes up to check for work. The one exception is a single quota read
-  for each of Codex and Claude when agent services start ([Codex allowance](../usage/codex-allowance.md)).
-- A static pet pose schedules no animation tick. Optional animation is capped at 30 fps and stops when not visible.
-- Reduce Motion shows a stable pose. Low Power Mode should reduce optional motion.
+- Each enabled quota provider gets one startup read. Repeated quota reads require an active session.
+  A manual Claude check can also request a reading.
+- Static poses need no animation timer. Hidden or sleeping pets stop playback.
+  During a drag, the desktop pet follows the pointer at 60 Hz until release.
+- Reduce Motion and Low Power Mode stop pet frame playback and the working rabbit's breathing animation.
 - Queues, image resources and buffers have explicit bounds. Artwork is decoded once.
 - Quota reads are shared per agent and account, never repeated per session or surface, and never overlap.
 - A failed refresh keeps the last reading or shows unavailable, never a guess. A passed reset is shown

@@ -23,8 +23,8 @@ Selecting a row shows recovery steps, the last event time and separate diagnosti
 Codex checks all seven lifecycle events against the launcher command and source file using `hooks/list`.
 An incomplete list or disabled entry needs attention. Unsupported trust checks remain unverified.
 Claude checks user-level hook restrictions. Workspace trust may still prevent delivery.
-Antigravity checks the named `bunlet` hook’s enabled flag. Cursor checks owned hook entries and OpenCode checks
-the owned plugin’s bytes. These checks cannot attest to runtime loading or project-specific permissions.
+Antigravity checks the named `bunlet` hook’s enabled flag. Cursor checks owned hook entries. The OpenCode probe recognizes the plugin marker.
+Setup compares the full plugin with the ownership record before removal. These checks cannot attest to runtime loading or project-specific permissions.
 
 While monitoring is on, Bunlet samples file metadata about every 20 seconds. A change to the configuration,
 ownership record, launcher, located runtime or Codex trust settings triggers a read-only check. Busy operations
@@ -67,7 +67,7 @@ recovery enables a future warning. Pausing disarms it. The warning clears when t
 
 - [ ] Start and stop the real bridge and check its receiver status on screen.
 - [ ] Deliver a real event and check the last-delivery time updates independently of a manual Check.
-- `versionProbeBoundsItsProcessAndOutput` sometimes times out when the full suite runs in parallel.
+- [ ] Check the version probe under sustained parallel load. A timeout should leave setup and delivery evidence intact.
 
 See [event bridge decisions](observation-bridge.md#decisions) for lifecycle hooks and
 [pane navigation decisions](pane-navigation.md#decisions) for why navigation and integration health are independent.

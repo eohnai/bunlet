@@ -64,6 +64,10 @@ The reader accepts regular files owned by the current user, with no symlinks, at
 64 KiB. Invalid input shows an error. The helper drops the oldest results to fit those limits. If the folder
 does not exist when you open Statistics, click **Refresh** after publishing your first result.
 
+## Open work
+
+- [ ] Publish two overlapping builds for the same project. Check that finishing the older build leaves the newer result visible.
+
 ## Decisions
 
 - Use the highest run number per workflow and then the highest attempt. An older run can finish later.

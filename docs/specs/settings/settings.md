@@ -40,7 +40,8 @@ resolve through `AppSettingsPage.fromSaved(_:)`, so Settings reopens the right p
 - **Alerts & Sound:**
   - Panel Alerts: expand when a session ends or when action is needed, focus-aware suppression, haptic feedback,
     collapse when the pointer leaves, and reminder duration (3, 5, 10 or 30 seconds).
-  - Sound: sound on or off; while enabled, reveals **Volume** and one switch with preview button per event: app launch,
+  - [Agent Alerts and Focus](../notch/attention.md) control which sessions can interrupt you.
+  - Sound: turn sound on or off. Turning it on reveals **Volume** and one switch with preview button per event: app launch,
     session start, task complete, task fails and action needed. Each event uses its macOS sound by default. **Choose File** accepts
     WAV or AIFF files up to five seconds and 2 MiB. Preview and alerts share the same sound and volume.
     The island's sound button switches sound on or off too.
@@ -55,6 +56,7 @@ resolve through `AppSettingsPage.fromSaved(_:)`, so Settings reopens the right p
 - **Shortcuts:** the global shortcuts toggle the island and show or dock the pet. The pet shortcut starts unassigned.
   Panel shortcuts collapse, approve, always allow, deny, jump and switch sessions. Switch session is available while the island is open with at least two visible sessions.
 - **Statistics** shows [token usage and Mac activity](../telemetry/statistics.md#decisions) with separate switches.
+  Enable [Show builds and reviews](../notch/developer-status.md) to display results from local helpers.
 - **About:** Bunlet mark, version and **Check for Updates** ([software updates](software-updates.md)).
 
 If part of Bunlet fails to start, Settings shows it with a Retry button. Preferences live in `UserDefaults`. The old

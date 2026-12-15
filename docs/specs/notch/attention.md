@@ -23,6 +23,10 @@ chosen interval. It sends no reminder afterward.
 
 Sleep and five minutes of keyboard, pointer or scroll inactivity also suppress interruptions.
 
+## Open work
+
+- [ ] Check a snoozed session and a second waiting session together. Verify Focus on a build with the required capability.
+
 ## Decisions
 
 - Keep a single session list. Per-session activity gives context without maintaining a second history or unread count.

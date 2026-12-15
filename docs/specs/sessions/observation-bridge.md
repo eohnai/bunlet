@@ -16,6 +16,15 @@ The app listens on `/private/tmp/notch-pet-<uid>/events-v1.sock`. The directory 
 and the server checks that the peer is the same user. Each provider has its own adapter that maps hook payloads to
 version-1 events, and Claude's `prompt_id` becomes the turn ID. Accepted events pass through an inbox to the session store.
 
+## Cursor CLI
+
+Connect adds a command for each of ten events in `~/.cursor/hooks.json`.
+The [setup contract](../../contracts/provider-setup.md) covers ownership and removal.
+The helper reports session start and end, prompt submission, tool activity and completion.
+Shell and MCP events have before and after hooks. Cursor reports reads before access and edits after the change.
+Bunlet shows the tool category without forwarding the command or file contents.
+Cursor handles permissions and replies. Its stop event supplies no reply preview.
+
 ## Requirements
 
 - Raw hook input is limited to 262,144 bytes and a frame to 16,384 bytes. The helper's whole run has a 250 ms
