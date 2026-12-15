@@ -17,6 +17,13 @@ struct ProviderSetupView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 24) {
             SettingsGroup(title: "Connection") {
+                let status = controller.status(enabled: monitoring.isEnabled(controller.agent), health: health)
+                SettingsRow(title: status.rawValue, subtitle: controller.guidance(status)) {
+                    if let receipt = health?.lastDelivery {
+                        Text("Last event \(Date(timeIntervalSince1970: Double(receipt.wallMs) / 1000), style: .relative) ago")
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
+                }
                 SettingsRow(title: "Setup status", subtitle: controller.message) {
                     if controller.operation != nil {
                         HStack {
@@ -82,6 +89,16 @@ struct ProviderSetupView: View {
         .disabled(controller.operation != nil)
     }
 
+    private func trustLabel(_ trust: HookTrust) -> String {
+        switch trust {
+        case .trusted: "Trusted"
+        case .unknown: "Unverified"
+        case .reviewRequired: "Review required"
+        case .disabled: "Disabled"
+        case .incomplete: "Incomplete"
+        }
+    }
+
     private var connectionDetails: some View {
         VStack(alignment: .leading, spacing: 6) {
             if let inspection = controller.inspection {
@@ -89,6 +106,9 @@ struct ProviderSetupView: View {
                 LabeledContent("Configuration", value: configuration(inspection.health.configuration))
                 LabeledContent("Helper", value: helper(inspection.health.helper))
                 LabeledContent("Owned hooks", value: ownership(inspection.ownership))
+                if controller.agent == .codex {
+                    LabeledContent("Hook trust", value: trustLabel(inspection.health.trust))
+                }
                 LabeledContent("Hook policy", value: policy(inspection.policy))
                 LabeledContent("Runtime qualification", value: inspection.runtimeQualified ? "Recorded" : "Not run")
             }

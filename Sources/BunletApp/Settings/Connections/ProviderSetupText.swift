@@ -2,6 +2,24 @@ import AgentSetup
 import EventBridge
 import Foundation
 
+enum ProviderSetupAction: Equatable {
+    case connect, repair, check, remove, disconnect
+    /// The status-line wrapper from before decision 0041. Bunlet only finds and removes it.
+    case checkStatusLine, removeStatusLine
+    case connectActions, checkActions, removeActions
+
+    var scope: ProviderSetupScope {
+        switch self {
+        case .checkStatusLine, .removeStatusLine: .claudeQuota
+        case .connectActions, .checkActions, .removeActions: .claudeActions
+        default: .lifecycle
+        }
+    }
+
+    var isCheck: Bool { self == .check || self == .checkStatusLine || self == .checkActions }
+    var removes: Bool { self == .remove || self == .disconnect || self == .removeStatusLine || self == .removeActions }
+}
+
 /// Per-agent folders and the text Settings shows for each setup failure.
 extension ProviderSetupController {
     /// Existing records keep their folders, so these names never follow a display-name change.
@@ -50,6 +68,27 @@ extension ProviderSetupController {
             return "Setup input or recovery records exceed the supported size. Automatic setup stopped."
         case .unreadable, .writeFailed:
             return "Setup could not read or save its files. Use Check before retrying; preserve any recovery records."
+        }
+    }
+}
+
+extension ProviderSetupController {
+    static func installedMessage(for agent: Agent) -> String {
+        agent == .opencode ? "Bunlet’s plugin is installed." : "Bunlet’s hooks are installed."
+    }
+
+    static func summary(_ inspection: ProviderSetupInspection) -> String {
+        switch inspection.ownership {
+        case .recoveryRequired:
+            return "A saved operation needs recovery. Finish other configuration edits, then explicitly retry Connect or Remove hooks. Conflicting states require manual reconciliation."
+        case .conflict:
+            return "Hook ownership or configuration conflicts with the saved record. Leave the files in place for manual reconciliation."
+        case .replacedOutside:
+            return "Another app or an edit replaced Bunlet's old status-line wrapper."
+        case .owned:
+            return installedMessage(for: inspection.health.agent)
+        case .notOwned:
+            return inspection.installationUnavailable.map { explanation($0, agent: inspection.health.agent) } ?? "No owned entries. Connect can install this app’s entries."
         }
     }
 }

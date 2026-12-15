@@ -11,8 +11,10 @@ sees. Approvals answered in Bunlet use a separate hook group ([local actions](lo
   ([0026](../specs/sessions/codex-setup.md#decisions)).
 - **Hook policy.** Bunlet asks the Codex App Server for its configuration and requirements, and reads only the hook flags.
   Disabled or managed-only hooks stop setup. An unknown policy is labelled unverified and does not.
+- **Trust.** For owned lifecycle hooks the App Server’s `hooks/list` reports enabled and trust state by event,
+  source path and command. Unknown responses cannot grant trust. Only the user reviews changed commands in Codex.
 - **Folder.** Bunlet uses the effective `CODEX_HOME`. An invalid value stops setup instead of falling back to `~/.codex`. It
-  opens only `hooks.json` there, never `config.toml`, credentials or transcripts.
+  opens only `hooks.json` there. It checks `config.toml` metadata for changes without opening it and never reads credentials or transcripts.
 - **Launcher.** The [launcher](../specs/sessions/codex-setup.md#decisions) must be an executable regular file that only its
   owner can write.
 - **Files.** Symlinks, files owned by someone else, files that others can write and files with unexpected metadata are

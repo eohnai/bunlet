@@ -17,6 +17,7 @@ final class PetAppController: NSObject, NSApplicationDelegate {
     var healthSnapshots: [IntegrationHealthSnapshot] { agents?.healthSnapshots ?? [] }
     private let defaults = getenv("NOTCH_PET_PREFERENCES_SUITE")
         .flatMap { UserDefaults(suiteName: String(cString: $0)) } ?? .standard
+    @ObservationIgnored private let connectionWarnings = ConnectionWarnings()
     private let sessions = SessionStore()
     private let usage = UsageStore()
     private let updater = BunletUpdater()
@@ -212,6 +213,18 @@ final class PetAppController: NSObject, NSApplicationDelegate {
         var active = installed
         if !monitoring { active.remove(.agents) }
         runtimes.apply(active)
+        if runtimeMonitoring {
+            connectionWarnings.start(defaults: defaults, read: { [weak self] in
+                guard let self else { return [:] }
+                let health = self.healthSnapshots
+                return Dictionary(uniqueKeysWithValues: self.allSetups.map { setup in
+                    let enabled = self.providerMonitoring.isEnabled(setup.agent)
+                    return (setup.agent, setup.status(enabled: enabled, health: health.first { $0.agent == setup.agent }))
+                })
+            }, open: { [weak self] in self?.showFeatures() })
+        } else {
+            connectionWarnings.stop()
+        }
         notch?.setHiddenForPet(islandHiddenForPet)
         // Once the island exists, a returned pet docks inside it.
         pet?.show()
@@ -242,6 +255,7 @@ final class PetAppController: NSObject, NSApplicationDelegate {
     }
 
     func applicationWillTerminate(_ notification: Notification) {
+        connectionWarnings.stop()
         updateAutomaticSetup([])
         for setup in allSetups { setup.cancel() }
         let pet = self.pet
