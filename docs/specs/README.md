@@ -1,18 +1,13 @@
 # Bunlet specs
 
-Use this index to find the behavior, decisions and open work for the feature you're changing. Specs describe
-current behavior and label work that has yet to ship. When code and prose disagree, check the code. For earlier
-designs, see Git history. [Documentation policy](automation/project-records.md#decisions)
+Find the feature below. Its spec describes current behavior and explains decisions.
+Check **Open work** for remaining tasks. If the code and spec disagree, check the code.
 
-The [roadmap](../ROADMAP.md) groups proposed follow-ups by priority and links to the reference apps that inspired them.
+See [project records](automation/project-records.md) for what to update.
+The [architecture guide](../ARCHITECTURE.md) maps features to modules.
+The [contributor guide](../../CONTRIBUTING.md) explains how to build Bunlet.
 
-Feature specs use checked tasks for delivered work. Unchecked tasks under **Open work** cover remaining implementation and verification.
-
-For build instructions, see the [contributor guide](../../CONTRIBUTING.md). The [project status](../STATUS.md) lists
-current work and next steps. Known problems are under **Open work** in each spec. The [architecture guide](../ARCHITECTURE.md) maps features to modules.
-
-Bunlet reads local transcripts only while token counting is on. It changes agent configuration through its own
-reversible entries and never reads credentials. [Token counting policy](telemetry/statistics.md#decisions)
+[Current work](../STATUS.md) · [Proposed features](../ROADMAP.md)
 
 ## Sessions
 
@@ -36,6 +31,9 @@ reversible entries and never reads credentials. [Token counting policy](telemetr
 - [Resource efficiency](notch/resource-efficiency.md) lists proposed idle budgets for the M2 MacBook Air. Measurements are pending.
 
 ## Usage
+
+Bunlet reads local transcripts only when token counting is on. It never reads credentials.
+See the [token counting policy](telemetry/statistics.md#decisions).
 
 - [Codex allowance](usage/codex-allowance.md) covers the startup check and live Codex App Server notifications.
 - [Claude allowance](usage/claude-allowance.md) describes how Bunlet asks Claude Code for the account's limits, and when.

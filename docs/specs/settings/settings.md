@@ -59,7 +59,7 @@ open-on-hover switch (`island.hoverToOpen`) is migrated once: on becomes Hover, 
 
 The window follows macOS Light and Dark appearance natively, using a translucent `.sidebar` material (solid under Reduce
 Transparency), semantic grouped cards with subtle hairline borders, and native SwiftUI controls.
-[Settings design](#decisions) · [Interface direction](../../notes/companion-ui-direction.md)
+[Settings design](#decisions) · [Interface direction](../../notes/reference-adoption.md#interface-direction)
 
 The visible name is Bunlet. The app uses bundle identifier `local.notchpet.dev`, the `NotchPet` executables,
 the existing resource names and preference keys, and the `NotchPet` folder in Application Support.

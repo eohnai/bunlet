@@ -4,7 +4,7 @@ Follow these rules when you write or review Swift code in this repository.
 Each rule gives an example that follows it, or the task that will make the code follow it.
 A rule marked **Not yet** describes the target. Do not copy the code that breaks it.
 
-Sources: the [2026-10-30 review](reports/2026-10-30-session-state-and-architecture-review.md), [D3](specs/notch/session-cards.md#decisions),
+Sources: the [2026-10-30 review](https://github.com/eohnai/bunlet/blob/afddaede226b175af3c34aeecf7f722d2460e0f5/docs/reports/2026-10-30-session-state-and-architecture-review.md), [D3](specs/notch/session-cards.md#decisions),
 and rules adapted from two MIT-licensed agent skills, [swift-architecture-skill](https://github.com/efremidze/swift-architecture-skill) and [swift-patterns-skill](https://github.com/efremidze/swift-patterns-skill).
 These rules apply to the macOS 14 app and its Swift Testing suite.
 

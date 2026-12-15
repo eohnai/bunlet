@@ -1,9 +1,8 @@
-# Reference island: behavior and what Bunlet adopted
+# Reference island and Bunlet
 
-This note describes the reference island well enough to plan work without the reference app. It records how the
-reference behaves and how Bunlet compares. It is not a license review, and Bunlet copies no reference code, artwork or
-text. [Reference UI](reference-ui.md) holds exact layout values, and [companion UI direction](companion-ui-direction.md)
-holds the visual direction.
+[Reference UI](reference-ui.md) gives measurements and interactions.
+[Interface direction](#interface-direction) explains how Bunlet presents those interactions on macOS.
+Bunlet copies no reference code, artwork or text. This note does not assess licensing.
 
 ## Source
 
@@ -144,3 +143,43 @@ an inbox of island notifications.
 | Auto-accept edits, plan card, Keep asking through Terminal or iTerm, quota badge click, per-agent approval mode | Not adopted | 0037. Bunlet keeps its verified reply channels and its usage setting. |
 | Island Home widgets, Lark meetings, extensions, model services, skills, data collection | Not adopted | Outside a personal notch companion |
 | Reply via Lark when the screen is locked | Proposed with Telegram in place of Lark | [0038](../specs/actions/locked-screen-replies.md#decisions) |
+
+## Interface direction
+
+The [island](../specs/notch/session-island.md#decisions) and [Settings](../specs/settings/settings.md#decisions)
+use Bunlet's Warm Hardware Companion design.
+
+### Session and quota states
+
+- Give each session state a distinct appearance and a native label. Omit Unknown.
+- Show the last quota reading and its age in the popup. Missing data must never look like zero remaining.
+- Show monitoring, hook connection, health checks and session activity separately.
+  An agent can be connected without an active session.
+- Show only actions the channel supports. Tell users when they need to reply in the terminal.
+
+### Layout and motion
+
+- Use `#000` around the notch. Use warm obsidian and stone ivory inside, with WCAG AA contrast or better.
+  Use warm accent colors to indicate state.
+- Support Light and Dark appearances in Settings. Use native `.sidebar` material and grouped cards.
+  Open agent details directly from the agent row. Respect Reduce Transparency.
+- Preserve velocity when reversing a SwiftUI spring during island or pet panel movement.
+  Match the pull distance 1:1 before the pet detaches. Highlight the dock target on return.
+  Tie trackpad feedback to the action. Respect Reduce Motion.
+- Keep project headings close to compact rows. Distinguish hover from selection.
+  Show a summary of tool inputs and let users expand the raw JSON.
+  Distinguish primary, secondary and deny buttons and show their keyboard shortcuts.
+  New events must leave keyboard focus in place.
+
+### Brand
+
+The white lionhead rabbit mark (`BunletMark`) appears in the closed pill, session rows, empty state, menu bar and Settings.
+Its ears indicate idle, working, attention, response-ready and failed states.
+The [desktop pet](../specs/pets/pet.md#decisions) is the animated White Holland Lop.
+
+### How to review UI changes
+
+Use the Impeccable skill in Operate mode. Check whether users can identify the state and finish the task with familiar controls.
+Review the design against Apple's Human Interface Guidelines and *Designing Fluid Interfaces*.
+Keep native labels, keyboard controls and focus behavior. Check Reduce Motion and Reduce Transparency.
+The user excludes VoiceOver testing from acceptance.

@@ -11,14 +11,22 @@ Record a dated choice and its reason in the owning spec's **Decisions** section.
 Mark unresolved choices as **Open** and give each a task to settle it. When a decision changes, date the
 replacement and mark the earlier choice as replaced. Distinguish proposals from accepted work that has yet to ship.
 
-The [architecture guide](../../ARCHITECTURE.md) maps ownership across features. [Swift practices](../../SWIFT-PRACTICES.md)
-describes the rules for writing and reviewing code. When behavior changes, update the relevant spec, architecture and
-status in place. Keep previous designs in Git and keep run details and verification logs in commits and pull requests.
+## What to update
+
+| When this changes | Update |
+| --- | --- |
+| Documented behavior or a feature decision | The owning spec in the [index](../README.md) |
+| Module ownership or dependencies | [Architecture](../../ARCHITECTURE.md) |
+| Current work or blockers | [Status](../../STATUS.md) |
+| Feature priorities | [Roadmap](../../ROADMAP.md) |
+| Swift coding rules | [Swift practices](../../SWIFT-PRACTICES.md) |
+
+A fix that restores documented behavior needs no rewrite. Keep plans and test results in commits or pull requests.
 
 ## Decisions
 
-- **0011. Keep one spec per feature, grouped by area.** The user chose feature specs over one project spec and wanted
-  delivered features to stay discoverable. (2026-10-29)
-- **0033. Keep specs current and record each decision with the feature that motivated it.** Git, commits and pull
-  requests hold earlier designs and verification. Maintaining those histories in feature docs made it harder to find
-  current behavior. Revised 2026-12-03. (2026-11-25)
+- **0011. Keep one spec per feature, grouped by area.** The [index](../README.md) lists each feature once.
+  Separate area lists repeated the index and could fall behind it. (2026-10-29, revised 2026-12-15)
+- **0033. Keep docs current.** Record each decision in the spec that explains it.
+  Update other guides only when their subject changes. Repeating release details across guides caused merge conflicts.
+  Git retains earlier designs. (2026-11-25, revised 2026-12-03 and 2026-12-15)
