@@ -7,6 +7,7 @@ public enum PetArtwork {
             let frameDurationMs: Int
         }
         let version: Int
+        let name: String
         let animations: [String: Animation]
     }
 
@@ -30,7 +31,7 @@ public enum PetArtwork {
                   animation.frames.allSatisfy({ url(for: $0, in: directory) != nil }) else { return }
             result[pose] = animation
         }
-        return PetPresentation(idle: idle, animations: animations)
+        return PetPresentation(idle: idle, animations: animations, name: manifest.name)
     }
 
     public static func url(for frame: String) -> URL? { url(for: frame, in: directory) }

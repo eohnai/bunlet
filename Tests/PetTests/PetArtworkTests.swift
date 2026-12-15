@@ -43,7 +43,7 @@ struct PetArtworkTests {
             let directory = AppResourceDirectory.locate("NotchPet_Pet.bundle", in: app,
                                                         otherwise: Bundle.module.resourceURL)
             #expect(PetArtwork.load(from: directory) == nil)
-            #expect(PetArtwork.url(for: "white-lionhead-idle", in: directory) == nil)
+            #expect(PetArtwork.url(for: "idle-1", in: directory) == nil)
         }
     }
 
@@ -56,9 +56,11 @@ struct PetArtworkTests {
     @Test func bundledManifestAndResourceResolve() throws {
         let presentation = try #require(PetArtwork.presentation())
         let idle = presentation.animation(for: .idle)
-        #expect(idle.frames == ["white-lionhead-idle"])
+        #expect(presentation.name == "White Holland Lop")
         for pose in PetPose.allCases {
-            #expect(presentation.animation(for: pose) == idle)
+            let animation = presentation.animation(for: pose)
+            #expect(animation.frameDurationMs == 150)
+            #expect(animation.frames == (1...4).map { "\(pose.rawValue)-\($0)" })
         }
         let url = try #require(PetArtwork.url(for: idle.frames[0]))
         #expect(FileManager.default.fileExists(atPath: url.path))
@@ -67,8 +69,16 @@ struct PetArtworkTests {
         #expect(PetArtwork.url(for: "missing") == nil)
     }
 
-    @Test func packagedRabbitDecodesToVisibleTransparentArtwork() throws {
-        let url = try #require(PetArtwork.url(for: "white-lionhead-idle"))
+    @Test(arguments: PetPose.allCases)
+    func packagedRabbitDecodesToVisibleTransparentArtwork(pose: PetPose) throws {
+        let presentation = try #require(PetArtwork.presentation())
+        for frame in presentation.animation(for: pose).frames {
+            try checkFrame(frame)
+        }
+    }
+
+    private func checkFrame(_ frame: String) throws {
+        let url = try #require(PetArtwork.url(for: frame))
         let bitmap = try #require(NSBitmapImageRep(data: Data(contentsOf: url)))
         #expect(bitmap.hasAlpha)
         #expect(bitmap.pixelsWide == bitmap.pixelsHigh)

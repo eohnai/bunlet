@@ -32,11 +32,11 @@ final class PetLibraryModel {
     }
 
     private enum Operation: Sendable {
-        case restore(String), select(String), importFolder(URL), animatePNG(URL), importSheet(URL)
+        case restore(String), select(String), importFolder(URL), animatePNG(URL), importSheet(URL, PetSheetFormat)
     }
 
     private enum Input: Equatable, Sendable {
-        case folder, png, sheet
+        case folder, png, sheet(PetSheetFormat)
     }
 
     init(defaults: UserDefaults,
@@ -53,7 +53,8 @@ final class PetLibraryModel {
 
     func chooseImport() { choose(.folder) }
     func choosePNG() { choose(.png) }
-    func chooseSpriteSheet() { choose(.sheet) }
+    func chooseSpriteSheet() { choose(.sheet(.standard)) }
+    func chooseGeneratedSheet() { choose(.sheet(.generated)) }
 
     private func choose(_ input: Input) {
         guard !busy else { return }
@@ -70,7 +71,8 @@ final class PetLibraryModel {
         switch input {
         case .folder: panel.message = "Choose a folder containing manifest.json and its PNG frames."
         case .png: panel.message = "Choose a transparent PNG. Simple movement, tilt and breathing reuse your image; no new poses are drawn."
-        case .sheet: panel.message = "Choose a PNG with seven rows: idle, play, sleep, running, attention, complete, drag."
+        case .sheet(.standard): panel.message = "Choose a PNG with seven rows: idle, play, sleep, running, attention, complete, drag."
+        case .sheet(.generated): panel.message = "Choose the transparent PNG from your image generator with four columns and seven rows."
         }
         panel.begin { [weak self, weak panel] response in
             MainActor.assumeIsolated {
@@ -82,7 +84,7 @@ final class PetLibraryModel {
                 switch input {
                 case .folder: self.perform(.importFolder(source))
                 case .png: self.perform(.animatePNG(source))
-                case .sheet: self.perform(.importSheet(source))
+                case .sheet(let format): self.perform(.importSheet(source, format))
                 }
             }
         }
@@ -124,8 +126,8 @@ final class PetLibraryModel {
                 let imported = try PetPackLibrary.importPNG(from: source, to: root)
                 pack = imported
                 id = imported.choice.id
-            case .importSheet(let source):
-                let imported = try PetPackLibrary.importSpriteSheet(from: source, to: root)
+            case .importSheet(let source, let format):
+                let imported = try PetPackLibrary.importSpriteSheet(from: source, to: root, format: format)
                 pack = imported
                 id = imported.choice.id
             }
@@ -157,6 +159,15 @@ final class PetLibraryModel {
                 else { self.message = "Pet selection saved. Missing optional animations use idle artwork." }
             } catch is CancellationError {
                 self.message = "Import or selection cancelled. Your current pet is unchanged. A finished copy may remain available after reopening Settings."
+            } catch let problem as GeneratedSheetError {
+                switch problem {
+                case .dimensions:
+                    self.message = "Ask for a 1024 × 1792 PNG with four columns and seven rows."
+                case .empty(let row, let column):
+                    self.message = "Row \(row), column \(column) is empty. Ask for artwork in all 28 frames."
+                case .margin(let row, let column):
+                    self.message = "Row \(row), column \(column) needs transparent space on all four sides. Ask for a transparent PNG with padding around each pose."
+                }
             } catch let failure as PetPackFailure {
                 let explanation = Self.explanation(failure)
                 if case .restore = operation {

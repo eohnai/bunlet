@@ -272,6 +272,6 @@ outside this adoption. Pets and Icons contains pet controls only. [Settings deci
   cards as the island. Clicking a row jumps to the terminal. Empty state: centered "No sessions" at 45% white.
 
 The reference ships a default pet that users replace by dropping a same-named PNG into a folder. Bunlet also ships a default,
-its own white lionhead rabbit. Pets and Icons → Custom Pet → Import… replaces it with an image, sprite sheet or pack. The pet is part of the app ([0020](../specs/pets/pet.md#decisions)): it docks in the island
+the animated White Holland Lop. Settings → Pet → Custom Pet → Import… replaces it with an image, sprite sheet or pack. The pet is part of the app ([0020](../specs/pets/pet.md#decisions)): it docks in the island
 and comes out by dragging the pill down or with **Show pet on desktop**. Its bubble shows the existing mood label (attention yellow,
 response ready green, failed red).

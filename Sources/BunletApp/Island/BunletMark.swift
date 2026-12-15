@@ -1,7 +1,7 @@
 import AppKit
 import SwiftUI
 
-/// Minimalist lionhead rabbit silhouette inspired by Bunlet's bundled white lionhead pet.
+/// Minimalist lionhead rabbit silhouette inspired by Bunlet's original white lionhead pet.
 /// Subtle ear posture shifts communicate state alongside color so meaning survives color vision differences.
 struct BunletMarkShape: Shape {
     enum Posture: Equatable {
