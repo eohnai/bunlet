@@ -43,6 +43,15 @@ resets.
 
 ## Customize the rabbit
 
-Drag the closed island down to bring the rabbit onto your desktop. Drop it back on the island to return it. In
+Drag the closed island down to bring the animated White Holland Lop onto your desktop. Drop it back on the island to return it. In
 Settings, you can change its size, switch back to the built-in rabbit or import your own artwork. Choose a
 transparent PNG, a sprite sheet with seven rows of square frames, or a pet pack with a `manifest.json` and PNG frames.
+
+In **Settings → Pet**, choose how to create your artwork.
+
+- **Import** a transparent PNG for simple movement and breathing. This works offline.
+- Choose **Create with AI** and describe your pet or select the reference image option. Click **Copy Prompt**.
+  Paste it into your image generator and attach any reference image there. Download the transparent PNG.
+  Return to **Create with AI** and click **Import PNG**. Bunlet checks the frames and selects your new pet.
+
+Bunlet never uploads your artwork. Your image provider's limits and fees apply.

@@ -2,6 +2,12 @@
 
 ## Now
 
+The default [desktop pet](specs/pets/pet.md) is the animated White Holland Lop. Settings → Pet loops all seven
+poses of the selected pet below Custom Pet. Existing selections and the lionhead icon stay unchanged.
+
+[Create with AI](specs/pets/custom-artwork.md) copies a prompt for your image generator and imports the finished
+PNG. Bunlet checks each frame on the Mac.
+
 [Statistics](specs/telemetry/statistics.md) shows local Claude Code and Codex totals by agent, model and day,
 recent output speed and an optional cost estimate. The optional [activity strip](specs/notch/session-island.md#decisions)
 shows CPU, GPU, memory and output speed below the expanded island header. Clicking it opens Statistics. The strip,

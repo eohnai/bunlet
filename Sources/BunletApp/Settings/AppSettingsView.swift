@@ -172,7 +172,8 @@ struct AppSettingsView: View {
         case .agents: AgentsSettingsPage(actions: actions)
         case .display: DisplaySettingsPage(settings: settings, actions: actions)
         case .notifications: NotificationsSettingsPage(settings: settings)
-        case .pet: PetsAndIconsSettingsPage(defaults: defaults, actions: actions)
+        case .pet:
+            PetsAndIconsSettingsPage(defaults: defaults, actions: actions, isActive: isVisible && !isSleeping)
         case .shortcuts: ShortcutsSettingsPage(settings: settings)
         case .statistics:
             StatisticsSettingsPage(tokens: actions.tokens(), defaults: defaults, isActive: isVisible && !isSleeping,

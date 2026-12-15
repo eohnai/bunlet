@@ -32,8 +32,7 @@ surface, transition, and control follows native macOS craft and Apple's fluid-in
 
 The white lionhead rabbit is the identity. A bespoke minimalist lionhead rabbit mark (`BunletMark`) represents Bunlet
 across the closed pill, session rows, empty state, menu bar template icon, and Settings, shifting ear posture across
-idle, working, attention, response-ready, and failed states. The bundled desktop pet remains the original white lionhead
-rabbit.
+idle, working, attention, response-ready, and failed states. The [desktop pet](../specs/pets/pet.md#decisions) is the animated White Holland Lop.
 
 ## How to review UI changes
 
