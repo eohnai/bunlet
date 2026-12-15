@@ -7,9 +7,9 @@ trust or changes permissions.
 - Any agent version connects, with a floor of Codex 0.129.0 and none for Claude Code, Cursor CLI, Antigravity or OpenCode. Versions with
   recorded evidence (Codex 0.163.0 and 0.164.0, Claude Code 2.1.306) show as tested, and others as untested
   ([0026](../specs/sessions/codex-setup.md#decisions)).
-- Check runs bounded, read-only version and configuration inspection when explicitly invoked.
+- Check runs bounded, read-only version and configuration inspection on request, during setup and after [connection file changes](../specs/sessions/integration-health.md#decisions).
   Codex policy uses initialized app-server `config/read` and `configRequirements/read`, projecting
-  only hook flags. Launch uses `codex app-server`'s documented default stdio transport. No `--stdio`
+  only hook flags. For owned lifecycle hooks, `hooks/list` also checks trust. Launch uses `codex app-server`'s documented default stdio transport. No `--stdio`
   flag is sent. Missing/malformed/unsupported policy fields are unknown. A known disabled or
   managed-only policy prevents installation. Unknown policy permits an explicitly unverified
   installation, with clear guidance that hooks may not run. No settings are enabled automatically.
@@ -17,8 +17,8 @@ trust or changes permissions.
   Both use separately owned command groups, shell-quoted absolute launcher paths and timeout 3s.
   Cursor writes only `~/.cursor/hooks.json`, with one plain command entry for each of ten events and no timeout. Cursor has
   no hook policy that Bunlet can read, so its policy always shows as unverified.
-  Antigravity writes only the top-level `"bunlet"` key of `~/.gemini/config/hooks.json`, with five events and a 5s
-  timeout. Its other named hooks are preserved byte for byte, and its policy also shows as unverified
+  Antigravity writes only the top-level `"bunlet"` key of `~/.gemini/config/hooks.json`, with four events and a 5s
+  timeout. Its other named hooks are preserved byte for byte, and the named hook’s disabled flag blocks setup
   ([0047](../specs/sessions/antigravity-setup.md#decisions)).
   OpenCode writes only `~/.config/opencode/plugins/bunlet.js`, a whole file Bunlet owns, and never `opencode.json`.
   Connect refuses an existing file of that name. Remove deletes the file only when its bytes match the record, through
@@ -56,10 +56,9 @@ trust or changes permissions.
 Setup progress:
 
 - Connect reports checking, saving and verification stages in Settings beside the provider.
-- Version and policy probes run once per Connect. Post-save verification rereads configuration,
-  helper availability and ownership without relaunching the CLI. Version and policy evidence comes
-  from that operation's preflight. An explicit Check always probes again.
-- This removes duplicate process startup. It does not remove the pre-install policy gate or durable writes.
+- Post-save verification rereads configuration, helper availability and ownership. It reuses preflight
+  version and policy evidence unless Codex lifecycle commands were installed or migrated. Those changes
+  require a fresh trust check against the saved commands. An explicit Check always probes again.
 - Setup errors remain visible without opening the provider's details.
 
 Primary interface links:

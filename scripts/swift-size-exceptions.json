@@ -4,7 +4,6 @@
   "Sources/AgentSetup/ProviderHookTransaction.swift": 304,
   "Sources/BunletApp/DesktopPet/PetPanelController.swift": 377,
   "Sources/BunletApp/Island/NotchPanelController.swift": 644,
-  "Sources/BunletApp/Settings/Connections/ProviderSetupController.swift": 317,
   "Tests/AgentSetupTests/ProviderSetupServiceTests.swift": 366,
   "Tests/EventBridgeTests/ContractAndSocketTests.swift": 370,
   "Tests/SessionStateTests/SessionStoreTests.swift": 650

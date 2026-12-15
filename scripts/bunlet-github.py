@@ -22,10 +22,10 @@ def records(repo, number):
     if state == "open":
         state = {"APPROVED": "approved", "CHANGES_REQUESTED": "changesRequested"}.get(pr.get("reviewDecision"), state)
     runs = query("run", "list", "--repo", repo, "--commit", sha, "--limit", "30",
-                 "--json", "workflowName,status,conclusion,url,updatedAt")
+                 "--json", "workflowName,status,conclusion,url,number,attempt")
     result = [("pullRequest", f"#{number}", state, pr["url"])]
     seen = set()
-    for run in sorted(runs, key=lambda item: item["updatedAt"], reverse=True):
+    for run in sorted(runs, key=lambda item: (item["number"], item["attempt"]), reverse=True):
         name = run["workflowName"]
         if name in seen:
             continue

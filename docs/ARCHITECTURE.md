@@ -1,5 +1,7 @@
 # Architecture
 
+The GitHub helper selects workflow results by run number and attempt.
+
 Bunlet is one Swift package with a SwiftUI and AppKit app and three small helper executables. It needs macOS 14 on
 Apple silicon. The only package dependency is Sparkle, linked only in update-enabled builds
 ([0028](specs/settings/software-updates.md#decisions)). Coding rules are in [SWIFT-PRACTICES.md](SWIFT-PRACTICES.md),
@@ -75,6 +77,7 @@ An event sequence that needs deterministic tests can use a plain Swift state mac
 | [Desktop pet](specs/pets/pet.md#decisions) | Native window controller with observable surface state (`PetSurfaceView` / `PetSurfaceState`). `Pet` owns artwork, placement and playback rules. Dragging and Settings share the docking state. | `PetPanelController` owns the window and drag lifecycle. `PetSessionAdapter` translates session updates into pet reactions. |
 | [Settings](specs/settings/settings.md#decisions) | Direct SwiftUI bindings to `BunletSettings` for ordinary controls. `ProviderMonitoringModel` saves each agent's monitoring choice. The Agents page owns its selection. | `PetSettingsController` hosts the window. Views delegate setup work to the provider controller. |
 | [Provider setup](specs/sessions/codex-setup.md#decisions) | A presentation model with a transactional service. `ProviderSetupController` owns confirmation, progress, cancellation and results. Planners in `AgentSetup` decide edits from configuration and ownership records. | `ProviderSetupService` runs the operation. The transaction holds the writer lock, writes changes and journal entries, and recovers interrupted writes. |
+| [Connection health](specs/sessions/integration-health.md#decisions) | `ConnectionStatus` combines setup, policy and trust with live receiver and delivery evidence. Missing runtimes are neutral. Only Codex reports per-hook trust. | Each setup controller owns a cancellable metadata watch. The watch checks cancellation again on the main actor. `PetAppController` observes status changes through `ConnectionWarnings` and stops it with monitoring. |
 | [Hook intake](specs/sessions/observation-bridge.md#decisions) | An adapter boundary. `EventBridge` validates and normalizes hook messages before delivery. | `AgentServices` owns the receiver and inbox. A generation identifies each start so queued callbacks from older runs can be dropped. The receiver sleeps on its socket and a stop pipe, and reports a failed socket to integration health. |
 | [Sessions](specs/sessions/session-state.md#decisions) | A shared observable store. `SessionStore` owns ordering and lifecycle transitions and publishes one snapshot after applying a batch. The island and pet read that state. | `AgentServices` owns the sleep, wake and clock observers. |
 | [Approvals, questions and follow-ups](specs/actions/local-responses.md#decisions) | A shared request store. `ActionStore` owns phases and drafts. The island and Settings read the same request state. | `LocalActionController` owns reply channels and checks current session evidence on Send. `HookReplies` defines transport and per-agent formats. |
@@ -134,7 +137,9 @@ windows under the [quota cache rules](specs/notch/allowance-strip.md#last-readin
 **Tokens.** `TokenStatistics` owns the switch in Settings → Statistics. While it is on, `TranscriptWatcher` reports
 changed session files, and `TranscriptTokenCounter` reads only what was added to them, off the main actor. One loop runs
 every command in order, so switching off comes after any read that began earlier. While it is off, no session file is
-opened ([0040](specs/telemetry/statistics.md#decisions)).
+opened. The counter persists a pause flag separately from totals and resumes at the time of the switch.
+Startup and calendar day changes expire old history through the same command loop, even while paused
+([Token counting decisions](specs/telemetry/statistics.md#decisions)).
 
 **[Activity](specs/telemetry/statistics.md#decisions).** The same counter assigns response growth to validated models
 and holds recent output buckets in memory. The Codex file position preserves turn context between incremental reads.
@@ -156,7 +161,7 @@ pane or activates the app. Navigation never affects monitoring.
 | --- | --- | --- |
 | Sessions, requests, quota readings | Memory | They describe live processes. A restart needs fresh evidence. |
 | Preferences, monitoring choices, pet size and placement | `UserDefaults` | Small values |
-| Daily token totals by agent and model (90 days). While counting is on, model context, read positions and hashed response IDs | `~/Library/Application Support/NotchPet/Statistics/` | Too large for preferences |
+| Daily token totals by agent and model (90 days) and pause flag. While counting is on, model context, read positions and hashed response IDs | `~/Library/Application Support/NotchPet/Statistics/` | Too large for preferences |
 | Imported pets | `~/Library/Application Support/NotchPet/Pets/` | Validated data files |
 | Hook ownership records and journals | `~/Library/Application Support/NotchPet/Integrations/<agent>/` | Lets Bunlet remove only what it added |
 | Hook launchers | `~/Library/Application Support/NotchPet/Launchers/` | Rewritten at each launch to run that copy's helpers |

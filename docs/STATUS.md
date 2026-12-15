@@ -2,6 +2,14 @@
 
 ## Now
 
+GitHub status shows the latest workflow run even when an older run finishes later.
+
+Pausing connection monitoring also cancels queued file checks.
+
+[Agent connection health](specs/sessions/integration-health.md) shows recovery steps for all five agents and marks missing runtimes as **Not installed** in grey.
+Bunlet detects pending Codex hook review, rechecks configuration changes and warns once when a working connection is blocked.
+
+
 The [island](specs/notch/session-island.md) groups by project or agent, shares pins with the movable pet monitor,
 and keeps tool names in **…** so working rows stay steady. All five agents have [bundled logos](specs/notch/session-cards.md).
 Project groups show the folder once. The activity bar keeps item controls under Custom and remembers that layout across preset changes. Quota badges show pace inline and leave the list unobstructed on hover. [Alerts & Sound](specs/notch/attention.md) controls
@@ -19,6 +27,7 @@ copies a prompt for your image generator and imports the finished PNG. Bunlet ch
 recent output speed and an optional cost estimate. The customizable [activity bar](specs/notch/session-island.md#decisions)
 shows Claude Code, Codex and [Antigravity](specs/usage/antigravity-allowance.md) limits alongside Mac readings,
 output speed and optional cost. Statistics gauges and token counting remain independent.
+Resuming token counting skips cleared and paused activity. The 90-day history expires even when counting is off.
 
 The **Warm Hardware Companion** UI revamp is implemented and unit-tested. It introduces Bunlet's custom minimalist
 lionhead rabbit mark (`BunletMark`) across the pill, session rows, menu bar, and Settings; warm obsidian/stone-ivory
@@ -46,6 +55,8 @@ share a connection that refreshes quota on App Server notifications and clears s
 OpenCode is observed through one owned plugin file, `~/.config/opencode/plugins/bunlet.js` ([OpenCode setup](specs/sessions/opencode-setup.md)). It is unit-tested, and the generated plugin was run under Node and Bun against a fictional OpenCode context. OpenCode is not installed on this Mac, so it has not been checked against a real OpenCode.
 
 ## Next
+
+See the [roadmap](ROADMAP.md) for proposed features and the decisions behind their priority.
 
 1. Run `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer bash scripts/run.sh` and inspect the revamped UI on
    screen: island spring open/close, 1:1 rubber-band pet detach and dock highlight, session row hover/selection and

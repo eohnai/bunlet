@@ -114,7 +114,7 @@ public enum HookSetupPlanner {
 
     static func definitions(_ helper: String, agent: Agent, interactive: Bool) throws -> [String: Data] {
         let events = events(agent: agent, interactive: interactive)
-        let command = "'" + helper.replacingOccurrences(of: "'", with: "'\"'\"'") + "' --agent " + agent.rawValue
+        let command = command(helper, agent: agent)
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
         return try Dictionary(uniqueKeysWithValues: events.map { event in

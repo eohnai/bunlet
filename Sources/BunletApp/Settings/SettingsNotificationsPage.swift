@@ -42,7 +42,7 @@ struct NotificationsSettingsPage: View {
         let focus = settings.alerts.focus
         return SettingsToggleRow(title: "Follow macOS Focus",
                                  subtitle: focus.message ?? "Silence session sounds and keep the panel closed during Focus.",
-                                 isOn: Binding(get: { focus.enabled }, set: focus.setEnabled))
+                                 isOn: Binding(get: { focus.enabled }, set: { focus.setEnabled($0) }))
             .disabled(!FocusSharing.supported || focus.requesting)
             .onAppear { focus.refresh() }
             .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in

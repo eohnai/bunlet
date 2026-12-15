@@ -4,6 +4,8 @@ Use this index to find the behavior, decisions and open work for the feature you
 current behavior and label work that has yet to ship. When code and prose disagree, check the code. For earlier
 designs, see Git history. [Documentation policy](automation/project-records.md#decisions)
 
+The [roadmap](../ROADMAP.md) groups proposed follow-ups by priority and links to the reference apps that inspired them.
+
 Feature specs use checked tasks for delivered work. Unchecked tasks under **Open work** cover remaining implementation and verification.
 
 For build instructions, see the [contributor guide](../../CONTRIBUTING.md). The [project status](../STATUS.md) lists

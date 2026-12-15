@@ -1,3 +1,4 @@
+import Combine
 import EventBridge
 import Foundation
 import AgentSetup
@@ -27,9 +28,12 @@ final class TokenStatistics {
     static let switchKey = "statistics.countLocalTokens"
     private static let earlierKey = "statistics.tokens.v1"
 
+    private typealias ReadInterval = TranscriptTokenCounter.ReadInterval
+    @ObservationIgnored private var interval = ReadInterval()
+
     private enum Command {
-        case on, off, reset, save
-        case changed(Agent, TranscriptWatcher.Change)
+        case on(Date, ReadInterval), off, reset, save, expire
+        case changed(Agent, TranscriptWatcher.Change, ReadInterval)
     }
 
     var price: String { didSet { defaults.set(price, forKey: "statistics.pricePerMillion") } }
@@ -44,6 +48,7 @@ final class TokenStatistics {
     @ObservationIgnored private var watchers: [TranscriptWatcher] = []
     @ObservationIgnored private var commands: AsyncStream<Command>.Continuation?
     @ObservationIgnored private var saveTask: Task<Void, Never>?
+    @ObservationIgnored private var dayChanges: AnyCancellable?
 
     init(defaults: UserDefaults, storeURL: URL = TokenStatistics.standardStore,
          folders: [Agent: URL] = TokenStatistics.standardFolders, calendar: Calendar = .current,
@@ -90,41 +95,55 @@ final class TokenStatistics {
             for await command in stream { await self?.run(command, counter) }
             await counter.save()
         }
-        continuation.yield(isOn ? .on : .off)
+        dayChanges = NotificationCenter.default.publisher(for: .NSCalendarDayChanged)
+            .sink { _ in continuation.yield(.expire) }
+        continuation.yield(.expire)
+        continuation.yield(isOn ? .on(.now, interval) : .off)
         if isOn { watch() }
     }
 
     /// Anything not saved yet is read again at the next launch.
     func stop() {
+        interval.cancel()
+        interval = ReadInterval()
         watchers = []
+        dayChanges = nil
         saveTask?.cancel()
+        saveTask = nil
         commands?.finish()
         commands = nil
     }
 
     func setOn(_ on: Bool) {
         guard on != isOn else { return }
+        interval.cancel()
+        interval = ReadInterval()
+        let command: Command = on ? .on(.now, interval) : .off
         isOn = on
         defaults.set(on, forKey: Self.switchKey)
-        commands?.yield(on ? .on : .off)
+        commands?.yield(command)
         if on, commands != nil { watch() } else { watchers = [] }
     }
 
     func reset() { commands?.yield(.reset) }
 
     private func watch() {
-        let commands = commands
+        let commands = commands, interval = interval
         watchers = folders.compactMap { agent, folder in
-            TranscriptWatcher(folder: folder, delay: readDelay) { commands?.yield(.changed(agent, $0)) }
+            TranscriptWatcher(folder: folder, delay: readDelay) { commands?.yield(.changed(agent, $0, interval)) }
         }
     }
 
     private func run(_ command: Command, _ counter: TranscriptTokenCounter) async {
         let nowMs = Int64(Date().timeIntervalSince1970 * 1000)
         switch command {
-        case .on:
-            await counter.start(nowMs: nowMs)
-            for (agent, folder) in folders { await counter.catchUp(agent: agent, root: folder, nowMs: nowMs) }
+        case .expire:
+            await counter.expireHistory(nowMs: nowMs)
+        case .on(let enabledAt, let interval):
+            await counter.start(nowMs: Int64(enabledAt.timeIntervalSince1970 * 1000))
+            for (agent, folder) in folders {
+                await counter.catchUp(agent: agent, root: folder, nowMs: nowMs, interval: interval)
+            }
             scheduleSave()
         case .off:
             if await counter.isStarted { await counter.stop() }
@@ -132,11 +151,11 @@ final class TokenStatistics {
             await counter.reset()
         case .save:
             await counter.save()
-        case .changed(let agent, let change):
+        case .changed(let agent, let change, let interval):
             guard let folder = folders[agent] else { return }
             switch change {
-            case .files(let files): await counter.read(files, agent: agent, root: folder, nowMs: nowMs)
-            case .rescan: await counter.catchUp(agent: agent, root: folder, nowMs: nowMs)
+            case .files(let files): await counter.read(files, agent: agent, root: folder, nowMs: nowMs, interval: interval)
+            case .rescan: await counter.catchUp(agent: agent, root: folder, nowMs: nowMs, interval: interval)
             }
             scheduleSave()
         }

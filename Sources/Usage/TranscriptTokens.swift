@@ -33,6 +33,46 @@ public struct TokenUsage: Codable, Equatable, Sendable {
     }
 }
 
+/// One agent's tokens on one local calendar day, `yyyy-MM-dd`.
+public struct TokenDay: Codable, Equatable, Sendable {
+    public let day: String
+    public let agent: Agent
+    public internal(set) var usage: TokenUsage
+    /// Tokens counted from the status line before decision 0040. They cannot be split into new and cached.
+    public internal(set) var unsplit: Int64
+
+    public internal(set) var models: [String: Int64]?
+
+    public var total: Int64 { usage.total + unsplit }
+
+    public init(day: String, agent: Agent, usage: TokenUsage, unsplit: Int64 = 0) {
+        self.day = day
+        self.agent = agent
+        self.usage = usage
+        self.unsplit = unsplit
+    }
+}
+
+public struct TokenSnapshot: Equatable, Sendable {
+    /// Ascending by day, then agent.
+    public let days: [TokenDay]
+    /// Agents whose newest counts could not be read, so a missing total must not look like zero.
+    public let unreadable: Set<Agent>
+    var recentOutput: [Int64: Int64] = [:]
+
+    public func outputRate(at date: Date) -> Double? {
+        let end = Int64(date.timeIntervalSince1970)
+        let samples = recentOutput.filter { $0.key > end - 180 && $0.key <= end }
+        guard !samples.isEmpty else { return nil }
+        return Double(samples.values.reduce(0, +)) / 180
+    }
+
+    public init(days: [TokenDay] = [], unreadable: Set<Agent> = []) {
+        self.days = days
+        self.unreadable = unreadable
+    }
+}
+
 /// One counted response. Holds no text, path, project or session name.
 struct TokenResponse: Equatable, Sendable {
     /// One-way hash of the agent's own response identity.
