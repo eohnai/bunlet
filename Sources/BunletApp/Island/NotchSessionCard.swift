@@ -219,14 +219,10 @@ struct ProviderBadge: View {
         }
         HStack(spacing: 4) {
             if let logo {
-                Image(nsImage: logo)
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: 13, height: 13)
-                    .accessibilityHidden(true)
+                ProviderIcon(agent: agent, image: logo, size: 13)
             }
             Text(agent.displayName)
-                .font(.system(size: 11, weight: .medium))
+                .font(BunletFont.badge)
                 .foregroundStyle(color)
                 .padding(.horizontal, 5)
                 .padding(.vertical, 1)

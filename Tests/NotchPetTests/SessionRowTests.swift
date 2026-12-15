@@ -8,14 +8,9 @@ import Testing
 /// What a session row's headline shows. Fictional data only.
 @MainActor
 struct SessionRowTests {
-    @Test(arguments: [Agent.codex, .claude])
+    @Test(arguments: Agent.allCases)
     func badgeShowsTheBundledLogoBesideTheName(agent: Agent) {
         #expect(width(ProviderBadge(agent: agent)) > width(ProviderBadge(agent: agent, logo: nil)))
-    }
-
-    @Test(arguments: [Agent.cursor, .antigravity, .opencode])
-    func textOnlyBadgesHaveNoLogo(agent: Agent) {
-        #expect(width(ProviderBadge(agent: agent)) == width(ProviderBadge(agent: agent, logo: nil)))
     }
 
     @Test func hostNamesComeOnlyFromAKnownTerminalOrInstalledApp() {

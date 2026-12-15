@@ -156,16 +156,15 @@ private struct AgentRow: View {
         }
     }
 
+    @Environment(\.colorScheme) private var colorScheme
+
     private var agentBadge: some View {
         ZStack {
             RoundedRectangle(cornerRadius: 7)
                 .fill(SettingsStyle.badgeFill)
                 .frame(width: 28, height: 28)
-            if let logo = ProviderLogo.bundled[setup.agent] {
-                Image(nsImage: logo)
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: 15, height: 15)
+            if let logo = ProviderLogo.bundledImage(for: setup.agent, appearance: colorScheme) {
+                ProviderIcon(agent: setup.agent, image: logo, size: 15)
             } else {
                 Text(String(setup.providerName.prefix(1)))
                     .font(.system(size: 12, weight: .semibold))

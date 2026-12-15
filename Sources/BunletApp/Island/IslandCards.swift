@@ -71,7 +71,7 @@ private struct IslandButtonBody<Label: View>: View {
 
     var body: some View {
         label
-            .font(.system(size: 12, weight: .medium))
+            .font(BunletFont.emphasis)
             .lineLimit(1)
             .padding(.vertical, 6)
             .padding(.horizontal, 8)
@@ -137,14 +137,14 @@ struct NotchRequestCard: View {
                         .truncationMode(.middle)
                     Spacer(minLength: 4)
                     Text(request.kind == .questionNeeded ? "Question" : "Approval")
-                        .font(.system(size: 11, weight: .medium))
+                        .font(BunletFont.badge)
                         .foregroundStyle(IslandPalette.attention)
                 }
             } content: {
                 Text(request.kind == .questionNeeded
                      ? "Answer this question in the terminal."
                      : "Approve or deny this request in the terminal.")
-                    .font(.system(size: 12))
+                    .font(BunletFont.label)
                     .foregroundStyle(IslandPalette.mutedText)
             }
             if let onJump {
@@ -168,11 +168,11 @@ struct CompletionCard: View {
             IslandCard(cornerRadius: 8) {
                 HStack(spacing: 8) {
                     Text("Response ready")
-                        .font(.system(size: 12, weight: .medium))
+                        .font(BunletFont.emphasis)
                         .foregroundStyle(IslandPalette.completed)
                     if let prompt = NotchPresentation.displayText(snapshot.latestPrompt, cwd: snapshot.projectPath) {
                         Text(prompt)
-                            .font(.system(size: 12))
+                            .font(BunletFont.label)
                             .foregroundStyle(IslandPalette.mutedText)
                             .lineLimit(1)
                     }
@@ -180,7 +180,7 @@ struct CompletionCard: View {
             } content: {
                 ScrollView {
                     Text(NotchPresentation.displayText(snapshot.lastReply, cwd: snapshot.projectPath) ?? "")
-                        .font(.system(size: 12))
+                        .font(BunletFont.label)
                         .lineSpacing(4)
                         .foregroundStyle(IslandPalette.primaryText)
                         .textSelection(.enabled)
