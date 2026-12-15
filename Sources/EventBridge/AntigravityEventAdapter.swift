@@ -7,7 +7,8 @@ public enum AntigravityEventAdapter {
     /// Flat events (list of handler objects directly) installed by Bunlet.
     public static let flatEvents: [String] = ["SessionStart", "PreInvocation", "Stop"]
     /// Tool events (wrapped in matcher + hooks groups) installed by Bunlet.
-    public static let toolEvents: [String] = ["PreToolUse", "PostToolUse"]
+    /// `PreToolUse` is omitted because Antigravity requires a permission `decision` on stdout.
+    public static let toolEvents: [String] = ["PostToolUse"]
     /// All Antigravity hook events Bunlet installs.
     public static let installedEvents: [String] = flatEvents + toolEvents
 
