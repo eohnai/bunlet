@@ -97,23 +97,24 @@ struct ConnectionStatusTests {
                                            helperURL: root.appendingPathComponent("helper"), executableURL: nil)
         let watch = ConnectionWatch()
         var attempts = 0
-        watch.start(context: context, interval: .milliseconds(10)) {
+        let file = root.appendingPathComponent("config.toml")
+        var ticks = 0
+        let worker = watch.start(context: context, wait: {
+            try await MainActor.run {
+                ticks += 1
+                switch ticks {
+                case 1: try Data().write(to: file, options: .atomic)
+                case 2: break // Retry the same change.
+                default:
+                    watch.stop()
+                    try Data().write(to: file, options: .atomic)
+                }
+            }
+        }) {
             attempts += 1
             return attempts > 1
         }
-        let file = root.appendingPathComponent("config.toml")
-        let deadline = ContinuousClock.now + .seconds(5)
-        while attempts == 0 && ContinuousClock.now < deadline {
-            try Data().write(to: file, options: .atomic)
-            try await Task.sleep(for: .milliseconds(20))
-        }
-        while attempts < 2 && ContinuousClock.now < deadline {
-            try await Task.sleep(for: .milliseconds(10))
-        }
-        watch.stop()
-        #expect(attempts == 2)
-        try Data().write(to: file, options: .atomic)
-        try await Task.sleep(for: .milliseconds(50))
+        await worker.value
         #expect(attempts == 2)
     }
 }

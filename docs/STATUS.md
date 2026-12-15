@@ -2,6 +2,8 @@
 
 ## Now
 
+Pausing connection monitoring also cancels queued file checks.
+
 [Agent connection health](specs/sessions/integration-health.md) shows recovery steps for all five agents and marks missing runtimes as **Not installed** in grey.
 Bunlet detects pending Codex hook review, rechecks configuration changes and warns once when a working connection is blocked.
 

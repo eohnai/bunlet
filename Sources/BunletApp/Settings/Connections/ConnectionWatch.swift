@@ -37,19 +37,28 @@ struct ConnectionFiles: Equatable, Sendable {
 final class ConnectionWatch {
     private var task: Task<Void, Never>?
 
-    func start(context: ProviderSetupContext, interval: Duration = .seconds(20),
-               refresh: @escaping @MainActor @Sendable () -> Bool) {
+    @discardableResult
+    func start(context: ProviderSetupContext,
+               wait: @escaping @Sendable () async throws -> Void = {
+                   try await Task.sleep(for: .seconds(20), tolerance: .seconds(2))
+               },
+               refresh: @escaping @MainActor @Sendable () -> Bool) -> Task<Void, Never> {
         stop()
-        task = Task.detached(priority: .utility) {
+        let worker = Task.detached(priority: .utility) {
             var previous = ConnectionFiles(context)
             while !Task.isCancelled {
-                do { try await Task.sleep(for: interval, tolerance: interval / 10) } catch { return }
+                do { try await wait() } catch { return }
                 let current = ConnectionFiles(context)
                 guard previous != current, !Task.isCancelled else { continue }
                 // A transaction in progress takes precedence. Retry the change on the next pass.
-                if await refresh() { previous = current }
+                let accepted = await MainActor.run {
+                    !Task.isCancelled && refresh()
+                }
+                if accepted { previous = current }
             }
         }
+        task = worker
+        return worker
     }
 
     func stop() {

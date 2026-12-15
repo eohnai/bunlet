@@ -53,6 +53,8 @@ recovery enables a future warning. Pausing disarms it. The warning clears when t
 
 ## Decisions
 
+- Check cancellation on the main actor before refreshing. A queued refresh can outlive its watcher.
+
 - **Show missing runtimes in grey.** Users may only install some agents. Reserve red for a failed receiver or launcher.
   Setup names the installed hooks or plugin, while the connection row reports actual delivery. (2026-12-15)
 
