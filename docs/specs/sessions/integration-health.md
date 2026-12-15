@@ -13,7 +13,8 @@ Selecting a row shows recovery steps, the last event time and separate diagnosti
 | --- | --- |
 | Disabled | The agent’s monitoring switch is off. |
 | Checking setup… | A lifecycle check or change is in progress, or the receiver is starting. |
-| Unavailable | The runtime, launcher or event receiver is unavailable. |
+| Not installed | Bunlet could not find the agent runtime in its search locations. The grey indicator is neutral and raises no warning. |
+| Unavailable | The Bunlet launcher or event receiver is unavailable. |
 | Needs attention | Setup is missing, conflicts with the saved record, needs recovery or is blocked by policy. |
 | Approval required | Codex reports an untrusted or modified Bunlet lifecycle hook. Review the commands in Codex Settings → Hooks or CLI `/hooks`. |
 | Awaiting activity | Setup checks passed and the receiver is listening. Send a prompt to verify delivery. |
@@ -51,6 +52,9 @@ recovery enables a future warning. Pausing disarms it. The warning clears when t
 - Whether replies to the agent are possible: lifecycle hooks do not prove it.
 
 ## Decisions
+
+- **Show missing runtimes in grey.** Users may only install some agents. Reserve red for a failed receiver or launcher.
+  Setup names the installed hooks or plugin, while the connection row reports actual delivery. (2026-12-15)
 
 - **Use one status vocabulary and keep agent-specific evidence.** A matching installation can still be blocked.
   Only explicit trust evidence warrants an approval warning. Idle time cannot distinguish quiet work from lost delivery. (2026-12-15)

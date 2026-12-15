@@ -73,6 +73,10 @@ extension ProviderSetupController {
 }
 
 extension ProviderSetupController {
+    static func installedMessage(for agent: Agent) -> String {
+        agent == .opencode ? "Bunlet’s plugin is installed." : "Bunlet’s hooks are installed."
+    }
+
     static func summary(_ inspection: ProviderSetupInspection) -> String {
         switch inspection.ownership {
         case .recoveryRequired:
@@ -82,7 +86,7 @@ extension ProviderSetupController {
         case .replacedOutside:
             return "Another app or an edit replaced Bunlet's old status-line wrapper."
         case .owned:
-            return "Owned entries match. Trust, receiver readiness and actual delivery remain separate evidence."
+            return installedMessage(for: inspection.health.agent)
         case .notOwned:
             return inspection.installationUnavailable.map { explanation($0, agent: inspection.health.agent) } ?? "No owned entries. Connect can install this app’s entries."
         }

@@ -8,6 +8,7 @@ enum ConnectionStatus: String, Sendable {
     case awaiting = "Awaiting activity"
     case approval = "Approval required"
     case attention = "Needs attention"
+    case notInstalled = "Not installed"
     case unavailable = "Unavailable"
     case disabled = "Disabled"
 
@@ -19,7 +20,7 @@ enum ConnectionStatus: String, Sendable {
         case .awaiting: .blue
         case .approval, .attention: .orange
         case .unavailable: .red
-        case .checking, .disabled: .secondary
+        case .checking, .disabled, .notInstalled: .secondary
         }
     }
 
@@ -28,7 +29,8 @@ enum ConnectionStatus: String, Sendable {
                         delivered: Bool) -> Self {
         guard enabled else { return .disabled }
         if checking { return .checking }
-        if failure == .executableNotFound || failure == .helperUnavailable { return .unavailable }
+        if failure == .executableNotFound { return .notInstalled }
+        if failure == .helperUnavailable { return .unavailable }
         if case .failed = receiver { return .unavailable }
         if receiver == .stopped { return .unavailable }
         guard failure == nil, ownership == .owned else { return .attention }
@@ -57,6 +59,7 @@ extension ProviderSetupController {
         case .checking: return "Checking the local integration."
         case .approval:
             return "In Codex Settings → Hooks, review Bunlet’s NotchPetHook commands. In the CLI, use /hooks. Then send a new prompt."
+        case .notInstalled: return Self.explanation(.executableNotFound, agent: agent)
         case .unavailable:
             if let failure = inspection?.installationUnavailable {
                 return Self.explanation(failure, agent: agent)

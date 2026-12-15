@@ -22,10 +22,24 @@ struct ConnectionStatusTests {
         #expect(status(evidence, failure: .hooksDisabled) == .attention)
         #expect(status(evidence, failure: .managedHooksOnly) == .attention)
         #expect(status(evidence, failure: .helperUnavailable) == .unavailable)
-        #expect(status(evidence, failure: .executableNotFound) == .unavailable)
+        #expect(status(evidence, failure: .executableNotFound) == .notInstalled)
+        #expect(status(evidence, enabled: false, failure: .executableNotFound) == .disabled)
         evidence.receiver = .failed(.receiverUnavailable)
         #expect(status(evidence) == .unavailable)
         #expect(status(evidence, enabled: false) == .disabled)
+    }
+
+    @MainActor
+    @Test func missingAgentIsNeutralAndSetupNamesTheIntegration() {
+        #expect(ConnectionStatus.notInstalled.rawValue == "Not installed")
+        #expect(!ConnectionStatus.notInstalled.blocked)
+        #expect(ConnectionStatus.notInstalled.color == ConnectionStatus.disabled.color)
+        #expect(ProviderSetupController.installedMessage(for: .codex) == "Bunlet’s hooks are installed.")
+        #expect(ProviderSetupController.installedMessage(for: .opencode) == "Bunlet’s plugin is installed.")
+        var warning = ConnectionWarningState(armed: true)
+        let show = warning.update(.notInstalled)
+        #expect(!show)
+        #expect(!warning.armed)
     }
 
     @Test func codexTrustOverridesOldDelivery() {

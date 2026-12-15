@@ -184,16 +184,20 @@ final class ProviderSetupController {
                         self.stopDesktopDiscovery()
                         if !automatically { self.onConnected() }
                     }
-                    switch result.change {
-                    case .installed:
-                        self.message = "Owned \(targetName) installed. Complete \(self.providerName)’s normal hook/workspace review. Runtime support and provider delivery remain unverified."
-                    case .removed:
-                        self.message = action == .removeStatusLine
-                            ? "Bunlet's status-line wrapper removed. A status line that another app wrote was left as it is."
-                            : "Owned \(targetName) removed."
-                    case .unchanged:
-                        self.message = !removing ? "Owned \(targetName) unchanged. Provider delivery is separate from installation."
-                            : "No owned \(targetName) needed removal."
+                    if action.scope == .lifecycle, !removing {
+                        self.message = Self.summary(result.inspection)
+                    } else {
+                        switch result.change {
+                        case .installed:
+                            self.message = "Owned \(targetName) installed. Complete \(self.providerName)’s normal hook/workspace review. Runtime support and provider delivery remain unverified."
+                        case .removed:
+                            self.message = action == .removeStatusLine
+                                ? "Bunlet's status-line wrapper removed. A status line that another app wrote was left as it is."
+                                : "Owned \(targetName) removed."
+                        case .unchanged:
+                            self.message = !removing ? "Owned \(targetName) unchanged. Provider delivery is separate from installation."
+                                : "No owned \(targetName) needed removal."
+                        }
                     }
                     if action == .disconnect {
                         self.message = "Owned integration entries removed where present. This provider remains paused, and its sessions left the list."

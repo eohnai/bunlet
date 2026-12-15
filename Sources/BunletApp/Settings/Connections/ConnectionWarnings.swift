@@ -10,7 +10,7 @@ struct ConnectionWarningState {
     mutating func update(_ status: ConnectionStatus) -> Bool {
         switch status {
         case .connected: armed = true
-        case .disabled: armed = false
+        case .disabled, .notInstalled: armed = false
         case .checking, .awaiting: break
         case .attention, .approval, .unavailable:
             guard armed else { return false }
