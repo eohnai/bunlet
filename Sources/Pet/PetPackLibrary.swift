@@ -45,10 +45,10 @@ public enum PetPackLibrary {
         return try install(PetLocalAnimation.convert(data, name: displayName(source)), at: root)
     }
 
-    public static func importSpriteSheet(from source: URL, to root: URL) throws -> PetPack {
+    public static func importSpriteSheet(from source: URL, to root: URL, format: PetSheetFormat = .standard) throws -> PetPack {
         let directory = try PetPackDirectory(url: source.deletingLastPathComponent())
         let data = try directory.read(source.lastPathComponent, limit: PetSpriteSheet.byteLimit)
-        return try install(PetSpriteSheet.convert(data, name: displayName(source)), at: root)
+        return try install(PetSpriteSheet.convert(data, name: displayName(source), format: format), at: root)
     }
 
     private static func install(_ validated: PetPackAssets, at root: URL) throws -> PetPack {

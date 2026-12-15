@@ -7,10 +7,17 @@ Pausing connection monitoring also cancels queued file checks.
 [Agent connection health](specs/sessions/integration-health.md) shows recovery steps for all five agents and marks missing runtimes as **Not installed** in grey.
 Bunlet detects pending Codex hook review, rechecks configuration changes and warns once when a working connection is blocked.
 
+The default [desktop pet](specs/pets/pet.md) is the animated White Holland Lop. Settings → Pet loops all seven
+poses of the selected pet below Custom Pet. Existing selections and the lionhead icon stay unchanged.
+
+[Create with AI](specs/pets/custom-artwork.md) copies a prompt for your image generator and imports the finished
+PNG. Bunlet checks each frame on the Mac.
+
 [Statistics](specs/telemetry/statistics.md) shows local Claude Code and Codex totals by agent, model and day,
 recent output speed and an optional cost estimate. The optional [activity strip](specs/notch/session-island.md#decisions)
 shows CPU, GPU, memory and output speed below the expanded island header. Clicking it opens Statistics. The strip,
 the Statistics page’s Mac gauges and token counting each have their own switch, off by default.
+Resuming token counting skips cleared and paused activity. The 90-day history expires even when counting is off.
 
 The **Warm Hardware Companion** UI revamp is implemented and unit-tested. It introduces Bunlet's custom minimalist
 lionhead rabbit mark (`BunletMark`) across the pill, session rows, menu bar, and Settings; warm obsidian/stone-ivory
@@ -38,6 +45,8 @@ share a connection that refreshes quota on App Server notifications and clears s
 OpenCode is observed through one owned plugin file, `~/.config/opencode/plugins/bunlet.js` ([OpenCode setup](specs/sessions/opencode-setup.md)). It is unit-tested, and the generated plugin was run under Node and Bun against a fictional OpenCode context. OpenCode is not installed on this Mac, so it has not been checked against a real OpenCode.
 
 ## Next
+
+See the [roadmap](ROADMAP.md) for proposed features and the decisions behind their priority.
 
 1. Run `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer bash scripts/run.sh` and inspect the revamped UI on
    screen: island spring open/close, 1:1 rubber-band pet detach and dock highlight, session row hover/selection and

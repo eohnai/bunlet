@@ -45,8 +45,10 @@ resolve through `AppSettingsPage.fromSaved(_:)`, so Settings reopens the right p
     session start, task complete, task fails and action needed. Sounds are macOS system sounds. The island's sound button
     switches sound on or off too.
 - **Pet:** represented by Bunlet's lionhead rabbit mark in the sidebar. Contains the **Show pet on desktop** switch, pet
-  size from 50% to 150%, and the **Custom Pet** artwork library. [Custom pet artwork](../pets/custom-artwork.md)
-  describes the formats.
+  size from 50% to 150%, and the **Custom Pet** library. Users can import artwork or use **Create with AI** to copy
+  a prompt and import a generated PNG. [Custom pet artwork](../pets/custom-artwork.md#decisions)
+  describes the formats. Below Custom Pet, Idle, Play, Sleep, Running, Attention, Complete and Drag loop
+  together for the selected pet. Missing poses show idle. Single-frame poses stay still.
 - **Shortcuts:** seven rebindable shortcuts: toggle the island, collapse, approve, always allow, deny, jump and switch
   session. Switch session is available while the island is open with at least two visible sessions.
 - **Statistics** shows [token usage and Mac activity](../telemetry/statistics.md#decisions) with separate switches.
@@ -74,6 +76,10 @@ the existing resource names and preference keys, and the `NotchPet` folder in Ap
 - Launch at login may be refused for a development build run from a temporary folder. Settings shows the reason.
 
 ## Decisions
+
+- **Loop every pose in Pet settings.** Showing all seven poses together lets users compare the selected artwork
+  without triggering desktop reactions. Each preview uses the pet's own timing. Playback stops when the page
+  closes, the window is hidden or the Mac sleeps. Reduce Motion and Low Power Mode show still frames. (2026-12-15)
 
 - **0016. Use Bunlet and Bunlet.app as the visible product and bundle names.** The name emphasizes the pet. Keeping
   internal identities avoids migrating existing preferences, assets and hooks. Decision 0046 allows the two library

@@ -23,7 +23,7 @@ public struct PetPresentation: Sendable {
     private let animations: [PetPose: PetAnimation]
 
     public init(idle: PetAnimation, animations: [PetPose: PetAnimation] = [:],
-                frameData: [String: Data] = [:], name: String = "White lionhead rabbit") {
+                frameData: [String: Data] = [:], name: String = "Pet") {
         self.name = name
         self.frameData = frameData
         self.idle = idle

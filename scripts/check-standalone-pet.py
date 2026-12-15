@@ -151,7 +151,10 @@ def main() -> None:
     assert not root.is_relative_to(repo), "artifacts must stay outside the repository"
     resource = app / "Contents/Resources/NotchPet_Pet.bundle"
     assert resource.is_dir(), "packaged Pet resource bundle missing"
-    assert list(resource.rglob("white-lionhead-idle.png")), "packaged rabbit missing"
+    for pose in ("idle", "play", "sleep", "running", "attention", "complete", "drag"):
+        for index in range(1, 5):
+            frame = f"{pose}-{index}.png"
+            assert list(resource.rglob(frame)), f"packaged rabbit missing {frame}"
     root.mkdir(parents=True)
     (root / "control.swift").write_text(CONTROL)
     control = root / "control"

@@ -1,9 +1,68 @@
 {
   "version": 1,
-  "name": "White lionhead rabbit",
+  "name": "White Holland Lop",
   "animations": {
     "idle": {
-      "frames": ["white-lionhead-idle"],
+      "frames": [
+        "idle-1",
+        "idle-2",
+        "idle-3",
+        "idle-4"
+      ],
+      "frameDurationMs": 150
+    },
+    "play": {
+      "frames": [
+        "play-1",
+        "play-2",
+        "play-3",
+        "play-4"
+      ],
+      "frameDurationMs": 150
+    },
+    "sleep": {
+      "frames": [
+        "sleep-1",
+        "sleep-2",
+        "sleep-3",
+        "sleep-4"
+      ],
+      "frameDurationMs": 150
+    },
+    "running": {
+      "frames": [
+        "running-1",
+        "running-2",
+        "running-3",
+        "running-4"
+      ],
+      "frameDurationMs": 150
+    },
+    "attention": {
+      "frames": [
+        "attention-1",
+        "attention-2",
+        "attention-3",
+        "attention-4"
+      ],
+      "frameDurationMs": 150
+    },
+    "complete": {
+      "frames": [
+        "complete-1",
+        "complete-2",
+        "complete-3",
+        "complete-4"
+      ],
+      "frameDurationMs": 150
+    },
+    "drag": {
+      "frames": [
+        "drag-1",
+        "drag-2",
+        "drag-3",
+        "drag-4"
+      ],
       "frameDurationMs": 150
     }
   }

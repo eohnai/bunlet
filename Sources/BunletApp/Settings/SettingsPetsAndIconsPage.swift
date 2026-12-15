@@ -3,9 +3,11 @@ import SwiftUI
 
 struct PetsAndIconsSettingsPage: View {
     let actions: AppSettingsActions
+    let isActive: Bool
     @State private var petPercent: Double
 
-    init(defaults: UserDefaults, actions: AppSettingsActions) {
+    init(defaults: UserDefaults, actions: AppSettingsActions, isActive: Bool) {
+        self.isActive = isActive
         self.actions = actions
         let percent = PetPreferences(defaults: defaults).size / BunletSettings.petBaseSize * 100
         _petPercent = State(initialValue: min(max(percent, BunletSettings.petPercentRange.lowerBound),
@@ -27,6 +29,9 @@ struct PetsAndIconsSettingsPage: View {
             }
             if let library = actions.petLibrary() {
                 PetLibraryView(library: library)
+                if let pet = library.presentation {
+                    PetAnimationGallery(pet: pet, isActive: isActive)
+                }
             }
         }
     }
