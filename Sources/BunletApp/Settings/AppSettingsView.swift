@@ -1,4 +1,5 @@
 import AgentSetup
+import SessionState
 import SwiftUI
 import Usage
 
@@ -71,6 +72,7 @@ struct AppSettingsActions {
     var localActions: () -> LocalActionController? = { nil }
     var petLibrary: () -> PetLibraryModel? = { nil }
     var navigation: () -> TerminalNavigation? = { nil }
+    var sessions: () -> [SessionSnapshot] = { [] }
     var tokens: () -> TokenStatistics? = { nil }
 }
 
@@ -177,7 +179,7 @@ struct AppSettingsView: View {
         case .shortcuts: ShortcutsSettingsPage(settings: settings)
         case .statistics:
             StatisticsSettingsPage(tokens: actions.tokens(), defaults: defaults, isActive: isVisible && !isSleeping,
-                                   monitor: settings.macMetrics)
+                                   monitor: settings.macMetrics, sessions: actions.sessions)
         case .about: AboutSettingsPage(updater: actions.updater)
         }
     }

@@ -2,6 +2,7 @@ import AppKit
 import Combine
 import AgentSetup
 import Pet
+import SessionState
 import SwiftUI
 import Usage
 
@@ -28,6 +29,7 @@ final class PetSettingsController {
     private let readDesktopPetMode: () -> Bool?
     private let onReturnPet: () -> Void
     private let readLocalActions: () -> LocalActionController?
+    private let readSessions: () -> [SessionSnapshot]
     private let readTokens: () -> TokenStatistics?
     private let readCursor: () -> ProviderSetupController?
     private let readAntigravity: () -> ProviderSetupController?
@@ -50,7 +52,9 @@ final class PetSettingsController {
          readDesktopPetMode: @escaping () -> Bool? = { nil },
          readPetLibrary: @escaping () -> PetLibraryModel? = { nil },
          readNavigation: @escaping () -> TerminalNavigation? = { nil },
+         readSessions: @escaping () -> [SessionSnapshot] = { [] },
          readTokens: @escaping () -> TokenStatistics? = { nil }) {
+        self.readSessions = readSessions
         self.readTokens = readTokens
         self.readCursor = readCursor
         self.readAntigravity = readAntigravity
@@ -111,7 +115,7 @@ final class PetSettingsController {
                 desktopPetMode: readDesktopPetMode, codex: readCodex, claude: readClaude,
                 cursor: readCursor, antigravity: readAntigravity, opencode: readOpenCode, monitoring: readMonitoring,
                 quota: readQuota, checkClaudeLimits: onCheckClaudeLimits, localActions: readLocalActions, petLibrary: readPetLibrary, navigation: readNavigation,
-                tokens: readTokens)
+                sessions: readSessions, tokens: readTokens)
             window.contentView = NSHostingView(rootView: PetWindowPlayback(window: window) { [features, settings, defaults] visible, sleeping in
                 AppSettingsView(features: features, settings: settings, defaults: defaults, actions: actions, page: page,
                                 isVisible: visible, isSleeping: sleeping)

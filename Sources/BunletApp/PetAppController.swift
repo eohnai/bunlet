@@ -131,6 +131,7 @@ final class PetAppController: NSObject, NSApplicationDelegate {
             readDesktopPetMode: { [weak self] in self?.pet?.desktopPetMode },
             readPetLibrary: { [weak self] in self?.petLibrary },
             readNavigation: { [weak self] in self?.navigation },
+            readSessions: { [weak self] in self?.sessions.sessions ?? [] },
             readTokens: { [weak self] in self?.tokens })
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in
             guard let self else { return }
