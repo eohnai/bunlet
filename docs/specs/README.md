@@ -35,7 +35,7 @@ reversible entries and never reads credentials. [Token counting policy](telemetr
 
 ## Usage
 
-- [Codex allowance](usage/codex-allowance.md) covers the startup check and polling through the Codex App Server.
+- [Codex allowance](usage/codex-allowance.md) covers the startup check and live Codex App Server notifications.
 - [Claude allowance](usage/claude-allowance.md) describes how Bunlet asks Claude Code for the account's limits, and when.
 - [Token statistics](telemetry/statistics.md) describes opt-in counting from local Claude Code and Codex session files.
 - [Local skill history](telemetry/skill-history.md) records the accepted direction for an optional collector.

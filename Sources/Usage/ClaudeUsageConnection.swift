@@ -13,19 +13,19 @@ public enum ClaudeUsageConnection {
 
     public static func read(executableURL: URL, timeoutMs: UInt64 = 20_000) async -> UsageObservation {
         let worker = Task.detached(priority: .utility) {
-            exchange(executableURL: executableURL, timeoutMs: min(max(timeoutMs, 1), 30_000))
+            await exchange(executableURL: executableURL, timeoutMs: min(max(timeoutMs, 1), 30_000))
         }
         return await withTaskCancellationHandler(operation: { await worker.value },
                                                 onCancel: { worker.cancel() })
     }
 
-    private static func exchange(executableURL: URL, timeoutMs: UInt64) -> UsageObservation {
+    private static func exchange(executableURL: URL, timeoutMs: UInt64) async -> UsageObservation {
         let process = UsageProcess(
             executableURL: executableURL, arguments: arguments,
             environment: environment(Agent.claude.launchEnvironment(for: executableURL)),
             directoryURL: FileManager.default.temporaryDirectory, exitGraceMs: 3_000)
         let result: Result<[UsageWindow], UsageFailure> =
-            process.exchange(timeoutMs: timeoutMs, input: ClaudeUsageProvider.request) { line in
+            await process.exchange(timeoutMs: timeoutMs, input: ClaudeUsageProvider.request) { line in
                 guard let answer = try ClaudeUsageProvider.windows(in: line) else { return .send(Data()) }
                 return .finish(answer)
             }

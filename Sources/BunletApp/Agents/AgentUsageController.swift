@@ -10,8 +10,9 @@ import Usage
 /// Optional app-owned usage I/O; SwiftUI only observes the resulting store.
 @MainActor
 final class AgentUsageController: AppFeatureService {
-    /// Nil when there is nothing to report, such as an agent that is not installed.
-    typealias Read = @MainActor () async -> UsageObservation?
+    typealias Deliver = @MainActor @Sendable (UsageObservation) -> Void
+    /// A live Codex read lasts through the refresh interval. Other reads deliver at most once.
+    typealias Read = @MainActor (_ live: Bool, _ deliver: Deliver) async -> Void
 
     private let store: UsageStore
     private let sessions: SessionStore
@@ -33,8 +34,8 @@ final class AgentUsageController: AppFeatureService {
 
     func start() {
         guard observation == nil else { return }
-        observation = ObservationLoop({ [sessions, weak self] in
-            NotchPresentation.activeProviders(sessions.sessions).intersection(self?.enabledProviders ?? [])
+        observation = ObservationLoop({ [sessions] in
+            NotchPresentation.activeProviders(sessions.sessions)
         }) { [weak self] active in
             self?.setActive(active)
         }
@@ -55,7 +56,7 @@ final class AgentUsageController: AppFeatureService {
 
     func setEnabledProviders(_ providers: Set<Agent>) {
         enabledProviders = providers
-        setActive(active.intersection(providers))
+        if observation != nil { setActive(NotchPresentation.activeProviders(sessions.sessions)) }
         // The start read runs while an agent is not active, so turning the agent off must cancel it separately.
         for agent in reads.keys where !providers.contains(agent) { cancel(agent) }
     }
@@ -67,7 +68,8 @@ final class AgentUsageController: AppFeatureService {
         read(.claude, repeating: active.contains(.claude))
     }
 
-    private func setActive(_ agents: Set<Agent>) {
+    private func setActive(_ providers: Set<Agent>) {
+        let agents = providers.intersection(enabledProviders)
         let changed = active.symmetricDifference(agents)
         active = agents
         for agent in changed {
@@ -76,7 +78,7 @@ final class AgentUsageController: AppFeatureService {
     }
 
     private func cancel(_ agent: Agent) {
-        tasks.removeValue(forKey: agent)?.cancel()
+        tasks[agent]?.cancel()
         store.setReading(false, for: agent)
     }
 
@@ -84,9 +86,11 @@ final class AgentUsageController: AppFeatureService {
     /// time, so reads never overlap: becoming active cancels the start read.
     private func read(_ agent: Agent, repeating: Bool) {
         guard let read = reads[agent] else { return }
+        let previous = tasks[agent]
         cancel(agent)
         ServiceStartLedger.record(.agentRefresh)
         tasks[agent] = Task { @MainActor [weak self, store] in
+            await previous?.value
             var failures = 0
             if agent == .claude, let due = self?.claudeDue {
                 do { try await Task.sleep(until: due, clock: .continuous) } catch { return }
@@ -94,17 +98,24 @@ final class AgentUsageController: AppFeatureService {
             while !Task.isCancelled {
                 ServiceStartLedger.record(.providerProcess)
                 store.setReading(true, for: agent)
-                let observation = await read()
-                // A cancelled read belongs to a task that may already have been replaced.
+                let started = ContinuousClock.now
+                var latest: UsageObservation?
+                await read(repeating) { observation in
+                    guard !Task.isCancelled else { return }
+                    store.setReading(false, for: agent)
+                    store.apply(observation)
+                    if observation.failure == nil { failures = 0 }
+                    latest = observation
+                }
                 guard !Task.isCancelled else { return }
                 store.setReading(false, for: agent)
-                guard let observation else { return }
-                store.apply(observation)
-                failures = observation.failure == nil ? 0 : failures + 1
+                guard let observation = latest else { return }
+                if observation.failure != nil { failures += 1 }
                 let delay = Self.delay(after: observation, agent: agent, failures: failures)
                 if agent == .claude { self?.claudeDue = failures == 0 ? .now + delay : nil }
                 guard repeating else { return }
-                do { try await Task.sleep(for: delay) } catch { return }
+                let base = agent == .codex && failures == 0 ? started : ContinuousClock.now
+                do { try await Task.sleep(until: base + delay, clock: .continuous) } catch { return }
             }
         }
     }
@@ -122,18 +133,23 @@ final class AgentUsageController: AppFeatureService {
         return .seconds(min(300, max(60, resets.min() ?? 300)))
     }
 
-    private static func readCodex() async -> UsageObservation? {
+    private static func readCodex(live: Bool, deliver: Deliver) async {
         guard let executable = executable(.codex, desktopApplication: NSWorkspace.shared.urlForApplication(withBundleIdentifier:))
-        else { return nil }
-        return await CodexUsageConnection.read(executableURL: executable, sourceID: "codex-managed")
+        else { return }
+        if live {
+            await CodexUsageConnection.observe(executableURL: executable, sourceID: "codex-managed", deliver: deliver)
+        } else {
+            deliver(await CodexUsageConnection.read(executableURL: executable, sourceID: "codex-managed"))
+        }
     }
 
     /// Only the command-line program: the copy inside the Claude app may have no sign-in of its own (decision 0041).
-    private static func readClaude() async -> UsageObservation? {
+    private static func readClaude(live: Bool, deliver: Deliver) async {
         guard let executable = executable(.claude, desktopApplication: { _ in nil }) else {
-            return .failed(.claude, sourceID: ClaudeUsageConnection.sourceID, .notInstalled)
+            deliver(.failed(.claude, sourceID: ClaudeUsageConnection.sourceID, .notInstalled))
+            return
         }
-        return await ClaudeUsageConnection.read(executableURL: executable)
+        deliver(await ClaudeUsageConnection.read(executableURL: executable))
     }
 
     private static func executable(_ agent: Agent, desktopApplication: (String) -> URL?) -> URL? {
