@@ -82,4 +82,114 @@ struct CodexUsageConnectionTests {
         let value = await CodexUsageConnection.read(executableURL: url, sourceID: "fixture")
         #expect(value.failure == .malformed && value.windows.isEmpty)
     }
+
+    private static let handshake = """
+        import select
+        def request(method):
+            message=json.loads(sys.stdin.readline())
+            assert message['method']==method
+            return message.get('id')
+        def read():
+            return request('account/rateLimits/read')
+        def quota(i, used):
+            print(json.dumps({'id':i,'result':{'rateLimits':{'primary':{'usedPercent':used}}}}))
+        def notify():
+            print('{"method":"account/rateLimits/updated","params":{"rateLimits":{"primary":{"usedPercent":99}}}}')
+        print(json.dumps({'id':request('initialize'),'result':{}}))
+        request('initialized')
+        quota(read(), 20)
+
+        """
+
+    @MainActor
+    @Test func notificationsRefetchWholeReadingsAndCoalesceDuringARead() async throws {
+        let url = try script(Self.handshake + """
+        notify()
+        pending=read()
+        quota(pending-1, 98)
+        notify()
+        notify()
+        assert not select.select([sys.stdin],[],[],.05)[0]
+        quota(pending, 30)
+        quota(read(), 40)
+        assert not select.select([sys.stdin],[],[],.05)[0]
+        print('{"method":"account/updated","params":{}}')
+        quota(read(), 45)
+        print('{"method":"account/updated","params":{"reason":"workspaceRoutingReady","authMode":"chatgpt"}}')
+        print(json.dumps({'id':read(),'error':{'code':-1}}))
+        """)
+        defer { try? FileManager.default.removeItem(at: url) }
+        var readings = [UsageObservation]()
+        let store = UsageStore()
+        await CodexUsageConnection.observe(executableURL: url, sourceID: "fixture") {
+            readings.append($0)
+            store.apply($0)
+        }
+        #expect(readings.map { $0.windows.first?.usedPercent } == [20, 30, 40, 45, nil])
+        #expect(readings.last?.failure == .sourceUnavailable)
+        #expect(store.observations.first?.windows.first?.usedPercent == 45)
+    }
+
+    @MainActor
+    @Test func accountChangeDropsOldQuotaBeforeStaleReplyAndSignOutEndsTheRead() async throws {
+        let url = try script(Self.handshake + """
+        notify()
+        old=read()
+        print('{"method":"account/updated","params":{"authMode":"chatgpt","planType":"plus"}}')
+        notify()
+        quota(old, 90)
+        quota(read(), 10)
+        notify()
+        pending=read()
+        print('{"method":"account/updated","params":{"authMode":null,"planType":null}}')
+        quota(pending, 80)
+        """)
+        defer { try? FileManager.default.removeItem(at: url) }
+        let store = UsageStore()
+        var visible = [Double?]()
+        var failures = [UsageFailure?]()
+        await CodexUsageConnection.observe(executableURL: url, sourceID: "fixture") {
+            store.apply($0)
+            visible.append(store.observations.first?.windows.first?.usedPercent)
+            failures.append($0.failure)
+        }
+        #expect(visible == [20, nil, 10, nil])
+        #expect(failures == [nil, .accountChanged, nil, .signedOut])
+    }
+
+    @MainActor
+    @Test func idleListenerWakesOnCancellationAndStopsItsOwnProcess() async throws {
+        let marker = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let url = try script(Self.handshake + """
+        open('\(marker.path)','w').write(str(os.getpid()))
+        time.sleep(10)
+        """)
+        defer { for file in [url, marker] { try? FileManager.default.removeItem(at: file) } }
+        var readings = [UsageObservation]()
+        let task = Task {
+            await CodexUsageConnection.observe(executableURL: url, sourceID: "fixture") { readings.append($0) }
+        }
+        defer { task.cancel() }
+        for _ in 0..<150 where readings.isEmpty || !FileManager.default.fileExists(atPath: marker.path) {
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        let pid = try #require(Int32(try String(contentsOf: marker, encoding: .utf8)))
+        task.cancel()
+        for _ in 0..<100 where kill(pid, 0) == 0 { try await Task.sleep(for: .milliseconds(20)) }
+        #expect(kill(pid, 0) == -1)
+        await task.value
+        #expect(readings.map { $0.windows.first?.usedPercent } == [20])
+    }
+
+    @MainActor
+    @Test func idleExpiryIsNormalButMissingRefreshResponseTimesOut() async throws {
+        for notify in [false, true] {
+            let url = try script(Self.handshake + (notify ? "notify()\nread()\n" : "") + "time.sleep(5)")
+            defer { try? FileManager.default.removeItem(at: url) }
+            var failures = [UsageFailure?]()
+            await CodexUsageConnection.observe(executableURL: url, sourceID: "fixture", timeoutMs: 1_000,
+                                               intervalMs: 2_000) { failures.append($0.failure) }
+            #expect(failures == (notify ? [nil, .timedOut] : [nil]))
+        }
+    }
 }

@@ -98,8 +98,10 @@ in `SessionEventInbox` and applies it once to `SessionStore` on the main actor. 
 watermark, and a later start or prompt passes the ordering and turn checks before it can resume that session ID
 ([0035](specs/sessions/session-state.md#decisions)). The island, pet and sounds react to the new snapshot.
 
-**Quota.** For Codex, `AgentUsageController` reads the App Server once when agent services start, then every 120
-seconds while a Codex session is active. For Claude it starts the installed `claude` command for one `get_usage` request
+**Quota.** `AgentUsageController` reads Codex limits once at startup. Active Codex sessions share a
+[bounded App Server connection](specs/usage/codex-allowance.md#decisions). `CodexUsageProtocol` requests a full
+snapshot on quota or account notifications. The controller reconnects every 120 seconds while active.
+For Claude it starts the installed `claude` command for one `get_usage` request
 at the same start, then every 5 minutes while a Claude session is active
 ([0041](specs/usage/claude-allowance.md#decisions)). `UsageProcess` runs both programs within fixed
 limits, and both feed `UsageStore` ([quota intake](contracts/usage-intake.md)). `UsageStore` retains each provider's

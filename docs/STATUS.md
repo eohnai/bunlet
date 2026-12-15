@@ -21,8 +21,9 @@ the user opened; `QuietSessionScheduler` removes expired quiet sessions on sched
 `EventBridgeServer` waits on a wake pipe with no idle polling and reports a failed socket in integration health; Low
 Power Mode pauses pet frame playback and working breathing; `UsageStore` keeps each provider's newest reading until
 Bunlet quits and clears it on sign-out or account change; narrow quota strips fall back and clip without overflowing;
-and `scripts/check-event-contract.py` / `scripts/check-event-bridge.py` cover non-Otty terminal metadata. Rereading
-Codex quota on App Server notifications is still open ([Codex allowance](specs/usage/codex-allowance.md#open-work)).
+and `scripts/check-event-contract.py` / `scripts/check-event-bridge.py` cover non-Otty terminal metadata. Active Codex sessions
+share a connection that refreshes quota on App Server notifications and clears stale limits on an account change
+([Codex allowance](specs/usage/codex-allowance.md#decisions)).
 
 OpenCode is observed through one owned plugin file, `~/.config/opencode/plugins/bunlet.js` ([OpenCode setup](specs/sessions/opencode-setup.md)). It is unit-tested, and the generated plugin was run under Node and Bun against a fictional OpenCode context. OpenCode is not installed on this Mac, so it has not been checked against a real OpenCode.
 

@@ -3,7 +3,7 @@ import Foundation
 import Observation
 
 public enum UsageFailure: Error, Sendable {
-    case awaitingSource, signedOut, unsupportedAccount, sourceUnavailable, malformed, timedOut
+    case awaitingSource, accountChanged, signedOut, unsupportedAccount, sourceUnavailable, malformed, timedOut
     /// The agent's command-line program is missing, or too old to report limits.
     case notInstalled, outdated
 
@@ -85,7 +85,9 @@ public final class UsageStore {
 
     /// Ends the previous reading on sign-out, account change, unsupported account, or any non-brief Claude failure (0041).
     private static func endsReading(_ observation: UsageObservation, previous: UsageObservation) -> Bool {
-        if observation.failure == .signedOut || observation.failure == .unsupportedAccount { return true }
+        if observation.failure == .accountChanged || observation.failure == .signedOut || observation.failure == .unsupportedAccount {
+            return true
+        }
         if let old = previous.accountID, let new = observation.accountID, old != new { return true }
         return observation.provider == Agent.claude.rawValue
             && observation.failure != .timedOut && observation.failure != .sourceUnavailable

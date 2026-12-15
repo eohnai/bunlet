@@ -87,6 +87,7 @@ public enum NotchAllowancePresentation {
     static func failureText(_ failure: UsageFailure) -> String {
         switch failure {
         case .awaitingSource: "no limits reported"
+        case .accountChanged: "account changed"
         case .signedOut: "signed out"
         case .unsupportedAccount: "account type has no limits"
         case .sourceUnavailable: "source unavailable"

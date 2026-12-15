@@ -1,11 +1,11 @@
 import Darwin
 import Foundation
 
-/// Runs an agent's own program for one usage read. It exchanges JSON lines with bounded size and time, and the program
-/// never outlives the read.
+/// Exchanges bounded JSON lines with an owned child. Only Codex listens between requests.
 struct UsageProcess {
     enum Step<Value> {
         case send(Data)
+        case listen(Value)
         case finish(Result<Value, UsageFailure>)
     }
 
@@ -19,8 +19,8 @@ struct UsageProcess {
     /// How long the program may take to exit by itself once its input closes. Claude Code saves its own files then.
     var exitGraceMs: UInt64 = 0
 
-    func exchange<Value>(timeoutMs: UInt64, input first: Data,
-                         receive: (Data) throws -> Step<Value>) -> Result<Value, UsageFailure> {
+    func exchange<Value>(timeoutMs: UInt64, input first: Data, intervalMs: UInt64? = nil,
+                         receive: (Data) async throws -> Step<Value>) async -> Result<Value, UsageFailure> {
         let process = Process()
         let input = Pipe()
         let output = Pipe()
@@ -44,7 +44,11 @@ struct UsageProcess {
         process.standardInput = input
         process.standardOutput = output
         process.standardError = FileHandle.nullDevice
-        let deadline = DispatchTime.now().uptimeNanoseconds + timeoutMs * 1_000_000
+        let start = DispatchTime.now().uptimeNanoseconds
+        let refresh = intervalMs.map { start + $0 * 1_000_000 } ?? UInt64.max
+        var deadline = start + timeoutMs * 1_000_000
+        var completed: Value?
+        let wake = Pipe()
         do { try process.run() } catch { return .failure(.sourceUnavailable) }
         try? input.fileHandleForReading.close()
         try? output.fileHandleForWriting.close()
@@ -54,14 +58,21 @@ struct UsageProcess {
         var total = 0
         var bytes = [UInt8](repeating: 0, count: 8192)
         while !Task.isCancelled {
-            guard DispatchTime.now().uptimeNanoseconds < deadline else { return .failure(.timedOut) }
+            let now = DispatchTime.now().uptimeNanoseconds
+            if now >= refresh, let completed { return .success(completed) }
+            guard now < min(deadline, refresh) else { return .failure(.timedOut) }
             if offset < pending.count {
                 let count = pending.withUnsafeBytes {
                     guard let base = $0.baseAddress else { return -1 }
                     return Darwin.write(writeFD, base.advanced(by: offset), pending.count - offset)
                 }
-                if count > 0 { offset += count }
-                else if errno != EAGAIN && errno != EINTR { return .failure(.sourceUnavailable) }
+                if count > 0 {
+                    offset += count
+                    if offset == pending.count {
+                        pending.removeAll(keepingCapacity: true)
+                        offset = 0
+                    }
+                } else if errno != EAGAIN && errno != EINTR { return .failure(.sourceUnavailable) }
             }
             let count = bytes.withUnsafeMutableBytes { Darwin.read(readFD, $0.baseAddress, $0.count) }
             if count > 0 {
@@ -69,11 +80,20 @@ struct UsageProcess {
                 guard total <= Self.outputLimit else { return .failure(.malformed) }
                 buffer.append(contentsOf: bytes.prefix(count))
                 while let newline = buffer.firstIndex(of: 10) {
+                    guard !Task.isCancelled else { return .failure(.sourceUnavailable) }
                     let line = Data(buffer.prefix(upTo: newline))
+                    guard line.count <= Self.lineLimit else { return .failure(.malformed) }
                     buffer.removeSubrange(...newline)
                     do {
-                        switch try receive(line) {
-                        case .send(let data): pending.append(data)
+                        switch try await receive(line) {
+                        case .send(let data):
+                            if !data.isEmpty {
+                                pending.append(data)
+                                if intervalMs != nil { deadline = DispatchTime.now().uptimeNanoseconds + timeoutMs * 1_000_000 }
+                            }
+                        case .listen(let value):
+                            completed = value
+                            deadline = refresh
                         case .finish(let result): return result
                         }
                     } catch { return .failure(.malformed) }
@@ -81,11 +101,29 @@ struct UsageProcess {
                 guard buffer.count <= Self.lineLimit else { return .failure(.malformed) }
             } else if count == 0 { return .failure(.sourceUnavailable) }
             else if errno != EAGAIN && errno != EINTR { return .failure(.sourceUnavailable) }
-            var descriptors = [pollfd(fd: readFD, events: Int16(POLLIN), revents: 0),
-                               pollfd(fd: writeFD, events: offset < pending.count ? Int16(POLLOUT) : 0, revents: 0)]
-            _ = poll(&descriptors, 2, 20)
+            guard await waitForIO(reader: readFD, writer: pending.isEmpty ? -1 : writeFD, wake: wake,
+                                  until: min(deadline, refresh)) else { return .failure(.sourceUnavailable) }
         }
         return .failure(.sourceUnavailable)
+    }
+
+    /// Keep the cooperative executor free. Closing the wake pipe interrupts even an idle two-minute wait.
+    private func waitForIO(reader: Int32, writer: Int32, wake: Pipe, until: UInt64) async -> Bool {
+        await withTaskCancellationHandler {
+            await withCheckedContinuation { continuation in
+                DispatchQueue.global(qos: .utility).async {
+                    let now = DispatchTime.now().uptimeNanoseconds
+                    let waitMs = now >= until ? 0 : Int32((until - now + 999_999) / 1_000_000)
+                    var descriptors = [pollfd(fd: reader, events: Int16(POLLIN), revents: 0),
+                                       pollfd(fd: writer, events: Int16(POLLOUT), revents: 0),
+                                       pollfd(fd: wake.fileHandleForReading.fileDescriptor, events: Int16(POLLIN), revents: 0)]
+                    let result = poll(&descriptors, 3, waitMs)
+                    continuation.resume(returning: result >= 0 || errno == EINTR)
+                }
+            }
+        } onCancel: {
+            try? wake.fileHandleForWriting.close()
+        }
     }
 
     private func end(_ process: Process) {

@@ -8,9 +8,18 @@ summary: Bunlet reads Codex's 5-hour and weekly limits from the read-only App Se
 
 `PetAppController` owns the shared `UsageStore`. When agent services start and Codex is on, `AgentUsageController`
 starts the Codex App Server once and asks for its rate limits through the read-only quota request. So the badge shows
-after Bunlet starts even when a Codex session is open but quiet. While Codex has an active session, it reads every 120
-seconds. After a failure it retries after 5, 15, 30, 60 and 120 seconds. When Codex has no active session, or Codex is
-turned off, the repeated reads stop. The notch only renders store snapshots and does no reading itself.
+even when a Codex session is open but quiet. This startup read ends after the first response.
+
+Active Codex sessions share one connection for up to 120 seconds. Bunlet requests a full snapshot on connection and
+again on `account/rateLimits/updated` or `account/updated`. Notifications received during a request queue one more
+read. Only a response with the expected request ID supplies limits. When the interval ends, Bunlet reconnects if a
+session is still active. Failures retry after 5, 15, 30, 60 and 120 seconds. Pausing Codex or ending the last active
+session stops the listener. The notch only renders store snapshots.
+
+An explicit null `authMode` clears the badge's values and ends the exchange. An authenticated account update clears
+the previous windows and discards any outstanding reply before reading again. The same owner's
+`workspaceRoutingReady` notification and updates without `authMode` refresh in place. Changes the server does not
+announce become visible at the next successful read.
 
 The store keeps each reading whole: agent, window ID and duration, used percent, reset time, account confidence,
 receipt time and source. A window of 300 minutes is the 5-hour window and 10,080 minutes is the weekly window. Other
@@ -36,13 +45,11 @@ durations keep their own labels.
 
 - [x] Read limits from the Codex App Server at startup and refresh them while a Codex session is active.
 - [x] Clear the previous account's quota when a reading reports a different account or sign-out.
+- [x] Refresh from a full snapshot when the App Server announces a quota or account change.
 
 ## Open work
 
-- [ ] Reread the full snapshot when the App Server sends a rate-limit update notification. Each read is a short,
-  one-shot exchange that ends at the first reading, so this needs a connection kept open while Codex is active.
-- [ ] Handle an account switch inside a Codex session without waiting for the next read.
-- [ ] Check reconnects, sparse updates and account changes against a live Codex App Server.
+- [ ] Check account switches between signed-in accounts and rate-limit changes from another client against a live server.
 
 ## Decisions
 
@@ -58,5 +65,8 @@ durations keep their own labels.
   turn. (2026-10-31)
 - **Clear quota on account change or sign-out.** A previous account's numbers must never show as the current
   account's. `UsageStore` drops the previous windows when any provider reports `.signedOut`, `.unsupportedAccount` or
-  a changed non-nil `accountID`. Handling App Server notifications was tried and withdrawn: reads end at the first
-  reading, so a notification almost never arrived in time and only delayed it. (2026-12-11)
+  a changed non-nil `accountID`. (2026-12-11)
+- **Listen during the active refresh interval.** A one-shot read usually finishes before notifications arrive. Keeping
+  that process open until the next scheduled refresh lets Bunlet react sooner without a second listener. Reconnecting
+  bounds the process lifetime and catches changes without a notification. Account notifications can lack an ID, so
+  Bunlet clears potentially stale limits before it requests a replacement. (2026-12-15)
