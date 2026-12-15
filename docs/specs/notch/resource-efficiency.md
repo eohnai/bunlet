@@ -25,7 +25,7 @@ Only visible, awake surfaces requesting CPU, GPU or memory keep it running. A sp
 - Queues, image resources and buffers have explicit bounds. Artwork is decoded once.
 - Quota reads are shared per agent and account, never repeated per session or surface, and never overlap.
 - A failed refresh keeps the last reading or shows unavailable, never a guess. A passed reset is shown
-  as described in [quota badges](allowance-strip.md#last-reading-and-hover-details).
+  as described in [quota badges](allowance-strip.md#last-reading).
 - Sleep takes no keep-awake assertion. Wake does not replay history or fire a burst of catch-up requests.
 - Lifecycle hooks do no network upload or database scan, and never wait for an approval decision.
 

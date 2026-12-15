@@ -2,16 +2,23 @@
 
 ## Now
 
-The default [desktop pet](specs/pets/pet.md) is the animated White Holland Lop. Settings → Pet loops all seven
-poses of the selected pet below Custom Pet. Existing selections and the lionhead icon stay unchanged.
+The [island](specs/notch/session-island.md) groups by project or agent, shares pins with the movable pet monitor,
+and keeps tool names in **…** so working rows stay steady. All five agents have [bundled logos](specs/notch/session-cards.md).
+The activity bar remembers Custom when switching presets. Quota badges show pace inline and leave the list unobstructed on hover. [Alerts & Sound](specs/notch/attention.md) controls
+per-agent interruptions. System Focus needs a signed capability. Statistics includes the heatmap,
+[builds and reviews](specs/notch/developer-status.md) and manual service checks.
 
-[Create with AI](specs/pets/custom-artwork.md) copies a prompt for your image generator and imports the finished
-PNG. Bunlet checks each frame on the Mac.
+The default [desktop pet](specs/pets/pet.md) is the animated White Holland Lop. Existing custom pet selections
+and the default lionhead icon stay unchanged. Reading, editing and failed turns have distinct reactions.
+Settings offers idle styles, a pet shortcut, custom PNG state icons and WAV or AIFF alert sounds. Settings → Pet loops all seven poses of the selected pet below Custom Pet.
+
+[Custom Pet](specs/pets/custom-artwork.md) in Settings can animate a transparent PNG locally. **Create with AI**
+copies a prompt for your image generator and imports the finished PNG. Bunlet checks each frame on the Mac.
 
 [Statistics](specs/telemetry/statistics.md) shows local Claude Code and Codex totals by agent, model and day,
-recent output speed and an optional cost estimate. The optional [activity strip](specs/notch/session-island.md#decisions)
-shows CPU, GPU, memory and output speed below the expanded island header. Clicking it opens Statistics. The strip,
-the Statistics page’s Mac gauges and token counting each have their own switch, off by default.
+recent output speed and an optional cost estimate. The customizable [activity bar](specs/notch/session-island.md#decisions)
+shows Claude Code, Codex and [Antigravity](specs/usage/antigravity-allowance.md) limits alongside Mac readings,
+output speed and optional cost. Statistics gauges and token counting remain independent.
 
 The **Warm Hardware Companion** UI revamp is implemented and unit-tested. It introduces Bunlet's custom minimalist
 lionhead rabbit mark (`BunletMark`) across the pill, session rows, menu bar, and Settings; warm obsidian/stone-ivory

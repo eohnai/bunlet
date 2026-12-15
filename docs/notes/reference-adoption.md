@@ -132,7 +132,7 @@ an inbox of island notifications.
 | Claude failed-turn sound | Adopted | 0030 |
 | Allow once, deny, allow always, answers, follow-ups | Adopted through verified channels | [Local responses](../specs/actions/local-responses.md). Typed follow-ups only for Otty and tmux. |
 | Status-line wrapper for Claude quota | Not adopted | Bunlet asks Claude Code for the limits, which also covers the desktop app ([0041](../specs/usage/claude-allowance.md#decisions)). |
-| Quota badges | Adopted with differences | Bunlet shows percent left by default, keeps the [last quota reading](../specs/notch/allowance-strip.md#last-reading-and-hover-details), fits each side of the notch, and moved today's tokens to the right. |
+| Quota badges | Adopted with differences | Bunlet shows percent left by default, keeps the [last quota reading](../specs/notch/allowance-strip.md#last-reading), shows pace inline and places today's tokens on the left. |
 | Token counts from transcripts | Adopted for Claude Code and Codex, off by default | Bunlet reads only token counts and sends nothing ([0040](../specs/telemetry/statistics.md#decisions)). |
 | Pet mode, seven-row sprite sheets | Adopted | [0020](../specs/pets/pet.md#decisions), [custom artwork](../specs/pets/custom-artwork.md) |
 | Elapsed timer | Different | Bunlet times the current prompt, not the whole session. |
@@ -140,7 +140,9 @@ an inbox of island notifications.
 | Skipping auto-open for interrupts | Not checked | Unknown whether an interrupt reaches Bunlet as a completion. |
 | 0.1.49 Settings look and page layout | Adopted | [0037](../specs/settings/settings.md#decisions) |
 | Hover or click, hover delay, auto-hide at idle, hover to reveal, panel width, notch width, Quit | Adopted | 0037 |
-| Follow Focus / Do Not Disturb, custom island icons, custom sound folder, pet shortcut | Not adopted | 0037. Candidates for a later decision. |
-| Auto-accept edits, plan card, Keep asking through Terminal or iTerm, quota badge click, per-agent approval mode | Not adopted | 0037. Bunlet keeps its verified reply channels and its usage setting. |
-| Island Home widgets, Lark meetings, extensions, model services, skills, data collection | Not adopted | Outside a personal notch companion |
+| Follow Focus / Do Not Disturb, custom island icons, custom sounds, pet shortcut | Adapted | [Focus](../specs/notch/attention.md), local file pickers and an optional pet shortcut. |
+| Plan card and quota badge click | Adapted | Review plans in the originating app. [Approval cards](../specs/actions/local-responses.md) keep the ordinary request controls. Badge clicks toggle used and remaining. |
+| Auto-accept edits, Keep asking through Terminal or iTerm, per-agent approval mode | Not adopted | Bunlet keeps its verified reply channels. |
+| Island Home widgets | Not adopted | The [activity bar](../specs/notch/session-island.md#decisions) keeps live readings above the session list. Statistics holds the history. |
+| Lark meetings, extensions, model services, skills, data collection | Not adopted | Outside a personal notch companion |
 | Reply via Lark when the screen is locked | Proposed with Telegram in place of Lark | [0038](../specs/actions/locked-screen-replies.md#decisions) |
