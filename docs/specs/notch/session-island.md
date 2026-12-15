@@ -27,10 +27,16 @@ inside it takes the pointer. `IslandGeometry` computes the frame. Exact values a
   collapses it.
 - **Open:** the panel is as wide as **Maximum panel width** (724 points by default, 500 to 800) and grows with its content up to 280 points by
   default. A saved maximum height wins. The top row has the [quota badges](allowance-strip.md) left of the notch, and
-  today's tokens, the list button, **Clear all sessions**, a sound button and **Settings** on the right. Today's tokens show while
+  today's tokens and recent output speed, the list button, **Clear all sessions**, a sound button and **Settings** on the right. Today's tokens show while
   counting is on ([token statistics](../telemetry/statistics.md)), and clicking them opens **Statistics** in Settings. The sound button switches the same setting as **Sound → Enable sounds**. When a narrow
   panel has no room beside the notch, the token count is left out. Each side keeps its width when it is empty, so the
   buttons stay at the right edge when no quota badge shows.
+- **Activity strip.** Enable it in **Island & Display → Activity**. A 32-point row between the header and the
+  scrolling session list shows CPU, GPU, RAM and output tokens per second. Each item can be hidden. Below 560 points
+  RAM switches from used and total GiB to a percentage. Unavailable readings show a dash. Output requires local
+  counting in [Statistics](../telemetry/statistics.md), which opens when you click the row. The header keeps today’s
+  count and omits speed while the strip is enabled. Turning off all items removes the row and keeps speed hidden.
+  Turning off the strip restores the usual header. The pill stays unchanged.
 - **Alerts:** new approvals, questions and completions open the panel without taking focus. Completions, and requests
   with no local reply channel, close after the reminder duration (5 seconds by default) unless the pointer is inside or
   a text field is being edited. A completion does not open the panel
@@ -116,6 +122,11 @@ row shown in the panel is selected. With every group collapsed, there is no sele
   from 500 to 800 and notch widths from 0 to 30.
 
 ## Decisions
+
+- **Keep activity separate from the camera and session controls.** The optional strip stays above the scrolling
+  list and counts toward the existing panel height limit. Compact memory preserves all four readings at the narrowest
+  size. It shares one sampler with Statistics so simultaneous views do not duplicate work. Its switches control only
+  presentation and system sampling. Only the Statistics counter switch permits reading local sessions. (2026-12-15)
 
 - **Make the open island 20 points wider than the reference (700 to 724, window 760).** Two full quota badges with
   countdowns need 234 points, and the reference width left 223.5 beside the 179-point notch on a 1470-point screen.

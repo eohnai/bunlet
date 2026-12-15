@@ -12,6 +12,10 @@ limits. Codex quota is read only while Codex is relevant, with retries after 5, 
 seconds and a 120-second loop while active. Claude quota follows the same rule with a 5-minute loop, because each read
 starts Claude Code for a moment ([Claude allowance](../usage/claude-allowance.md)). Hidden or sleeping surfaces stop their animation and countdown timers.
 
+[Token activity](../telemetry/statistics.md#decisions) uses file notifications. Visible speed labels refresh from
+memory every five seconds. Statistics and the [island strip](session-island.md#decisions) share one Mac reading every two seconds.
+Only visible, awake surfaces requesting CPU, GPU or memory keep it running. A speed-only strip needs no Mac sampling.
+
 ## Requirements
 
 - With no sessions and no user action, nothing wakes up to check for work. The one exception is a single quota read

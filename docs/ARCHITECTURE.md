@@ -114,6 +114,13 @@ changed session files, and `TranscriptTokenCounter` reads only what was added to
 every command in order, so switching off comes after any read that began earlier. While it is off, no session file is
 opened ([0040](specs/telemetry/statistics.md#decisions)).
 
+**[Activity](specs/telemetry/statistics.md#decisions).** The same counter assigns response growth to validated models
+and holds recent output buckets in memory. The Codex file position preserves turn context between incremental reads.
+`TokenStatistics` derives period totals and optional estimates. `BunletSettings` holds the [activity strip](specs/notch/session-island.md#decisions)
+preferences and one `MacMetricsMonitor`. Each visible surface requesting hardware readings registers separately.
+The first starts a two-second `MacMetricsSampler` loop for Mach counters and optional GPU utilization from IOKit.
+The last to leave cancels it and clears the sample. Output speed uses the token counter independently.
+
 **Replies.** `NotchPetActionHook` streams a held request to the app over its own socket
 ([local actions](contracts/local-actions-v1.md)). `LocalActionController` shows it, rechecks it against
 `SessionStore` on Send, and writes one reply back.
@@ -127,7 +134,7 @@ pane or activates the app. Navigation never affects monitoring.
 | --- | --- | --- |
 | Sessions, requests, quota readings | Memory | They describe live processes. A restart needs fresh evidence. |
 | Preferences, monitoring choices, pet size and placement | `UserDefaults` | Small values |
-| Daily token totals (90 days). While counting is on, read positions and hashed response IDs | `~/Library/Application Support/NotchPet/Statistics/` | Too large for preferences |
+| Daily token totals by agent and model (90 days). While counting is on, model context, read positions and hashed response IDs | `~/Library/Application Support/NotchPet/Statistics/` | Too large for preferences |
 | Imported pets | `~/Library/Application Support/NotchPet/Pets/` | Validated data files |
 | Hook ownership records and journals | `~/Library/Application Support/NotchPet/Integrations/<agent>/` | Lets Bunlet remove only what it added |
 | Hook launchers | `~/Library/Application Support/NotchPet/Launchers/` | Rewritten at each launch to run that copy's helpers |

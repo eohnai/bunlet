@@ -39,6 +39,7 @@ struct TokenResponse: Equatable, Sendable {
     let id: String
     let timestampMs: Int64
     let usage: TokenUsage
+    var model: String?
 }
 
 enum TranscriptLine: Equatable, Sendable {
@@ -102,9 +103,26 @@ enum TranscriptParser {
               let id = message.id ?? row.requestId, !id.isEmpty, let time = row.timestamp.flatMap(milliseconds) else {
             return .unreadable
         }
-        return response(id: "claude:" + id, timestampMs: time, usage: TokenUsage(
+        return response(id: "claude:" + id, model: modelName(message.model), timestampMs: time, usage: TokenUsage(
             input: usage.input_tokens ?? 0, cacheWrite: usage.cache_creation_input_tokens ?? 0,
             cacheRead: usage.cache_read_input_tokens ?? 0, output: usage.output_tokens ?? 0))
+    }
+
+    static func modelName(_ name: String?) -> String? {
+        guard let name, (1...80).contains(name.utf8.count),
+              name.allSatisfy({ $0.isASCII && ($0.isLetter || $0.isNumber || "._-:".contains($0)) }),
+              name.first?.isLetter == true, !name.contains("..") else { return nil }
+        return name
+    }
+
+    static func updateModel(_ line: Data, current: inout String?) {
+        struct Context: Decodable {
+            struct Payload: Decodable { let model: String? }
+            let payload: Payload?
+        }
+        let decoder = JSONDecoder()
+        guard (try? decoder.decode(Kind.self, from: line))?.type == "turn_context" else { return }
+        current = modelName((try? decoder.decode(Context.self, from: line))?.payload?.model)
     }
 
     // MARK: Codex
@@ -169,10 +187,10 @@ enum TranscriptParser {
 
     // MARK: Shared
 
-    private static func response(id: String, timestampMs: Int64, usage: TokenUsage) -> TranscriptLine {
+    private static func response(id: String, model: String? = nil, timestampMs: Int64, usage: TokenUsage) -> TranscriptLine {
         guard usage.isValid else { return .unreadable }
         guard usage.total > 0 else { return .ignored }
-        return .response(TokenResponse(id: hash(id), timestampMs: timestampMs, usage: usage))
+        return .response(TokenResponse(id: hash(id), timestampMs: timestampMs, usage: usage, model: model))
     }
 
     static func hash(_ value: String) -> String {

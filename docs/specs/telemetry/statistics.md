@@ -13,9 +13,9 @@ uses them only to count tokens.
 | Agent | Files | Fields read |
 | --- | --- | --- |
 | Claude Code | `projects/**/*.jsonl` under the Claude Code configuration folder | Record type, timestamp, request ID, message ID and model, and input, cache write, cache read and output counts |
-| Codex | `sessions/**/*.jsonl` under the Codex configuration folder | Record type, timestamp, running totals and last-response counts from token records |
+| Codex | `sessions/**/*.jsonl` under the Codex configuration folder | Record type, timestamp, model from turn context, running totals and last-response counts from token records |
 
-Bunlet skips lines without a usage marker and lines over 16 MB. It opens files read-only and keeps reads within the
+Bunlet skips lines without a usage or turn context marker and lines over 16 MB. It opens files read-only and keeps reads within the
 two session folders. Claude Code writes counts alongside reply text, so the line passes through memory while Bunlet
 extracts the counts.
 
@@ -31,17 +31,30 @@ extracts the counts.
   on. Turned off and on again the same day, it continues from that moment, so nothing counts twice.
 
 The page shows Claude Code and Codex for today, the last 7 days or the last 30 days. **New** is input, cache writes and
-output. **Cached** is context the agent read again from its cache, usually most of the total. A chart shows the last 14
-days. A period with no counts shows a dash. If a file holds counts in an unknown form, the page says that totals are too
+output. **Cached** is context the agent read again from its cache, usually most of the total. The daily chart follows the selected 7- or 30-day period. Hover to see the count for a day. A period with no counts shows a dash. If a file holds counts in an unknown form, the page says that totals are too
 low.
 
 While counting is on and **Display → Today's tokens** is on, the island's top row shows today's total for both agents,
-including cached tokens. Clicking it opens this page.
+including cached tokens. Recent output appears beside the count when available, or in the optional
+[activity strip](../notch/session-island.md#decisions) when enabled. Clicking the count opens this page.
 
-**What is saved.** Daily totals for 90 days, how far each file was read, and one-way hashes of file paths and response
+**Activity** ranks models by total tokens. The first four appear by default. Earlier totals and responses without
+a usable model name appear under **Unattributed**. **Output tok/s** divides newly reported output in the last 180
+seconds by 180. This measures recent activity across sessions. It cannot measure a model’s streaming speed.
+The visible rate updates every five seconds. Input-only activity shows zero output. A dash means no recent usage record is available.
+An optional USD price per million tokens estimates the selected period’s cost across all models and cache reads.
+Leave the price blank to hide the estimate.
+
+**This Mac → Show system activity** works even with counting off. Every two seconds while this page is visible,
+Bunlet samples system-wide CPU busy time, the busiest GPU reporting utilization and memory used in GiB.
+CPU needs two samples. Memory includes anonymous, wired and compressor pages less purgeable pages.
+Missing driver readings show a dash. The expanded island can independently request the same readings. Sampling
+stops when neither visible surface requests it, or when the Mac sleeps.
+
+**What is saved.** Daily totals by agent and model for 90 days, the last Codex model per file, read positions, and one-way hashes of file paths and response
 IDs, in `~/Library/Application Support/NotchPet/Statistics/`. New counts are saved at most once a minute. If Bunlet quits
 before that, it reads the same lines again at the next launch. Turning the switch off deletes everything except the daily
-totals. **Reset statistics** clears the totals. Totals counted from the status line before 0040 are kept, without a split
+totals. **Reset Bunlet totals** clears the totals. Totals counted from the status line before 0040 are kept, without a split
 into new and cached.
 
 ## Requirements
@@ -54,7 +67,7 @@ into new and cached.
 
 ## Out of scope
 
-Cursor, cost, totals per project or session, and compressed Codex files (`.jsonl.zst`).
+Cursor, actual charges, totals per project or session, and compressed Codex files (`.jsonl.zst`).
 
 ## Delivered
 
@@ -69,6 +82,14 @@ Cursor, cost, totals per project or session, and compressed Codex files (`.jsonl
 - Codex compresses old session files. Whether it can compress one before Bunlet reads its end is not known.
 
 ## Decisions
+
+- **0049. Use Bunlet’s Swift counter for all activity.** A single opt-in reader keeps totals, model counts and speed
+  consistent and works without a separate install or account. Only positive growth contributes. Use the most recent
+  Codex turn context in the same file. Keep up to 32 validated model names per agent per day. Assign remaining
+  usage to Unattributed so existing totals survive upgrades. (2026-12-15)
+- **Keep rate and Mac readings in memory.** A three-minute window smooths bursts from completed responses. Reset
+  and disabling counting clear it. Native Mach and IOKit gauges have separate consent because the readings describe
+  the entire Mac. Cost requires a user-provided rate because local counts do not carry billed prices. (2026-12-15)
 
 - **0040. Count only token usage from opted-in Claude Code and Codex session files.** Status-line counting missed
   desktop sessions and subagents. One default-off switch controls both agents, and the island total includes cached

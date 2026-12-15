@@ -19,6 +19,30 @@ struct HeaderActionTests {
         #expect(header.log.entries == ["settings", "statistics"])
     }
 
+    @Test(arguments: [CGFloat(500), CGFloat(724)])
+    func stripOpensStatisticsWithoutEnablingCounting(width: CGFloat) async throws {
+        let header = try Header(tokensToday: 0, countingIsOn: false, panelWidth: width)
+        defer { header.cleanUp() }
+        try await header.waitUntilReady()
+        let original = header.state.panelContentHeight
+        header.settings.activity.enabled = true
+        for _ in 0..<200 where header.state.panelContentHeight == original {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        #expect(header.state.panelContentHeight == original + IslandActivityStrip.height)
+        try await header.click(fromRight: width / 2, belowHeader: 16)
+        for _ in 0..<200 where header.log.entries.last != "statistics" {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        #expect(header.log.entries == ["settings", "statistics"])
+        #expect(!header.defaults.bool(forKey: TokenStatistics.switchKey))
+        header.settings.activity.enabled = false
+        for _ in 0..<200 where header.state.panelContentHeight != original {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        #expect(header.state.panelContentHeight == original)
+    }
+
     @Test func withoutTokensThereIsNothingThatOpensStatistics() async throws {
         let header = try Header(tokensToday: 0)
         defer { header.cleanUp() }
@@ -130,9 +154,10 @@ struct HeaderActionTests {
             }
         }
 
-        func click(fromRight distance: CGFloat) async throws {
+        func click(fromRight distance: CGFloat, belowHeader: CGFloat? = nil) async throws {
             let right = (state.windowWidth + state.panelWidth) / 2
-            let point = CGPoint(x: right - distance, y: state.windowHeight - state.headerHeight / 2)
+            let top = belowHeader.map { state.headerHeight + $0 } ?? state.headerHeight / 2
+            let point = CGPoint(x: right - distance, y: state.windowHeight - top)
             for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
                 let event = try #require(NSEvent.mouseEvent(with: type, location: point, modifierFlags: [],
                                                             timestamp: ProcessInfo.processInfo.systemUptime,

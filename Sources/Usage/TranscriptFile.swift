@@ -7,6 +7,7 @@ struct TranscriptPosition: Codable, Equatable, Sendable {
     var inode: UInt64
     var offset: Int64
     var modifiedMs: Int64
+    var codexModel: String?
     var codexTotal: TranscriptParser.CodexTotal?
 }
 
@@ -64,8 +65,19 @@ enum TranscriptFile {
                     line.append(contentsOf: chunk[start..<end])
                 }
                 guard newline != nil else { break }
-                if !tooLong, contains(line, marker) {
-                    onLine(TranscriptParser.parse(line, agent: agent, codexTotal: &position.codexTotal))
+                if !tooLong {
+                    if agent == .codex, contains(line, contextMarker) {
+                        TranscriptParser.updateModel(line, current: &position.codexModel)
+                    }
+                    if contains(line, marker) {
+                        let parsed = TranscriptParser.parse(line, agent: agent, codexTotal: &position.codexTotal)
+                        if agent == .codex, case .response(var response) = parsed {
+                            response.model = position.codexModel
+                            onLine(.response(response))
+                        } else {
+                            onLine(parsed)
+                        }
+                    }
                 }
                 line.removeAll(keepingCapacity: line.count <= chunkSize)
                 tooLong = false
@@ -82,6 +94,8 @@ enum TranscriptFile {
             return UnsafeRawPointer(found) - first
         }
     }
+
+    private static let contextMarker = Data(#""turn_context""#.utf8)
 
     private static func contains(_ line: Data, _ marker: Data) -> Bool {
         line.withUnsafeBytes { bytes in
