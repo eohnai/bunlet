@@ -1,10 +1,16 @@
+import EventBridge
 import Foundation
 import SessionState
+
+enum SessionGrouping: String {
+    case project, agent, flat
+}
 
 /// Project identity comes from the reported working directory. Equal folder names can belong to different projects.
 struct IslandSessionList {
     enum SectionID: Hashable {
         case flat
+        case agent(Agent)
         case project(String)
 
         init(projectOf session: SessionSnapshot) {
@@ -14,6 +20,7 @@ struct IslandSessionList {
         var title: String {
             switch self {
             case .flat: ""
+            case .agent(let agent): agent.displayName
             case .project(let path): path.isEmpty ? "Project not observed" : (path as NSString).lastPathComponent
             }
         }
@@ -41,9 +48,14 @@ struct IslandSessionList {
         return keys[(index + 1) % keys.count]
     }
 
-    init(listed: [SessionSnapshot], grouped: Bool, collapsed: Set<SectionID>) {
+    init(listed: [SessionSnapshot], grouping: SessionGrouping, collapsed: Set<SectionID>, pins: Set<SessionKey>) {
         let ordered = NotchPresentation.ordered(listed)
-        guard grouped else {
+            .sorted { left, right in
+                let waiting = IslandPhase.dominant([left]) == .attention
+                if waiting != (IslandPhase.dominant([right]) == .attention) { return waiting }
+                return pins.contains(left.key) && !pins.contains(right.key)
+            }
+        guard grouping != .flat else {
             sections = [Section(id: .flat, sessions: ordered)]
             return
         }
@@ -51,7 +63,7 @@ struct IslandSessionList {
         var order: [SectionID] = []
         var members: [SectionID: [SessionSnapshot]] = [:]
         for session in ordered {
-            let id = SectionID(projectOf: session)
+            let id: SectionID = grouping == .agent ? .agent(session.key.agent) : SectionID(projectOf: session)
             if members[id] == nil { order.append(id) }
             members[id, default: []].append(session)
         }

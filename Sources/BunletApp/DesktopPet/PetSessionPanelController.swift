@@ -31,7 +31,9 @@ final class PetSessionPanelController {
         panel.contentView = NSHostingView(rootView: PetSessionPanelView(
             sessions: sessions, settings: settings, features: features, actions: actions, navigation: navigation, model: model,
             onOpenFeatures: onOpenFeatures, onResize: { [weak self] height in self?.resize(contentHeight: height) },
-            onJumped: { [weak self] in self?.close() }, beginInput: { [weak self] in self?.beginInput() }))
+            onJumped: { [weak self] in self?.closeIfAttached() }, beginInput: { [weak self] in self?.beginInput() },
+            onClose: { [weak self] in self?.close() }, onAttach: { [weak self] in self?.place() })
+            .environment(settings.alerts))
     }
 
     var isOpen: Bool { panel.isVisible && model.presented }
@@ -50,7 +52,12 @@ final class PetSessionPanelController {
         model.presented = true
     }
 
+    func closeIfAttached() {
+        if !model.detached { close() }
+    }
+
     func close() {
+        model.detached = false
         hideTask?.cancel()
         model.presented = false
         model.isOpen = false
@@ -78,6 +85,11 @@ final class PetSessionPanelController {
 
     /// Above the pet when it fits on that screen, else below, kept inside the visible frame.
     private func place() {
+        if model.detached {
+            let frame = panel.screen?.visibleFrame ?? NSScreen.main?.visibleFrame ?? panel.frame
+            panel.setFrame(model.resized(panel.frame, within: frame), display: true)
+            return
+        }
         guard let pet = anchor() else { return close() }
         let screen = NSScreen.screens.first { $0.frame.intersects(pet) } ?? NSScreen.main
         let visible = screen?.visibleFrame ?? pet.insetBy(dx: -1_000, dy: -1_000)
@@ -99,6 +111,15 @@ final class PetSessionPanelModel {
     /// Drives anchored spring entrance and exit.
     var presented = false
     var opensAbove = true
+    var detached = false
+    var compact = false
+    var details: SessionKey?
+
+    func resized(_ old: CGRect, within screen: CGRect) -> CGRect {
+        let x = max(screen.minX, min(old.minX, screen.maxX - old.width))
+        let y = max(screen.minY, min(old.maxY - contentHeight, screen.maxY - contentHeight))
+        return CGRect(x: x, y: y, width: old.width, height: contentHeight)
+    }
 }
 
 private final class PetSessionPanel: NSPanel {
@@ -117,6 +138,8 @@ private struct PetSessionPanelView: View {
     let onResize: (CGFloat) -> Void
     let onJumped: () -> Void
     let beginInput: () -> Void
+    let onClose: () -> Void
+    let onAttach: () -> Void
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
@@ -128,9 +151,16 @@ private struct PetSessionPanelView: View {
         let motion: Animation? = reduceMotion ? .easeOut(duration: 0.14) : .spring(response: 0.28, dampingFraction: 0.88)
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
+                MonitorToolbar(model: model, onClose: onClose, onAttach: onAttach)
                 if listed.isEmpty {
                     empty("No sessions", action: ("Connect agents", onOpenFeatures))
-                } else if model.isOpen {
+                } else if model.compact {
+                    ForEach(ordered(listed)) { snapshot in
+                        MonitorRow(snapshot: snapshot, pins: settings.pins) {
+                            if let navigation { jump(snapshot.key, navigation) }
+                        }
+                    }
+                } else if model.isOpen && NotchPresentation.shouldTickPromptTimers(expanded: true, sessions: listed) {
                     TimelineView(.periodic(from: .now, by: 1)) { context in
                         rows(nowMs: Int64(context.date.timeIntervalSince1970 * 1000))
                     }
@@ -162,16 +192,22 @@ private struct PetSessionPanelView: View {
         .animation(motion, value: model.presented)
     }
 
+    private func ordered(_ listed: [SessionSnapshot]) -> [SessionSnapshot] {
+        IslandSessionList(listed: listed, grouping: .flat, collapsed: [], pins: settings.pins.keys).rows
+    }
+
     private func rows(nowMs: Int64) -> some View {
         let listed = settings.visibleSessions(sessions.sessions, nowMs: nowMs)
         return VStack(alignment: .leading, spacing: 16) {
-            ForEach(NotchPresentation.ordered(listed)) { snapshot in
+            ForEach(ordered(listed)) { snapshot in
                 VStack(alignment: .leading, spacing: 10) {
                     NotchSessionCard(snapshot: snapshot,
                                      presentation: NotchPresentation.card(for: snapshot, among: listed),
-                                     nowMs: nowMs, isActive: false, detailsOpen: false,
+                                     nowMs: nowMs, isActive: false, detailsOpen: model.details == snapshot.key,
+                                     animates: model.isOpen, isPinned: settings.pins.keys.contains(snapshot.key),
+                                     onTogglePin: { settings.pins.toggle(snapshot.key) },
                                      onJump: navigation.map { navigation in { jump(snapshot.key, navigation) } },
-                                     onToggleDetails: {})
+                                     onToggleDetails: { model.details = model.details == snapshot.key ? nil : snapshot.key })
                     ForEach(snapshot.pendingRequests.filter { request in
                         actions?.store.snapshots.contains { $0.observedRequestID == request.eventID && $0.phase == .available } != true
                     }, id: \.eventID) { request in

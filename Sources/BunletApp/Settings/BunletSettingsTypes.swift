@@ -38,11 +38,12 @@ extension BunletSettings {
     }
 
     enum Shortcut: String, CaseIterable, Identifiable {
-        case toggleIsland, collapse, approve, allowAlways, deny, jump, switchSession
+        case toggleIsland, togglePet, collapse, approve, allowAlways, deny, jump, switchSession
         var id: String { rawValue }
         var title: String {
             switch self {
             case .toggleIsland: "Show or hide the island"
+            case .togglePet: "Show or dock the pet"
             case .collapse: "Collapse the panel"
             case .approve: "Allow once"
             case .allowAlways: "Always allow"
@@ -51,7 +52,7 @@ extension BunletSettings {
             case .switchSession: "Switch session"
             }
         }
-        /// The key before any change. Switch session has none until you choose one.
+        /// Global pet and session switching shortcuts stay unassigned until chosen.
         var defaultKey: ShortcutKey? {
             switch self {
             case .toggleIsland: .i
@@ -60,11 +61,10 @@ extension BunletSettings {
             case .allowAlways: .a
             case .deny: .n
             case .jump: .returnKey
-            case .switchSession: nil
+            case .switchSession, .togglePet: nil
             }
         }
-        /// Only the island toggle works everywhere; the rest apply while the panel is open.
-        var isGlobal: Bool { self == .toggleIsland }
+        var isGlobal: Bool { self == .toggleIsland || self == .togglePet }
     }
 
     enum UsageValue: String, CaseIterable, Identifiable {

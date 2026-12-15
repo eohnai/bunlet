@@ -169,7 +169,7 @@ All cards use the card border/fill from the palette. Headers are 5×8 padding wi
 | Phase icons, app logo, provider logos | Bunlet's own icons at the same sizes. Row badges show the bundled Codex and Claude logos, and Cursor's is text only. The idle logo and menu bar icon are the SF Symbols hare |
 | Pill label and count | Same, with Bunlet's app name |
 | Usage percentage | Bunlet defaults to [percent remaining](../specs/notch/allowance-strip.md#reading-a-badge). |
-| Usage hover popup | Hover opens [quota details](../specs/notch/allowance-strip.md#last-reading-and-hover-details) immediately. |
+| Usage hover popup | Bunlet keeps [quota pace](../specs/notch/allowance-strip.md#decisions) inline without a popup. |
 | Prompt and activity lines | Short previews per [0019](../specs/notch/session-cards.md#decisions). The activity line shows the last reply |
 | Terminal app chip | Names the terminal or installed app, or tmux. Unknown hosts show no chip |
 | Elapsed chip | Bunlet times the current prompt turn, from `UserPromptSubmit` to `Stop` |

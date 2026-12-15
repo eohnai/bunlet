@@ -91,7 +91,7 @@ struct SettingsGroup<HeaderAccessory: View, Content: View>: View {
             if let title {
                 HStack(alignment: .firstTextBaseline) {
                     Text(title)
-                        .font(.system(size: 13, weight: .semibold))
+                        .font(BunletFont.title)
                         .foregroundStyle(SettingsStyle.heading)
                     Spacer()
                     headerAccessory
@@ -138,9 +138,9 @@ struct SettingsRow<Trailing: View>: View {
 
     private var label: some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(title).font(.system(size: 13)).foregroundStyle(SettingsStyle.text)
+            Text(title).font(BunletFont.body).foregroundStyle(SettingsStyle.text)
             if let subtitle {
-                Text(subtitle).font(.system(size: 11.5)).foregroundStyle(SettingsStyle.subtitle)
+                Text(subtitle).font(BunletFont.label).foregroundStyle(SettingsStyle.subtitle)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
@@ -230,7 +230,7 @@ struct SettingsSliderRow: View {
         SettingsRow(title: title, subtitle: subtitle, last: last) {
             HStack(spacing: 12) {
                 Slider(value: snappedValue, in: range).frame(width: 180)
-                Text(valueText).font(.system(size: 12)).monospacedDigit().foregroundStyle(SettingsStyle.subtitle)
+                Text(valueText).font(BunletFont.label).monospacedDigit().foregroundStyle(SettingsStyle.subtitle)
                     .frame(width: 54, alignment: .trailing)
             }
         }
@@ -245,7 +245,7 @@ struct SettingsFootnote: View {
 
     var body: some View {
         Text(text)
-            .font(.system(size: 11.5))
+            .font(BunletFont.label)
             .foregroundStyle(SettingsStyle.subtitle)
             .fixedSize(horizontal: false, vertical: true)
             .padding(.horizontal, 4)

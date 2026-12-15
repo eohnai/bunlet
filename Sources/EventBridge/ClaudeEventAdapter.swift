@@ -28,6 +28,12 @@ public enum ClaudeEventAdapter {
         case HookEvent.subagentStart.rawValue, HookEvent.subagentStop.rawValue: fields["agent_id"] = source["agent_id"]
         default: break
         }
+        if let name = source["hook_event_name"]?.string, let event = HookEvent(rawValue: name),
+           !event.isSubagent, source["agent_id"] == nil,
+           case .object(let window) = source["context_window"],
+           let remaining = window["remaining_percentage"]?.integer, (0...100).contains(remaining) {
+            fields["context_remaining_percent"] = .number(String(remaining))
+        }
         return try HookEnvelopeV1.projected(fields, agent: .claude, observedAtMs: observed,
                                             terminal: terminal)
     }

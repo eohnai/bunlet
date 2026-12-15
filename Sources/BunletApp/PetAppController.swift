@@ -66,7 +66,7 @@ final class PetAppController: NSObject, NSApplicationDelegate {
             guard let self else { return nil }
             let panel = PetPanelController(size: PetPreferences(defaults: self.defaults).size, defaults: self.defaults, presentation: self.petLibrary.presentation,
                 onDragBegan: { [weak self] in
-                    self?.petSessions.close()
+                    self?.petSessions.closeIfAttached()
                     self?.islandHiddenForPet = true
                     self?.notch?.setHiddenForPet(true)
                 }, returnTarget: { [weak self] in self?.notch?.returnTarget },
@@ -90,6 +90,10 @@ final class PetAppController: NSObject, NSApplicationDelegate {
                 onOpenStatistics: { [weak self] in self?.settings?.show(page: .statistics) },
                 onPillDragOut: { [weak self] in self?.pet?.beginPointerDrag() ?? false })
             self.notch = panel
+            panel.onTogglePet = { [weak self] in
+                guard let pet = self?.pet, let detached = pet.desktopPetMode else { return }
+                if detached { pet.returnPet() } else { pet.reveal() }
+            }
             return panel
         },
         .agents: { [weak self] in
@@ -132,6 +136,7 @@ final class PetAppController: NSObject, NSApplicationDelegate {
             readDesktopPetMode: { [weak self] in self?.pet?.desktopPetMode },
             readPetLibrary: { [weak self] in self?.petLibrary },
             readNavigation: { [weak self] in self?.navigation },
+            readSessions: { [weak self] in self?.sessions.sessions ?? [] },
             readTokens: { [weak self] in self?.tokens })
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in
             guard let self else { return }

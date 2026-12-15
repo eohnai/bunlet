@@ -1,79 +1,106 @@
 import SwiftUI
-
-extension IslandActivityOptions {
-    var needsMac: Bool { cpu || gpu || memory }
-    var visible: Bool { enabled && (needsMac || output) }
-}
+import Usage
 
 struct IslandActivityStrip: View {
     static let height: CGFloat = 32
     let settings: BunletSettings
+    let items: [ActivityItem]
+    let usage: UsageStore
     let tokens: TokenStatistics?
     let active: Bool
-    let width: CGFloat
     let action: () -> Void
 
     var body: some View {
-        let options = settings.activity
         Group {
-            if active && options.output && tokens?.isOn == true {
-                TimelineView(.periodic(from: .now, by: 5)) { context in
-                    line(speed: tokens?.rateText(at: context.date) ?? "—")
+            if !active {
+                Color.clear
+            } else if items.contains(where: { $0.provider != nil || $0 == .output || $0 == .cost }) {
+                TimelineView(.periodic(from: .now, by: items.contains(.output) ? 5 : 30)) { context in
+                    line(at: context.date)
                 }
             } else {
-                line(speed: "—")
+                line(at: .now)
             }
         }
-        .modifier(MacMetricsSubscription(monitor: settings.macMetrics, active: active && options.needsMac))
+        .frame(height: Self.height)
+        .modifier(MacMetricsSubscription(monitor: settings.macMetrics, active: active && settings.activity.needsMac))
     }
 
-    private func line(speed: String) -> some View {
-        IslandActivityButton(options: settings.activity, metrics: settings.macMetrics.metrics, speed: speed,
-                             width: width, action: action)
+    private func line(at date: Date) -> some View {
+        let providers = Set(items.compactMap(\.provider))
+        let now = Int64(date.timeIntervalSince1970 * 1000)
+        let entries = NotchAllowancePresentation.entries(activeProviders: providers,
+            snapshots: usage.snapshots(activeProviders: providers), nowMs: now)
+        return ActivityLine(items: items, entries: entries, nowMs: now, metrics: settings.macMetrics.metrics,
+                            speed: items.contains(.output) ? tokens?.rateText(at: date) ?? "—" : "—",
+                            cost: items.contains(.cost) ? tokens?.estimate(for: tokens?.total(on: date)) : nil,
+                            showsUsed: settings.usageValue == .used, progress: settings.activity.progress,
+                            toggle: settings.toggleUsageValue, action: action)
     }
 }
 
-struct IslandActivityButton: View {
-    let options: IslandActivityOptions
+struct ActivityLine: View {
+    let items: [ActivityItem]
+    let entries: [NotchAllowanceEntry]
+    let nowMs: Int64
     let metrics: MacMetrics?
     let speed: String
-    let width: CGFloat
+    let cost: Double?
+    let showsUsed: Bool
+    let progress: Bool
+    let toggle: () -> Void
     let action: () -> Void
-    @State private var hovering = false
 
     var body: some View {
-        Button(action: action) {
-            HStack(spacing: 12) {
-                if options.cpu { reading("CPU", percent(metrics?.cpuPercent)) }
-                if options.gpu { reading("GPU", percent(metrics?.gpuPercent)) }
-                if options.memory {
-                    reading("RAM", width < 560 ? percent(metrics?.memoryPercent) : metrics?.memoryText ?? "—")
-                }
-                if options.output { reading("tok/s", speed, trailing: true) }
-            }
-            .font(.system(size: 12)).lineLimit(1).minimumScaleFactor(0.85)
-            .padding(.horizontal, 8)
-            .frame(maxWidth: .infinity)
-            .frame(height: IslandActivityStrip.height)
-            .background(hovering ? IslandPalette.rowHoverFill : Color.clear, in: RoundedRectangle(cornerRadius: 7))
-            .contentShape(Rectangle())
+        ViewThatFits(in: .horizontal) {
+            row(compact: false, gap: 14)
+            row(compact: true, gap: 8)
+            row(compact: true, gap: 4).minimumScaleFactor(0.8)
         }
-        .buttonStyle(.plain)
         .padding(.horizontal, 12)
-        .onHover { hovering = $0 }
-        .help("Open Statistics. Mac activity is system-wide. Output is averaged over three minutes when counting is on.")
+        .frame(height: IslandActivityStrip.height)
     }
 
-    private func reading(_ label: String, _ value: String, trailing: Bool = false) -> some View {
-        HStack(spacing: 5) {
-            if !trailing { Text(label).foregroundStyle(IslandPalette.mutedText) }
-            Text(value).monospacedDigit().fontWeight(.medium).foregroundStyle(IslandPalette.primaryText)
-            if trailing { Text(label).foregroundStyle(IslandPalette.mutedText) }
+    private func row(compact: Bool, gap: CGFloat) -> some View {
+        HStack(spacing: 0) {
+            Spacer(minLength: 0)
+            ForEach(items) { item in
+                if item != items.first { Spacer(minLength: gap) }
+                if let provider = item.provider {
+                    if let entry = entries.first(where: { $0.provider == provider }) {
+                        ActivityQuotaCell(entry: entry, nowMs: nowMs, showsUsed: showsUsed, compact: compact,
+                                          progress: progress, onToggleUsed: toggle)
+                    }
+                } else {
+                    Button(action: action) {
+                        reading(item, compact: compact)
+                            .font(BunletFont.metric).foregroundStyle(IslandPalette.primaryText)
+                            .lineLimit(1).frame(height: 32).contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .help(item.title + " · Open Statistics")
+                }
+            }
+            Spacer(minLength: 0)
         }
-        .frame(maxWidth: .infinity)
     }
 
-    private func percent(_ value: Double?) -> String {
-        value.map { String(format: "%.0f%%", $0) } ?? "—"
+    private func reading(_ item: ActivityItem, compact: Bool) -> Text {
+        switch item {
+        case .cpu: label("CPU ") + percent(metrics?.cpuPercent)
+        case .gpu: label("GPU ") + percent(metrics?.gpuPercent)
+        case .memory: label("RAM ") + (compact ? percent(metrics?.memoryPercent) : Text(metrics?.memoryText ?? "—"))
+        case .output: Text(speed) + label(" tok/s")
+        case .cost: Text(cost.map { String(format: "$%.2f", $0) } ?? "—")
+        default: Text("")
+        }
+    }
+
+    private func label(_ title: String) -> Text {
+        Text(title).font(BunletFont.label).foregroundColor(IslandPalette.mutedText)
+    }
+
+    private func percent(_ value: Double?) -> Text {
+        Text(value.map { String(format: "%.0f%%", $0) } ?? "—")
     }
 }

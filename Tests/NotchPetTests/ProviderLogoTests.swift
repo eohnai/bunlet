@@ -27,16 +27,27 @@ struct ProviderLogoTests {
         try check(bundle, resources)
     }
 
-    @Test(arguments: [Agent.codex, .claude])
+    @Test(arguments: Agent.allCases)
     func packagedLogosDecodeWithoutAnAppRootResourceBundle(provider: Agent) throws {
-        try withApp(logos: ["codex.svg", "claude-code.svg"]) { bundle, _ in
+        try withApp(logos: ["codex.svg", "claude-code.svg", "cursor.svg", "antigravity.svg", "opencode-dark.svg"]) { bundle, _ in
             #expect(!FileManager.default.fileExists(
                 atPath: bundle.bundleURL.appendingPathComponent("NotchPet_NotchPet.bundle").path))
             let image = try #require(ProviderLogo.image(for: provider, appBundle: bundle))
-            #expect(image.size.width > 0)
-            #expect(image.size.height > 0)
+            // The 12-point activity bar icon needs 24 pixels on a Retina display.
+            #expect(image.size.width >= 24)
+            #expect(image.size.height >= 24)
             #expect(image.cgImage(forProposedRect: nil, context: nil, hints: nil) != nil)
         }
+    }
+
+    @Test func openCodeUsesSeparateArtworkForLightSettings() throws {
+        try withApp(logos: ["opencode-light.svg"]) { bundle, _ in
+            #expect(ProviderLogo.image(for: .opencode, appearance: .light, appBundle: bundle) != nil)
+            #expect(ProviderLogo.image(for: .opencode, appearance: .dark, appBundle: bundle) == nil)
+        }
+        let light = try #require(ProviderLogo.bundledImage(for: .opencode, appearance: .light))
+        let dark = try #require(ProviderLogo.bundledImage(for: .opencode, appearance: .dark))
+        #expect(light.tiffRepresentation != dark.tiffRepresentation)
     }
 
     @Test func missingPackagedBundleDoesNotLoadADevelopmentLogo() throws {

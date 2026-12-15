@@ -14,6 +14,10 @@ struct TokenBreakdown: View {
         let total = history.reduce(Int64(0)) { $0 + $1.total }
         VStack(alignment: .leading, spacing: 12) {
             activity(history: history, models: models, total: total)
+            if !tokens.snapshot.days.isEmpty {
+                Divider()
+                TokenHeatmap(tokens: tokens, now: now)
+            }
             pricing
         }
     }
@@ -89,6 +93,17 @@ struct TokenBreakdown: View {
     private func chart(_ history: [TokenStatistics.Day]) -> some View {
         let peak = Double(max(history.map(\.total).max() ?? 0, 1))
         return VStack(spacing: 6) {
+            if tokens.pricePerMillion != nil {
+                HStack {
+                    Text("Daily estimated cost")
+                    Spacer()
+                    if let cost = tokens.estimate(for: Int64(peak)) {
+                        Text("Peak " + (cost < 0.01 ? "<$0.01" : cost.formatted(.currency(code: "USD"))))
+                            .monospacedDigit()
+                    }
+                }
+                .font(.caption).foregroundStyle(.secondary)
+            }
             HStack(alignment: .bottom, spacing: history.count > 7 ? 3 : 8) {
                 ForEach(history, id: \.day) { day in
                     let value = Double(day.total)
@@ -101,22 +116,18 @@ struct TokenBreakdown: View {
                         .onHover { inside in
                             if inside { hovered = day } else if hovered == day { hovered = nil }
                         }
-                        .accessibilityLabel(description(day))
+                        .accessibilityLabel(tokens.dayDescription(day))
                 }
             }
             .frame(height: 66)
             HStack {
                 if let first = history.first { Text(first.day.suffix(5)) }
                 Spacer()
-                if let hovered { Text(description(hovered)).monospacedDigit() }
+                if let hovered { Text(tokens.dayDescription(hovered)).monospacedDigit() }
                 Spacer()
                 Text("Today")
             }
             .font(.caption).foregroundStyle(.secondary)
         }
-    }
-
-    private func description(_ day: TokenStatistics.Day) -> String {
-        "\(day.day) · " + (day.total > 0 ? "\(day.total.formatted()) tokens" : "No data")
     }
 }

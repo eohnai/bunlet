@@ -5,6 +5,7 @@ struct ShortcutsSettingsPage: View {
     @Bindable var settings: BunletSettings
 
     var body: some View {
+        let global = BunletSettings.Shortcut.allCases.filter(\.isGlobal)
         let panel = BunletSettings.Shortcut.allCases.filter { !$0.isGlobal }
         VStack(alignment: .leading, spacing: 24) {
             SettingsGroup(title: "Modifier") {
@@ -13,7 +14,7 @@ struct ShortcutsSettingsPage: View {
                                 options: ShortcutModifier.allCases.map { ($0.title, $0) })
             }
             SettingsGroup(title: "Global") {
-                ForEach(BunletSettings.Shortcut.allCases.filter(\.isGlobal)) { row($0, last: true) }
+                ForEach(global) { row($0, last: $0 == global.last) }
             }
             SettingsGroup(title: "While the panel is open") {
                 ForEach(panel) { row($0, last: $0 == panel.last) }
@@ -44,7 +45,7 @@ struct ShortcutsSettingsPage: View {
                 Picker("Key for \(shortcut.title)", selection: Binding(get: { settings.key(for: shortcut) },
                                                                           set: { settings.setKey($0, for: shortcut) })) {
                     Text("None").tag(ShortcutKey?.none)
-                    ForEach(ShortcutKey.allCases) { Text($0.title).tag(ShortcutKey?.some($0)) }
+                    ForEach(ShortcutKey.allCases.filter { !shortcut.isGlobal || $0.usesModifier }) { Text($0.title).tag(ShortcutKey?.some($0)) }
                 }
                 .labelsHidden()
                 .frame(width: 90)

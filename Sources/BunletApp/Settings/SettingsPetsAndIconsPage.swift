@@ -4,11 +4,14 @@ import SwiftUI
 struct PetsAndIconsSettingsPage: View {
     let actions: AppSettingsActions
     let isActive: Bool
+    let media: CompanionMedia
+    @AppStorage(PetReactionStyle.key) private var style = PetReactionStyle.standard
     @State private var petPercent: Double
 
-    init(defaults: UserDefaults, actions: AppSettingsActions, isActive: Bool) {
-        self.isActive = isActive
+    init(defaults: UserDefaults, actions: AppSettingsActions, isActive: Bool, media: CompanionMedia) {
+        self.media = media
         self.actions = actions
+        self.isActive = isActive
         let percent = PetPreferences(defaults: defaults).size / BunletSettings.petBaseSize * 100
         _petPercent = State(initialValue: min(max(percent, BunletSettings.petPercentRange.lowerBound),
                                               BunletSettings.petPercentRange.upperBound))
@@ -23,9 +26,13 @@ struct PetsAndIconsSettingsPage: View {
                     if show { actions.showPet() } else { actions.returnPet() }
                 }))
                 .disabled(actions.desktopPetMode() == nil)
-                SettingsSliderRow(title: "Pet size", last: true, value: $petPercent,
+                SettingsSliderRow(title: "Pet size", value: $petPercent,
                                   range: BunletSettings.petPercentRange, step: 5, valueText: "\(Int(petPercent))%")
                     .onChange(of: petPercent) { _, value in actions.resizePet(value / 100 * BunletSettings.petBaseSize) }
+                SettingsMenuRow(title: "Idle reactions",
+                                subtitle: "Standard rests after five minutes. Playful greets you and rests after two. Quiet stays idle.",
+                                last: true, width: 120, selection: $style,
+                                options: PetReactionStyle.allCases.map { ($0.rawValue, $0) })
             }
             if let library = actions.petLibrary() {
                 PetLibraryView(library: library)
@@ -33,6 +40,7 @@ struct PetsAndIconsSettingsPage: View {
                     PetAnimationGallery(pet: pet, isActive: isActive)
                 }
             }
+            IslandIconsSettings(media: media)
         }
     }
 }

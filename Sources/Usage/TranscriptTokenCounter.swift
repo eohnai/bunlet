@@ -1,9 +1,21 @@
 import EventBridge
 import Foundation
+import os
 
 /// Adds up tokens from local transcripts (decision 0040). Saves daily totals, read positions and hashed response IDs.
 /// It opens no file until `start` is called, and nothing it saves holds text, a path, a project or a session name.
 public actor TranscriptTokenCounter {
+    /// Pause can arrive on the main actor while this actor is reading a file.
+    public struct ReadInterval: Sendable {
+        private let active = OSAllocatedUnfairLock(initialState: true)
+
+        public init() {}
+
+        public func cancel() { active.withLock { $0 = false } }
+
+        fileprivate var isActive: Bool { active.withLock { $0 } }
+    }
+
     private struct Counted: Codable {
         var usage: TokenUsage
         let timestampMs: Int64
@@ -90,21 +102,26 @@ public actor TranscriptTokenCounter {
 
     /// Reads every transcript under `root` that changed since counting started, such as after Bunlet was closed.
     @discardableResult
-    public func catchUp(agent: Agent, root: URL, nowMs: Int64) -> TokenSnapshot {
-        guard let startMs = stored.startMs else { return snapshot }
-        return read(TranscriptFile.find(in: root, modifiedSinceMs: startMs), agent: agent, root: root, nowMs: nowMs)
+    public func catchUp(agent: Agent, root: URL, nowMs: Int64,
+                       interval: ReadInterval = ReadInterval()) -> TokenSnapshot {
+        guard interval.isActive, let startMs = stored.startMs else { return snapshot }
+        return read(TranscriptFile.find(in: root, modifiedSinceMs: startMs), agent: agent, root: root,
+                    nowMs: nowMs, interval: interval)
     }
 
     /// Reads what was added to these transcripts since the last time. Call `save` later to keep the result.
     @discardableResult
-    public func read(_ files: [URL], agent: Agent, root: URL, nowMs: Int64) -> TokenSnapshot {
-        guard let startMs = stored.startMs else { return snapshot }
+    public func read(_ files: [URL], agent: Agent, root: URL, nowMs: Int64,
+                       interval: ReadInterval = ReadInterval()) -> TokenSnapshot {
+        guard interval.isActive, let startMs = stored.startMs else { return snapshot }
         recentOutput = recentOutput.filter { $0.key > nowMs / 1000 - 180 }
         var changed = false
         for file in files {
+            guard interval.isActive else { break }
             let key = TranscriptParser.hash("\(agent.rawValue):\(TranscriptFile.realPath(file.path) ?? file.path)")
             let saved = stored.files[key]
             guard let position = TranscriptFile.read(file, root: root, agent: agent, from: saved, onLine: { line in
+                guard interval.isActive else { return }
                 switch line {
                 case .ignored: break
                 case .unreadable: stored.unreadable.insert(agent)
@@ -112,7 +129,7 @@ public actor TranscriptTokenCounter {
                     stored.unreadable.remove(agent)
                     add(response, agent: agent, startMs: startMs, nowMs: nowMs)
                 }
-            }), position != saved else { continue }
+            }), interval.isActive, position != saved else { continue }
             stored.files[key] = position
             changed = true
         }

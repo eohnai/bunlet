@@ -15,6 +15,21 @@ struct PetMoodTests {
                         hasTerminalRestriction: false, turnFailed: failed)
     }
 
+    @Test func onlyExplicitToolsChangeTheWorkingPose() {
+        var active = session("current", .working)
+        active.currentTool = "apply_patch"
+        #expect(PetSessionAdapter.mood(all: [active], listed: [active]) == .editing)
+        #expect(PetMood.editing.pose == .play)
+        active.currentTool = "Read"
+        #expect(PetSessionAdapter.mood(all: [active], listed: [active]) == .reading)
+        active.currentTool = "Bash"
+        #expect(PetSessionAdapter.mood(all: [active], listed: [active]) == .working)
+        #expect(PetMood.failed.pose == .attention)
+        #expect(PetReactionStyle.quiet.sleepDelay == nil)
+        #expect(PetReactionStyle.standard.sleepDelay == .seconds(300))
+        #expect(PetReactionStyle.playful.sleepDelay == .seconds(120))
+    }
+
     @Test func aSessionTheListHidesDoesNotSetTheMood() {
         let hidden = session("hidden", .approvalNeeded)
         let shown = session("shown", .working)

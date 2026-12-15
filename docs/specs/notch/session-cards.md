@@ -7,12 +7,10 @@ summary: Each session row shows its agent, folder, prompt timer and previews. A 
 ## How it works
 
 A row has a 32-point phase icon, the agent badge in its color (Codex, Claude Code, Cursor, Antigravity or OpenCode), the project folder name,
-a short session ID chip when two sessions share a folder, and a timer chip. Codex and Claude Code show their logo before
-the badge. Cursor, Antigravity and OpenCode have no bundled logo, so their badges are text only. A chip before the timer names the terminal or app the
-session runs in, such as Otty, tmux, ChatGPT or Antigravity. It is left out when the host is unknown or its app is not installed, and
-when a long folder name needs the room in the narrow pet panel. Inside tmux the chip says tmux, because the outer
-terminal's name can be out of date. Below the headline are "You: {prompt preview}", then
-"Using {tool}" while working or the reply preview when done ([0019](#decisions)). Paths inside the session
+a short session ID chip when two sessions share a folder, and a timer chip. Each agent has a bundled logo beside its name.
+The floating monitor uses the same badge. Open the ellipsis to see **Runs in**
+when Bunlet can identify the terminal or app. For tmux this shows tmux because the outer app can be stale.
+The prompt appears below the headline. A completed turn adds its reply preview ([0019](#decisions)). Paths inside the session
 folder are shown relative to it. A failed Claude or Antigravity turn shows **Failed** ([antigravity-setup](../sessions/antigravity-setup.md#decisions)).
 
 The phase icon is Bunlet's lionhead rabbit mark (`BunletMark`): calm sky blue with a soft breath while working,
@@ -31,6 +29,12 @@ approval cards summarize common tool inputs (command, file path, URL, search pat
 "Show raw input" disclosure, visually separate **Allow once**, **Always allow**, and **Deny** with configured shortcut
 keycaps, and show concise plain-English status copy only when needed. Follow-up and terminal-reply triggers use native
 SF Symbols rather than emoji.
+
+**Workspace and activity.** Opening a row in a visible list, starting a turn or toggling details refreshes the
+local branch. Linked checkouts show **Worktree**. Detached HEAD shows a short commit ID. If Git metadata is
+missing or unavailable, no branch appears. Claude context remaining appears only for an explicit whole percentage.
+Ordinary lifecycle hooks may omit it. The ellipsis opens the path, session ID, pin control and up to eight
+recent changes with times, tools and running child counts. Right-click for pin and [alert controls](attention.md).
 
 ## Requirements
 
@@ -51,6 +55,20 @@ SF Symbols rather than emoji.
 - [ ] Trigger a failed Claude turn and check the row shows a red hare and Failed.
 
 ## Decisions
+
+- **Share agent marks across surfaces.** Use the Cursor 2.5D cube, full-color Antigravity mark and transparent
+  OpenCode variants alongside the existing Codex and Claude Code logos. The island and monitor use dark backgrounds.
+  Settings switches OpenCode artwork with its appearance. Enlarge Antigravity inside the same frame to compensate
+  for the artwork's margins. Keep the name when an asset cannot load. See [sources](../../../Sources/BunletApp/Resources/Logos/SOURCES.md).
+
+- Keep tool changes in the ellipsis history. Adding and removing a live tool line resizes the panel during a turn.
+
+- **Keep the host in details for every agent.** The badge identifies the agent once. Moving the host away from the
+  timer leaves room for the folder and avoids repeating editor names in the island and pet monitor.
+
+- **Read Git metadata only while the row is active.** Walk up to 32 directories and read at most 1 KiB per
+  current-user Git marker, HEAD or commondir file. Do not run Git, read remotes or watch the filesystem.
+  This keeps work off the timer path. See [session history](../sessions/session-state.md#decisions).
 
 - **0019. Show short previews of the latest prompt and reply from hooks.** The user wanted rows that read like the
   reference. Bounded previews extend metadata-only events without storing conversation logs.

@@ -30,14 +30,17 @@ reversible entries and never reads credentials. [Token counting policy](telemetr
 ## Notch
 
 - [Session island](notch/session-island.md) covers opening and hiding the island, project grouping and shortcut targets.
-- [Session rows](notch/session-cards.md) describes agent and host labels, prompt timers, previews and request cards.
-- [Quota badges](notch/allowance-strip.md) covers the displayed limit, the last successful reading and hover details.
+- [Notifications](notch/attention.md) covers snoozing, alert rules and system Focus.
+- [Builds and reviews](notch/developer-status.md) describes developer status in Statistics.
+- [Session rows](notch/session-cards.md) describes agent badges and host details, prompt timers, previews and request cards.
+- [Quota badges](notch/allowance-strip.md) covers the displayed limit, the last successful reading and elapsed-time markers.
 - [Desktop behavior and focus](notch/desktop-recovery.md) covers displays, Spaces, fullscreen and sleep.
 - [Resource efficiency](notch/resource-efficiency.md) lists proposed idle budgets for the M2 MacBook Air. Measurements are pending.
 
 ## Usage
 
 - [Codex allowance](usage/codex-allowance.md) covers the startup check and live Codex App Server notifications.
+- [Antigravity allowance](usage/antigravity-allowance.md) covers signed-in CLI quota windows.
 - [Claude allowance](usage/claude-allowance.md) describes how Bunlet asks Claude Code for the account's limits, and when.
 - [Token statistics](telemetry/statistics.md) covers local Claude Code and Codex usage, model totals, recent speed and Mac activity.
 - [Local skill history](telemetry/skill-history.md) records the accepted direction for an optional collector.
