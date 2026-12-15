@@ -9,7 +9,7 @@ installation folders. This requires an existing Google sign-in. The Antigravity 
 API keys do not provide this reading.
 
 Bunlet checks once on startup and refreshes while a session is active, using the same five-minute schedule,
-reset timing and retry delays as [Claude](claude-allowance.md#how-it-works). Disabling the provider cancels the
+reset timing and retry delays as [Claude](claude-allowance.md#behavior). Disabling the provider cancels the
 read. The version check has a three-second deadline and the usage command has fifteen seconds. Each accepts
 up to 1 MB of output and requires a clean exit.
 

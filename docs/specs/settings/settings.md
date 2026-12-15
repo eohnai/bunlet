@@ -4,7 +4,7 @@ summary: One adaptive Light/Dark macOS Settings window with General, Agents, Isl
 
 # Settings
 
-## How it works
+## Behavior
 
 **Settings** in the menu bar menu opens one native window with a sidebar. It opens at 840 × 600 points and can resize
 down to 680 × 520 points. Rows keep controls inside the card by moving them below their labels when space is tight.
@@ -62,20 +62,16 @@ open-on-hover switch (`island.hoverToOpen`) is migrated once: on becomes Hover, 
 
 The window follows macOS Light and Dark appearance natively, using a translucent `.sidebar` material (solid under Reduce
 Transparency), semantic grouped cards with subtle hairline borders, and native SwiftUI controls.
-[Settings design](#decisions) · [Interface direction](../../notes/companion-ui-direction.md)
+[Settings design](#decisions) · [Interface direction](../notch/session-island.md#interface-direction)
 
 The visible name is Bunlet. The app uses bundle identifier `local.notchpet.dev`, the `NotchPet` executables,
 the existing resource names and preference keys, and the `NotchPet` folder in Application Support.
 [Naming decision](#decisions)
 
-## Delivered
-
-- [x] Provide native Settings pages for agent monitoring, island behavior, pet artwork, shortcuts and statistics.
-
 ## Open work
 
 - [ ] Open Settings by keyboard, move focus between pages and controls, and check dismissal.
-- [ ] Compare each page with the reference screenshots and exercise its controls in the running app.
+- [ ] Check each page in Light and Dark appearances. Exercise its controls in the running app.
 - Launch at login may be refused for a development build run from a temporary folder. Settings shows the reason.
 
 ## Decisions
@@ -96,20 +92,15 @@ the existing resource names and preference keys, and the `NotchPet` folder in Ap
 - **0016. Use Bunlet and Bunlet.app as the visible product and bundle names.** The name emphasizes the pet. Keeping
   internal identities avoids migrating existing preferences, assets and hooks. Decision 0046 allows the two library
   renames. (2026-11-06)
-- **0021. Build the reference settings that affect daily use.** General, Agents, Display, Sound, Shortcuts and About
-  covered the user's personal workflow without maintaining every reference page. Later decisions revise the page list
-  and controls. (2026-11-12)
-- **0022. Add welcome setup, rebindable shortcuts and the missing approval, visibility and quota controls.** The user
-  wanted these specific reference affordances after comparing the two apps.
-  [0029](../sessions/monitoring-controls.md#decisions), [0032](../notch/session-island.md#decisions) and 0037 revise
-  setup, listing and layout. (2026-11-16)
-- **Use adaptive Light/Dark macOS Settings chrome, direct agent row drill-down, and consolidated 8-page navigation
-  (supersedes 0037's forced-dark reference styling).** Adopting system appearance, translucent sidebar material, direct
-  agent inspection, and folding visibility into Island & Display and sound into Alerts & Sound removes Electron port
-  artifacts while preserving saved page identifiers. (2026-12-10)
-- **0037. Use native SwiftUI controls for the reference 0.1.49 Settings layout and adjustable island controls.** The
-  user wanted the look and daily-use options while integrations such as account sign-in and remote agents stayed
-  outside scope. (forced-dark styling and 9-page split superseded 2026-12-10) (2026-11-30)
+- **0021. Group everyday controls in Settings.** Users can change agents, display, sound and shortcuts in one window.
+  Later decisions revised the page list. (2026-11-12)
+- **0022. Add welcome setup and editable shortcuts.** Users can choose how approvals, visibility and quotas work.
+  [0029](../sessions/integration-health.md#monitoring-controls-decisions), [0032](../notch/session-island.md#decisions) and 0037
+  revise setup, listing and layout. (2026-11-16)
+- **0037. Use native SwiftUI controls.** Users can adjust the island without an account or a remote service.
+  The eight-page layout replaced the original nine dark pages on 2026-12-10. (2026-11-30)
+- **Follow the system appearance.** Use a translucent sidebar and open agent details directly.
+  Keep saved page identifiers when grouping visibility under Island & Display and sound under Alerts & Sound. (2026-12-10)
 - **0046. Name the app source folder BunletApp and the two libraries AgentSetup and HookReplies.** These names identify
   their owners. A wider rename would disrupt callers for little gain. The app target, helpers, bundle ID and storage
   paths keep their existing names. (2026-12-04)

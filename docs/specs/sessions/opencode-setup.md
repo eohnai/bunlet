@@ -4,7 +4,7 @@ summary: Bunlet installs, repairs and removes one owned OpenCode plugin file, `~
 
 # Connect OpenCode
 
-## How it works
+## Behavior
 
 OpenCode has no hooks file. It loads every script in `~/.config/opencode/plugins/`, so Connect writes one file there,
 `bunlet.js`, and never edits `opencode.json` ([0048](#decisions)). The script names Bunlet's fixed `NotchPetHook`
@@ -55,14 +55,6 @@ running or parsing the script.
 - Quota badges and local token statistics.
 - `XDG_CONFIG_HOME`, project `.opencode/plugins/` folders and the system plugin folder.
 - OpenCode's older plugin form, which exported functions returning `event` and `tool.execute.*` handlers.
-
-## Delivered
-
-- [x] Add `Agent.opencode` and `OpenCodeEventAdapter` in `EventBridge`.
-- [x] Add `OpenCodePlugin`, `OpenCodePluginPlanner` and whole-file deletion on removal in `AgentSetup`.
-- [x] Wire OpenCode into Settings → Agents, Connection Settings and session row badges.
-- [x] Run the generated plugin under Node and Bun against a fictional `ctx` and confirm the events, their order, the
-  dropped subagent session and the absent tool input.
 
 ## Open work
 

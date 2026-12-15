@@ -4,14 +4,14 @@ summary: Bunlet installs, repairs and removes its own Codex lifecycle hooks with
 
 # Connect Codex
 
-## How it works
+## Behavior
 
 Codex is on by default. At launch, and whenever its switch is turned on, Bunlet checks Codex once. If Codex is
 found and none of Bunlet's hooks are present, Bunlet connects it without asking. If Bunlet's hooks are present and
 recorded as Bunlet's own, it repairs any drift. If the ChatGPT desktop runtime is not installed yet, Bunlet keeps
-checking while it runs ([0023](monitoring-controls.md#decisions),
+checking while it runs ([0023](integration-health.md#monitoring-controls-decisions),
 [0024](#decisions),
-[0029](monitoring-controls.md#decisions)).
+[0029](integration-health.md#monitoring-controls-decisions)).
 
 Connect adds seven command groups to `hooks.json` in the effective `CODEX_HOME`, each running the helper's launcher
 ([0043](#decisions)). Entries from versions that named the helper inside the app move to the launcher at the next launch.
@@ -41,11 +41,6 @@ show as untested ([0026](#decisions)).
 - Editing `config.toml` to enable hooks, or bypassing Codex's trust review.
 - Coordinating with editors that change `hooks.json` at the same moment. The app lock covers only Bunlet's own writes.
 
-## Delivered
-
-- [x] Install and remove Bunlet's owned Codex hook entries while preserving unrelated configuration.
-- [x] Test `ProviderSetupController`: cancel during a write, retry before the worker exits, and confirm only one write runs.
-
 ## Open work
 
 - [ ] Start the development build, confirm Claude Code and Codex hooks move to the [fixed launchers](#decisions), and see
@@ -70,6 +65,6 @@ show as untested ([0026](#decisions)).
   Accept Codex from 0.129.0 and valid Claude and Cursor versions. Mark untested versions and strictly validate events.
   (2026-11-16)
 
-See [monitoring decisions](monitoring-controls.md#decisions) for setup triggers and [Claude setup
+See [monitoring decisions](integration-health.md#monitoring-controls-decisions) for setup triggers and [Claude setup
 decisions](claude-setup.md#decisions) for ownership across restarts. The [setup
-contract](../../contracts/codex-hook-setup.md) defines the ownership schema, journal and limits.
+contract](../../contracts/provider-setup.md#codex-lifecycle-hooks) defines the ownership schema, journal and limits.

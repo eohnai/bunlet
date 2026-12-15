@@ -1,7 +1,7 @@
 {
   "description": "Fictional examples reconstructed from installed-agent hook shapes. No captured session values. This wrapper is not the companion event contract.",
   "checked_on": "2026-10-22",
-  "compatibility_record": "agent-event-compatibility.md",
+  "compatibility_record": "../contracts/agent-events-v1.md#agent-compatibility",
   "examples": [
     {
       "id": "codex-session-start",

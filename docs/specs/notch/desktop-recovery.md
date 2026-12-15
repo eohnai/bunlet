@@ -4,7 +4,7 @@ summary: The island keeps its state across displays, Spaces, fullscreen and slee
 
 # Desktop behavior and focus
 
-## How it works
+## Behavior
 
 **Displays and sleep.** The app keeps one hosting view for the island across hiding, display changes, sleep and Spaces,
 so selection, field focus and drafts survive. The header height, cutout width and frame update for the current display
@@ -12,7 +12,7 @@ without replacing the view. With **Display preference** set to Main display, the
 menu bar. Automatic follows the display that holds the active app's front window, and uses the main display when it finds
 none. The panel joins all Spaces and shows beside fullscreen apps unless **Hide in
 fullscreen** is on. Then the closed island hides until the pointer rests on its spot
-([session island](session-island.md#how-it-works)). Sleep hides the panel and wake restores it. While the pet is out, the island stays hidden until the
+([session island](session-island.md#behavior)). Sleep hides the panel and wake restores it. While the pet is out, the island stays hidden until the
 pet returns.
 
 **Focus and keyboard.** The island, pet and Settings use native SwiftUI controls, so Tab, Space and Return work as
@@ -30,10 +30,6 @@ monitoring keeps running.
 - Automatic recovery never activates the app or takes focus.
 - VoiceOver testing is excluded from acceptance at the user's request. Native labels stay in place.
 
-## Delivered
-
-- [x] Keep the island's hosting view across display and Space changes so its selection and draft survive.
-
 ## Open work
 
 - [ ] Add and remove a display and check that the island adapts to its size and cutout.
@@ -45,7 +41,7 @@ monitoring keeps running.
 
 ## Decisions
 
-- **0001. Use SwiftUI and AppKit.** The user preferred the native stack over Electron. AppKit gives Bunlet direct
+- **0001. Use SwiftUI and AppKit.** AppKit gives Bunlet direct
   control over window placement, focus and dragging. ^[inferred] (2026-10-22)
 - **D4. Target macOS 14 and use `@Observable` for stores and controllers.** The user chose the platform that supports
   the Swift practices guide and current observation APIs over retaining macOS 13. (2026-10-31)

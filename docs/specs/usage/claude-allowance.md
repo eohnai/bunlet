@@ -4,12 +4,16 @@ summary: Bunlet asks the installed Claude Code for the account's 5-hour and week
 
 # Claude allowance
 
-## How it works
+## Behavior
 
 `AgentUsageController` starts the user's `claude` command for a moment and sends it one `get_usage` request. Claude Code
 signs itself in and answers with the limits its own `/usage` screen shows. They cover the whole account, so use in the
 desktop app, in a browser and on other Macs counts. Bunlet keeps the 5-hour and weekly limits: percent used and reset
 time.
+
+Bunlet sends `{"subtype":"get_usage","skip_behaviors":true}` in a control request.
+It skips `initialize` because that response includes the account email.
+If `rate_limits_available` is false, Bunlet reports a signed-out account.
 
 | When | Next read |
 | --- | --- |
@@ -45,10 +49,6 @@ app is not ([0041](#decisions)).
 - Removing the status-line wrapper from earlier versions: [claude-setup](../sessions/claude-setup.md).
 - Limits for a single model, and extra usage in money.
 
-## Delivered
-
-- [x] Read account limits through the installed Claude CLI at startup, on demand and during active Claude sessions.
-
 ## Open work
 
 - [ ] Check the Usage Limits result on older Claude Code versions.
@@ -62,4 +62,4 @@ app is not ([0041](#decisions)).
   desktop sessions. Claude Code handles its own authentication and answers without starting a model turn. (2026-12-03)
 
 See [Codex allowance decisions](codex-allowance.md#decisions) for the original choice of provider interfaces and the
-[quota intake contract](../../contracts/usage-intake.md) for current rules.
+[quota rules](../notch/allowance-strip.md#quota-readings) for current rules.

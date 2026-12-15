@@ -4,7 +4,7 @@ summary: Each session row shows its agent, folder, prompt timer and previews. A 
 
 # Session rows
 
-## How it works
+## Behavior
 
 A row has a 32-point phase icon, the agent badge in its color (Codex, Claude Code, Cursor, Antigravity or OpenCode), a short session ID when two sessions share a folder, and a timer.
 The project heading supplies the folder name in project groups. Flat lists, agent groups and the monitor show it in the row. Each agent has a bundled logo beside its name.
@@ -43,10 +43,6 @@ recent changes with times, tools and running child counts. Right-click for pin a
 - The timer ticks once a second only while the panel is open and a timer is running, using a conditional `TimelineView`.
 - Rows show only the tool name from a request, never command or tool input.
 
-## Delivered
-
-- [x] Show agent, timer and available preview on the row and project on the row or group.
-
 ## Open work
 
 - [ ] Open two sessions in one folder and check the short IDs distinguish them.
@@ -74,13 +70,12 @@ recent changes with times, tools and running child counts. Right-click for pin a
   current-user Git marker, HEAD or commondir file. Do not run Git, read remotes or watch the filesystem.
   This keeps work off the timer path. See [session history](../sessions/session-state.md#decisions).
 
-- **0019. Show short previews of the latest prompt and reply from hooks.** The user wanted rows that read like the
-  reference. Bounded previews extend metadata-only events without storing conversation logs.
+- **0019. Show short previews of the latest prompt and reply from hooks.** Bounded previews extend metadata-only events without storing conversation logs.
   [0040](../telemetry/statistics.md#decisions) permits transcript reads solely for token counts. (2026-11-12)
 - **D3. Let read-only views observe stores and use pure formatting. Add presentation models for owned workflow state.**
   One model per view repeats state and risks stale copies. Use a model for async actions, drafts or validation.
   `ObservableObject` was [replaced 2026-10-31](desktop-recovery.md#decisions). (2026-10-30)
-- **0025. Show Claude subagents as a parent-row count.** The reference comparison exposed missing activity. Separate
+- **0025. Show Claude subagents as a parent-row count.** Separate
   rows would split that activity from the session it belongs to. ^[inferred] (2026-11-16)
 
-See the [island UI decision](session-island.md#decisions) for the reference layout.
+See the [island UI decision](session-island.md#decisions) for layout rules.

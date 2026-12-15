@@ -128,7 +128,7 @@ snapshot on quota or account notifications. The controller reconnects every 120 
 For Claude it starts the installed `claude` command for one `get_usage` request
 at the same start, then every 5 minutes while a Claude session is active
 ([0041](specs/usage/claude-allowance.md#decisions)). `UsageProcess` runs both programs within fixed
-limits, and both feed `UsageStore` ([quota intake](contracts/usage-intake.md)). `UsageStore` retains each provider's
+limits, and both feed `UsageStore` ([quota intake](specs/notch/allowance-strip.md#quota-readings)). `UsageStore` retains each provider's
 newest successful reading in memory until Bunlet quits and clears previous windows on sign-out, unsupported accounts,
 account changes, or non-brief Claude failures. The badge shows the last cached reading with
 windows under the [quota cache rules](specs/notch/allowance-strip.md#last-reading). Quota cells display pace inline.
@@ -173,4 +173,4 @@ captured session data stay outside the repository.
 ## Decisions
 
 Each [feature spec](specs/README.md) records the choices that led to its design. See the
-[documentation policy](specs/automation/project-records.md#decisions) for how to record a new choice.
+[documentation policy](../AGENTS.md#documentation) for how to record a new choice.

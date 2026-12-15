@@ -4,7 +4,7 @@ summary: One in-memory store turns events into per-session state. The latest eve
 
 # Track agent session state
 
-## How it works
+## Behavior
 
 `SessionStore` receives events from the inbox and keeps one record per agent and session ID. Each session's status is
 idle, working, question needed, approval needed, response ready or ended. Turns are correlated by turn ID, and
@@ -54,10 +54,6 @@ event and turn IDs instead of refusing events. Turning tracking off for a provid
 - Delivery health: [integration-health](integration-health.md).
 - Transcript parsing and process-liveness guesses.
 
-## Delivered
-
-- [x] Track concurrent sessions by agent and session ID and clear earlier requests when a new prompt starts.
-
 ## Open work
 
 - After 128 sessions in one run, new sessions are refused even if earlier ones have ended. Restarting Bunlet or turning
@@ -76,7 +72,7 @@ event and turn IDs instead of refusing events. Turning tracking off for a provid
   and [0044](../notch/session-island.md#decisions) narrow the original MVVM guidance. (2026-10-22)
 - **0003. Keep live state in memory, preferences in UserDefaults and assets in Application Support.** The app did not
   need history queries, so SQLite would add migrations. A future quota cache must keep receipt time and any available
-  measurement time. [D2](../telemetry/skill-history.md#decisions) allows SQLite for skill history only. (2026-10-22)
+  measurement time. [D2](../../ROADMAP.md#local-skill-history) allows SQLite for skill history only. (2026-10-22)
 - **0008. Keep event ordering simple, without persistent sequence numbers or replay.** Helper coordination cannot
   establish the agent's real event order. Use Unknown when order is uncertain (replaced 2026-11-28 by 0035).
   (2026-10-22)

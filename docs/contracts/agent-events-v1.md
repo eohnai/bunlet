@@ -10,10 +10,10 @@ This contract defines the helper's message and the receiver's handling rules.
 The helper reads one hook payload and projects only the fields listed below.
 The app's agent adapter translates that projection into a shared session event.
 The shared store applies the ordering rules.
-Quota readings do not use this message ([quota intake](usage-intake.md)).
+Quota readings do not use this message ([quota intake](../specs/notch/allowance-strip.md#quota-readings)).
 
 Version 1 supports the ten hook names in the mapping table. The first seven were exercised in the
-[event investigation](../notes/agent-event-compatibility.md), in controlled runs rather than a normal terminal session.
+[event investigation](#agent-compatibility), in controlled runs rather than a normal terminal session.
 Bunlet installs the last three only for Claude Code.
 `Interrupt`, notifications and MCP elicitation are outside this version.
 A response stop means response ready. It does not mean task success.
@@ -279,3 +279,28 @@ Run `python3 scripts/check-event-contract.py` from the repository root.
 It checks message validation and a small reference state model against independent expected results.
 The checker is a separate model, not the app's own parser, adapter or store. It covers Codex and Claude, the first seven
 hooks and Otty terminals. The Swift tests cover the app's code, including the other agents, hooks and terminals.
+
+## Agent compatibility
+
+The table records the tested versions. Runtime means a controlled run produced the event.
+Documented events still need a runtime check. Use the [fictional examples](../notes/agent-event-examples.json)
+to check event handling.
+
+| Capability | Codex 0.163.0 | Claude Code 2.1.306 | Bunlet behavior |
+|---|---|---|---|
+| Start and session identity | **Runtime:** `SessionStart`, `session_id`, `cwd`, `source` | **Runtime:** same fields | Use agent plus source session ID. A folder is not a session ID. |
+| User submitted a turn | **Runtime:** `UserPromptSubmit`, with `turn_id` | **Runtime:** `UserPromptSubmit`, with `prompt_id` | Do not forward prompt text into routine logs. |
+| Permission needed | **Runtime:** `PermissionRequest` before the host approval request. The tool was `Bash` | **Runtime:** `PermissionRequest` before the host approval request. The tool was `Write` | The probe hook returned `{}`. The test host denied the request. No test write occurred. |
+| Response ready | **Runtime:** `Stop`, including after a denied command | **Runtime:** `Stop`, including after a denied write | A stopped response does not prove task success. |
+| Structured question opens | **Runtime:** `PreToolUse` with `tool_name: request_user_input`. The host then requested the question | **Runtime:** `PreToolUse` with `tool_name: AskUserQuestion`. Claude also sent `PermissionRequest` for that tool | Classify the tool before treating a permission event as command approval. |
+| Structured question resolves | **Runtime:** `PostToolUse` after the host supplied an answer | **Runtime:** `PostToolUse` after the host supplied an answer | Preserve tool identity to match question opening and resolution. |
+| Question availability | **Runtime:** exercised with the isolated default-mode feature enabled | **Runtime:** the question reached hooks with a streaming permission host. Plain print mode did not expose it | Do not promise the same question coverage for every launch mode. |
+| Ordinary prose question | **Unverified:** no dedicated event established | **Unverified:** no dedicated event established | Keep the response-ready label when a response contains an ordinary question. |
+| Graceful end | **Runtime:** `SessionEnd` after archiving each test thread | **Runtime:** `SessionEnd` after each print process finished | Abrupt process loss was not tested. Missing end events cannot prove continued activity. |
+| Interruption | **Installed/documented:** `Interrupt` exists. The check did not trigger it | **Unverified:** no interruption hook was exercised | Do not infer reliable interruption detection from `Stop`. |
+| Failure-specific end | **Unverified:** no failure hook established by these checks | **Installed/documented:** `StopFailure`. The check did not trigger it | Failure handling needs its own adapter checks. |
+| Delayed notifications and MCP questions | No `Notification` or `Elicitation` member in the installed hook event enum | **Documented:** `Notification`, `Elicitation`, and `ElicitationResult`. The check did not trigger these events | Do not treat a notification or MCP question as runtime verified here. |
+
+The generated Codex enum contains `preToolUse`, `permissionRequest`, `postToolUse`, `preCompact`, `postCompact`,
+`sessionStart`, `sessionEnd`, `userPromptSubmit`, `subagentStart`, `subagentStop`, `stop`, and `interrupt`.
+These protocol names differ in capitalization from hook configuration names.
