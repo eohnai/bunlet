@@ -34,6 +34,8 @@ OpenCode is observed through one owned plugin file, `~/.config/opencode/plugins/
 
 ## Next
 
+See the [roadmap](ROADMAP.md) for proposed features and the decisions behind their priority.
+
 1. Run `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer bash scripts/run.sh` and inspect the revamped UI on
    screen: island spring open/close, 1:1 rubber-band pet detach and dock highlight, session row hover/selection and
    approval cards, quota popover, and Settings in both Light and Dark macOS appearances.
