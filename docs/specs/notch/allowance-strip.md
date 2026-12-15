@@ -33,7 +33,8 @@ longer confirm does not look current.
 When a Codex limit resets, the badge assumes 100% remains and drops the countdown until the next reading. Usage elsewhere
 can make that figure too high. When a Claude limit resets, the badge drops it and shows the weekly limit, or
 `5h unavailable` if that has passed too ([0041](../usage/claude-allowance.md#decisions)).
-The cache lives in memory. An incoming reading can expire any agent's entries after 24 hours.
+The cache lives in memory and retains each provider's newest successful reading until Bunlet quits, unless cleared by
+sign-out, an unsupported account, an account change, or a non-brief Claude failure.
 
 Hover highlights clickable quota badges and opens a warm translucent popover (solid under Reduce Transparency)
 immediately without taking keyboard focus. The native tooltip delay made it hard to tell whether hovering worked. The
@@ -44,11 +45,11 @@ badge only while it has a listed session.
 ## Delivered
 
 - [x] Show a badge per provider and expose all reported windows, reading age and failures on hover.
+- [x] Retain each provider's newest successful reading in memory until Bunlet quits (no cross-provider 24-hour sweep).
+- [x] Prevent quota row overflow on ultra-narrow widths by falling back to a single badge and then clipping to available width.
 
 ## Open work
 
-- [ ] Decide whether to retain each provider's newest successful reading until Bunlet quits.
-- The row can overflow if even the percentage-only layout is too wide.
 - [ ] Narrow the panel and check both compact badge layouts and the token count on screen.
 - [ ] Close the last session for a provider and check the badge against its cached reading.
 - [ ] Observe a reset and check the badge against the provider-specific reset rules above.
@@ -67,5 +68,8 @@ badge only while it has a listed session.
 - **0036. Keep the last quota reading visible across quiet periods.** The user found a stale label after five
   minutes ambiguous and wanted the last reading to stay visible. [0041](../usage/claude-allowance.md#decisions)
   narrows which Claude failures and resets can retain a reading. (2026-11-28)
-- **Open:** Should Bunlet keep each provider's newest successful reading until it quits, while expiring other
-  entries after 24 hours? The current expiry can clear a reading after a long period of inactivity.
+- **Retain each provider's newest successful reading in memory until Bunlet quits.** The previous 24-hour
+  cross-provider sweep could unpredictably drop a quiet provider's last reading whenever another provider reported,
+  causing badges to vanish mid-session. Memory holds at most one entry per provider, so keeping the newest reading
+  until quit is bounded and predictable; sign-out, unsupported accounts, account changes, and non-brief Claude
+  failures still clear stale windows immediately. (2026-12-11)

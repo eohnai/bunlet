@@ -1,4 +1,5 @@
 import SessionState
+import Combine
 import SwiftUI
 
 /// Warm Hardware Companion palette used across the dark notch-welded island.
@@ -43,6 +44,7 @@ struct IslandPhaseIcon: View {
     let animates: Bool
     private var alignment: Alignment = .center
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var lowPowerMode = ProcessInfo.processInfo.isLowPowerModeEnabled
 
     var body: some View {
         ZStack {
@@ -51,7 +53,7 @@ struct IslandPhaseIcon: View {
                 rabbit(IslandPalette.primaryText.opacity(0.92), posture: .calm)
             case .running:
                 rabbit(IslandPalette.workingHare, posture: .calm)
-                    .modifier(WorkingRabbitBreath(enabled: animates && !reduceMotion))
+                    .modifier(WorkingRabbitBreath(enabled: animates && !reduceMotion && !lowPowerMode))
             case .attention:
                 rabbit(IslandPalette.attentionHare, posture: .perked)
                     .overlay(alignment: .topTrailing) {
@@ -70,6 +72,11 @@ struct IslandPhaseIcon: View {
             }
         }
         .frame(width: size, height: size, alignment: alignment)
+        // macOS can post the power-state change on any thread; view state changes on the main thread.
+        .onReceive(NotificationCenter.default.publisher(for: .NSProcessInfoPowerStateDidChange)
+            .receive(on: DispatchQueue.main)) { _ in
+            lowPowerMode = ProcessInfo.processInfo.isLowPowerModeEnabled
+        }
         .accessibilityHidden(true)
     }
 

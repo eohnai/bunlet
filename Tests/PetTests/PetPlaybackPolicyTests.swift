@@ -62,4 +62,15 @@ struct PetPlaybackPolicyTests {
             #expect(policy.frame(at: elapsed) == "first")
         }
     }
+
+    @Test func lowPowerModeRetainsFirstFrame() throws {
+        let animation = try #require(PetAnimation(frames: ["first", "second"], frameDurationMs: 250))
+        let policy = PetPlaybackPolicy(animation: animation, isVisible: true,
+                                       isSleeping: false, reduceMotion: false, lowPowerMode: true)
+
+        #expect(!policy.shouldAnimate)
+        for elapsed in [0.0, 0.25, 0.75, 100.25] {
+            #expect(policy.frame(at: elapsed) == "first")
+        }
+    }
 }

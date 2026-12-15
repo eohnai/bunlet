@@ -31,6 +31,8 @@ final class NotchPanelController: NSObject, AppFeatureService, NSWindowDelegate 
     private var startedAtNs: UInt64 = 0
     private var visibility = IslandVisibility.unavailable
     private var revealedByHover = false
+    /// True while the open island was opened by an alert rather than by the user. Only such an island closes on a reminder.
+    private var openedByAlert = false
     private var activityObservation: ObservationLoop<UInt64?>?
     private var notificationObservation: ObservationLoop<[SessionSnapshot]>?
     private var lastSessions: [SessionSnapshot] = []
@@ -424,7 +426,8 @@ final class NotchPanelController: NSObject, AppFeatureService, NSWindowDelegate 
     }
 
     func setExpanded(_ expanded: Bool, restoreFocus: Bool = true) {
-        // Opening an island that an alert already opened keeps it open.
+        // Opening an island that an alert already opened keeps it open, and makes it the user's.
+        openedByAlert = false
         handleTiming(.cancel(.reminder))
         guard state.expanded != expanded else { return }
         handleTiming(.cancel(.hover))
@@ -583,17 +586,13 @@ final class NotchPanelController: NSObject, AppFeatureService, NSWindowDelegate 
                                         frontmostBundleID: NSWorkspace.shared.frontmostApplication?.bundleIdentifier)
         else { return }
         if panelRows.contains(where: { $0.key == notification.key }) { state.selectedSession = notification.key }
-        setExpanded(true)
-        // After opening, because opening ends any earlier reminder.
-        handleTiming(.alertShown(answerable: isAnswerable(notification), reminder: .seconds(settings.reminderSeconds)))
-    }
-
-    /// A request the user can answer here stays open; terminal-only requests close on their own.
-    private func isAnswerable(_ notification: IslandNotification) -> Bool {
-        guard case .attention(let key) = notification else { return false }
-        return actions?.store.snapshots.contains {
-            SessionKey(agent: $0.offer.provider, sessionID: $0.offer.sessionID) == key && $0.phase == .available
-        } == true
+        if !state.expanded {
+            setExpanded(true)
+            openedByAlert = true
+        }
+        handleTiming(.alertShown(openedByAlert: openedByAlert,
+                                 answerable: notification.isAnswerable(in: actions?.store.snapshots ?? []),
+                                 reminder: .seconds(settings.reminderSeconds)))
     }
 
     private func islandContains(_ screenPoint: NSPoint, closedShape: Bool = false) -> Bool {

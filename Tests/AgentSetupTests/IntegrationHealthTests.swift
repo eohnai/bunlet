@@ -136,6 +136,14 @@ struct IntegrationHealthProbeTests {
         #expect(evidence.version == .reported("0.169.0"))
     }
 
+    @Test func versionProbeDoesNotTimeOutWhenAChildHoldsStdoutOpen() async throws {
+        let fixture = try IntegrationHealthFixture()
+        let executable = try fixture.executable("(/bin/sleep 5) &\nprintf 'codex-cli 0.169.0\\n'")
+        let evidence = await IntegrationHealthProbe.inspect(agent: .codex, executableURL: executable,
+                                                            configurationURL: nil, helperURL: nil)
+        #expect(evidence.version == .reported("0.169.0"))
+    }
+
     @Test
     func configurationProbeRejectsUnreadableAndUnrecognizedInputs() async throws {
         let fixture = try IntegrationHealthFixture()

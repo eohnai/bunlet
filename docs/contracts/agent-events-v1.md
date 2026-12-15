@@ -117,7 +117,7 @@ It never logs or saves them, or uses them as lifecycle or health evidence.
 | `PostToolUse` | Tool finished | Clears only a matching request |
 | `Stop` | Response ready | Clears requests only for the matching current turn |
 | `SessionEnd` | Session ended | Creates a terminal record for this app run |
-| `StopFailure` | Response ready, marked as failed | Claude and Antigravity only. Without a turn ID it changes nothing |
+| `StopFailure` | Response ready, marked as failed | Claude and Antigravity only. A Claude failure without a turn ID changes nothing; Antigravity sends no turn IDs, so its failure ends the current turn |
 | `SubagentStart`, `SubagentStop` | A subagent started or stopped | Changes only the running count on a live session |
 
 Codex `request_user_input` and Claude `AskUserQuestion` identify structured questions.
@@ -187,7 +187,7 @@ Apply these rules in order:
 | `PostToolUse` | Close its request as described above. The session is working if no requests remain |
 | `PostToolUse` after a stop | A late copy. The app leaves state unchanged |
 | `Stop`, for any turn or none | Response ready. Close every request |
-| `StopFailure` with a turn ID | Response ready, marked as failed. Close every request |
+| `StopFailure` with a turn ID, or from Antigravity | Response ready, marked as failed. Close every request |
 
 Question requests take priority over approval requests when both are open.
 A session first seen in the middle of a turn takes its state from that event.

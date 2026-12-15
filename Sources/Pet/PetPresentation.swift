@@ -43,17 +43,19 @@ public struct PetPlaybackPolicy: Sendable {
     private let isVisible: Bool
     private let isSleeping: Bool
     private let reduceMotion: Bool
+    private let lowPowerMode: Bool
 
-    public init(animation: PetAnimation, isVisible: Bool, isSleeping: Bool, reduceMotion: Bool) {
+    public init(animation: PetAnimation, isVisible: Bool, isSleeping: Bool, reduceMotion: Bool, lowPowerMode: Bool = false) {
         self.animation = animation
         self.isVisible = isVisible
         self.isSleeping = isSleeping
         self.reduceMotion = reduceMotion
+        self.lowPowerMode = lowPowerMode
     }
 
     /// The caller should schedule updates only while this is true.
     public var shouldAnimate: Bool {
-        animation.frames.count > 1 && isVisible && !isSleeping && !reduceMotion
+        animation.frames.count > 1 && isVisible && !isSleeping && !reduceMotion && !lowPowerMode
     }
 
     /// The caller supplies monotonic elapsed seconds since playback started or resumed.

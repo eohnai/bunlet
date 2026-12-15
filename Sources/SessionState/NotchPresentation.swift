@@ -98,6 +98,21 @@ public enum NotchPresentation {
         }
     }
 
+    /// Milliseconds until the soonest listed session ages out under `limitMinutes`, or nil when none can expire.
+    public static func nextCleanupDelayMs(_ listed: [SessionSnapshot], limitMinutes: Int, nowMs: Int64) -> Int64? {
+        let limitMs = Int64(limitMinutes) * 60_000
+        var soonest: Int64?
+        for session in listed {
+            if session.status == .questionNeeded || session.status == .approvalNeeded || !session.pendingRequests.isEmpty {
+                continue
+            }
+            guard let receipt = session.receiptWallMs else { continue }
+            let remaining = max(1, (receipt + limitMs + 1) - nowMs)
+            soonest = soonest.map { min($0, remaining) } ?? remaining
+        }
+        return soonest
+    }
+
     /// Decision 0030: a session removed from the list stays hidden until it reports new activity.
     /// `removed` holds each removed session's receipt time when it was removed; nil means none was observed.
     public static func withoutRemoved(_ sessions: [SessionSnapshot],

@@ -85,7 +85,6 @@ the work it starts.
 ## Code style
 
 - Use no force unwraps outside tests. Use `guard let` and return a bounded result instead.
-  **Not yet:** one remains, in `EventBridgeServer.start`. Remove it when you next change that code.
 - Write one statement per line.
   **Not yet:** a few older lines still join two. Split them when you next change them.
 - Comment the reason for a rule, not what the code does.

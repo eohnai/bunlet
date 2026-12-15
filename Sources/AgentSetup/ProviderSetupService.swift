@@ -43,9 +43,12 @@ public struct ProviderSetupService: Sendable {
     // Historical version strings are not evidence of effective policy or enforced hook timeouts.
     public static let qualifiedReleases: [String: CodexHookQualification] = [:]
     private let releases: [String: CodexHookQualification]
+    private let beforeWrite: @Sendable () -> Void
 
-    public init(releases: [String: CodexHookQualification] = ProviderSetupService.qualifiedReleases) {
+    public init(releases: [String: CodexHookQualification] = ProviderSetupService.qualifiedReleases,
+                beforeWrite: @escaping @Sendable () -> Void = {}) {
         self.releases = releases
+        self.beforeWrite = beforeWrite
     }
 
     public func check(_ context: ProviderSetupContext) async -> ProviderSetupInspection {
@@ -123,8 +126,10 @@ public struct ProviderSetupService: Sendable {
         }
         try Task.checkCancellation()
         await progress(.saving)
+        let beforeWrite = self.beforeWrite
         let worker = Task.detached(priority: .utility) {
-            try ProviderHookTransaction(agent: context.agent, scope: context.scope).run(operation, context: context, support: support)
+            beforeWrite()
+            return try ProviderHookTransaction(agent: context.agent, scope: context.scope).run(operation, context: context, support: support)
         }
         let change = try await withTaskCancellationHandler(operation: { try await worker.value }, onCancel: { worker.cancel() })
         try Task.checkCancellation()

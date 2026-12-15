@@ -1,3 +1,4 @@
+import HookReplies
 import SessionState
 
 /// When the island opens or closes by itself: hover-open, leave-to-close and the reminder after an alert.
@@ -22,8 +23,9 @@ struct IslandTiming {
 
     enum Event {
         case pointerChanged, settingsChanged, recheckLeave, outsidePress
-        /// An alert opened the island or arrived while it was open. A request the user can answer here stays open.
-        case alertShown(answerable: Bool, reminder: Duration)
+        /// An alert arrived. A request the user can answer here stays open. `openedByAlert` says the open island was
+        /// opened by an alert, not by the user; an alert never closes an island the user opened.
+        case alertShown(openedByAlert: Bool, answerable: Bool, reminder: Duration)
         case cancel(Countdown)
         case fired(UInt64)
     }
@@ -45,8 +47,10 @@ struct IslandTiming {
         case .outsidePress:
             guard input.expanded else { return [] }
             return cancel(.hover) + cancel(.reminder) + [.close(restoreFocus: false)]
-        case let .alertShown(answerable, reminder):
-            return answerable ? cancel(.reminder) : schedule(.reminder, .closeAfterAlert, after: reminder)
+        case let .alertShown(openedByAlert, answerable, reminder):
+            if answerable { return cancel(.reminder) }
+            guard openedByAlert else { return [] }
+            return schedule(.reminder, .closeAfterAlert, after: reminder)
         case .fired(let id):
             guard let (countdown, due) = pending.first(where: { $0.value.id == id }) else { return [] }
             pending[countdown] = nil
@@ -89,5 +93,15 @@ struct IslandTiming {
 
     private mutating func cancel(_ countdown: Countdown) -> [Effect] {
         pending.removeValue(forKey: countdown) == nil ? [] : [.cancel(countdown)]
+    }
+}
+
+extension IslandNotification {
+    /// A request the user can answer here stays open; terminal-only requests close on their own.
+    func isAnswerable(in actions: [ActionSnapshot]) -> Bool {
+        guard case .attention(let key) = self else { return false }
+        return actions.contains {
+            SessionKey(agent: $0.offer.provider, sessionID: $0.offer.sessionID) == key && $0.phase == .available
+        }
     }
 }

@@ -13,8 +13,8 @@ Bunlet tracks Google Antigravity sessions across the Antigravity 2.0 Desktop App
 `AntigravityEventAdapter` translates camelCase payloads into `HookEnvelopeV1` events:
 - `SessionStart` → `.sessionStart` (using `conversationId` and `cwd` or `workspacePaths[0]`).
 - `PreInvocation` with `invocationNum == 0` → `.userPromptSubmit` with a bounded `lastUserInput` preview; later invocations in the same turn are ignored so the turn timer does not reset.
-- `PostToolUse` → `.postToolUse` with `toolCall.name` and `toolCall.id` (never forwarding arguments).
-- `Stop` → `.stopFailure` when `terminationReason == "ERROR"`, else `.stop`.
+- `PostToolUse` → `.postToolUse` with `toolCall.name` and `toolCall.id`. Bunlet never forwards tool arguments.
+- `Stop` → `.stopFailure` when `terminationReason == "ERROR"`, else `.stop`. The store applies either event to the current turn because Antigravity sends no turn ID.
 - When no terminal or ancestor app is reported, `transcriptPath` / `artifactDirectoryPath` under `antigravity/` falls back to `com.google.antigravity`.
 
 `HookHelper` emits `{}\n` on stdout for Antigravity so strict protojson parsing succeeds without altering any tool or continuation decision.
@@ -36,14 +36,14 @@ Bunlet tracks Google Antigravity sessions across the Antigravity 2.0 Desktop App
 - [x] Add `Agent.antigravity`, `AntigravityEventAdapter` and Antigravity protojson stdout handling in `EventBridge`.
 - [x] Add `AntigravityHookPlanner`, desktop-bundle/CLI discovery and version/config probing in `AgentSetup`.
 - [x] Wire Antigravity into Settings → Agents, Connection Settings, session row badges and focus-aware suppression/return navigation in `BunletApp`.
+- [x] End a turn that stops with `terminationReason == "ERROR"` and mark it **Failed**.
 
 ## Open work
 
 - [ ] Verify end-to-end on this Mac against `/Applications/Antigravity.app` (Connect, prompt preview, turn timer, completion, click-to-return and Remove).
-- [ ] Fix failed turns. Antigravity sends no turn ID, and the store ignores `StopFailure` without one, so a turn that ends
-  with `terminationReason` `ERROR` leaves its row working. Send it as `Stop`, or find a turn identity in the payload.
 
 ## Decisions
 
 - **0047. Start with observation and return navigation only.** Antigravity's `hooks.json` covers App, IDE and CLI from one global file but has no `PermissionRequest` or `AskUserQuestion` hook. Matching Cursor's observation-only model delivers multi-surface tracking first; `Stop`-hook follow-ups stay out of scope for now. (2026-12-09)
+- **Fail the current turn on an Antigravity `ERROR` stop.** Antigravity sends no turn ID, so `SessionStore` used to ignore its `StopFailure` and the row stayed working. The store now accepts `StopFailure` without a turn ID from Antigravity only and applies it to the current turn, as it already does Antigravity's `Stop`, so the failure is no less attributable than a normal stop. A failed turn then shows **Failed** and plays the failure sound. Sending the error as a plain `Stop` was tried first and rejected by the user, because it showed a failed turn as a normal response. Claude still needs a turn ID, because it sends one and has subagents whose failures could otherwise end the parent's turn. (2026-12-11)
 - **Omit `PreToolUse` from Bunlet's Antigravity hooks instead of emitting a permission decision.** Antigravity's `PreToolUse` contract requires `decision` (`"allow"`, `"deny"`, `"ask"`, or `"force_ask"`): emitting `{}` denied every tool call in live Antigravity runs, emitting `"allow"` would bypass permission prompts, and emitting `"ask"` would prompt on every tool. Observing `SessionStart`, `PreInvocation`, `PostToolUse` and `Stop` keeps `{}` valid everywhere without interfering with tool permissions. (2026-12-13)

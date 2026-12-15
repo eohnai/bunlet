@@ -35,11 +35,13 @@ durations keep their own labels.
 ## Delivered
 
 - [x] Read limits from the Codex App Server at startup and refresh them while a Codex session is active.
+- [x] Clear the previous account's quota when a reading reports a different account or sign-out.
 
 ## Open work
 
-- [ ] Reread the full snapshot when the App Server sends a rate-limit update notification.
-- [ ] Handle account changes without displaying the previous account's quota.
+- [ ] Reread the full snapshot when the App Server sends a rate-limit update notification. Each read is a short,
+  one-shot exchange that ends at the first reading, so this needs a connection kept open while Codex is active.
+- [ ] Handle an account switch inside a Codex session without waiting for the next read.
 - [ ] Check reconnects, sparse updates and account changes against a live Codex App Server.
 
 ## Decisions
@@ -54,3 +56,7 @@ durations keep their own labels.
 - **D5. Use one `ObservationLoop` around `withObservationTracking` outside views.** Polling must follow sessions even
   if the UI is hidden. This keeps the store API intact on macOS 14 and observes the final value from each main-actor
   turn. (2026-10-31)
+- **Clear quota on account change or sign-out.** A previous account's numbers must never show as the current
+  account's. `UsageStore` drops the previous windows when any provider reports `.signedOut`, `.unsupportedAccount` or
+  a changed non-nil `accountID`. Handling App Server notifications was tried and withdrawn: reads end at the first
+  reading, so a notification almost never arrived in time and only delayed it. (2026-12-11)

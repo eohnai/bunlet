@@ -45,6 +45,7 @@ coverage, read test results and compute the Required result. Build archives are 
 
 - [x] Check Swift file lengths and direct folder counts with the local size command and wire it into the Workflow job.
 - [x] Run workflow validation, Swift tests, packaging, helper and contract checks behind the Required job.
+- [x] Stabilize `versionProbeBoundsItsProcessAndOutput(agent: .codex)` and `connectsAndRemovesHooksFromCleanDesktopConfiguration(agent: .claude)` in the parallel suite by setting `FD_CLOEXEC` on probe pipes, handling exited children whose pipe stays open, and avoiding `.utility` priority starvation.
 
 ## Open work
 
@@ -57,11 +58,6 @@ coverage, read test results and compute the Required result. Build archives are 
 - [ ] Add secret and dependency scanning.
 - [ ] Check app startup in CI.
 - [ ] Set up repository merge gates for the strict Required result.
-
-Two tests pass in isolation but fail intermittently during parallel runs on a busy machine.
-
-- [ ] Stabilize `versionProbeBoundsItsProcessAndOutput(agent: .codex)` in the parallel suite.
-- [ ] Stabilize `connectsAndRemovesHooksFromCleanDesktopConfiguration(agent: .claude)` in the parallel suite.
 
 - The Settings page renders hold the main actor for 10 to 15 seconds on a CI machine. A test that waits for main-actor
   work needs a limit well above that, such as 60 seconds. It returns as soon as the work is done.

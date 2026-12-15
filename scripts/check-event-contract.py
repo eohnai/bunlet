@@ -60,6 +60,57 @@ def valid_string(value: object, limit: int) -> bool:
         return False
 
 
+def valid_digits(value: object) -> bool:
+    return isinstance(value, str) and 1 <= len(value) <= 9 and value.isascii() and value.isdigit()
+
+
+def valid_socket_path(value: object) -> bool:
+    return isinstance(value, str) and value.startswith("/") and valid_string(value, 1024)
+
+
+def valid_bundle_id(value: object) -> bool:
+    return (isinstance(value, str) and 0 < len(value.encode("utf-8")) <= 128 and "." in value
+            and all(c.isascii() and (c.isalnum() or c in ".-") for c in value))
+
+
+def valid_terminal(terminal: object) -> bool:
+    if type(terminal) is not dict:
+        return False
+    if not {"kind", "pane_selector"} <= terminal.keys() <= {"kind", "pane_selector", "socket", "app"}:
+        return False
+    kind, selector = terminal["kind"], terminal["pane_selector"]
+    sock, app = terminal.get("socket"), terminal.get("app")
+    if "socket" in terminal and not isinstance(sock, str):
+        return False
+    if "app" in terminal and not valid_bundle_id(app):
+        return False
+    if kind == "otty":
+        return sock is None and app is None and valid_string(selector, 256)
+    if kind == "tmux":
+        return (sock is not None and valid_socket_path(sock)
+                and isinstance(selector, str) and selector.startswith("%") and valid_digits(selector[1:]))
+    if kind == "apple_terminal":
+        if sock is not None or app is not None or not isinstance(selector, str) or not selector.startswith("/dev/ttys"):
+            return False
+        digits = selector[len("/dev/ttys"):]
+        return 1 <= len(digits) <= 4 and digits.isascii() and digits.isdigit()
+    if kind == "iterm":
+        if sock is not None or app is not None or not isinstance(selector, str) or len(selector.encode("utf-8")) != 36:
+            return False
+        try:
+            uuid.UUID(selector)
+            return True
+        except ValueError:
+            return False
+    if kind == "wezterm":
+        return sock is None and app is None and valid_digits(selector)
+    if kind == "kitty":
+        return sock is not None and valid_socket_path(sock) and app is None and valid_digits(selector)
+    if kind in ("editor", "app"):
+        return sock is None and app is None and valid_bundle_id(selector)
+    return False
+
+
 def decode_frame(frame: bytes) -> dict:
     if len(frame) > POLICY["frame_bytes"]:
         reject("frame_too_large")
@@ -117,12 +168,8 @@ def decode_frame(frame: bytes) -> dict:
             reject("tool_name")
     elif "tool_name" in message or "tool_use_id" in message:
         reject("tool_fields")
-    if "terminal" in message:
-        terminal = message["terminal"]
-        if (type(terminal) is not dict or terminal.keys() != {"kind", "pane_selector"}
-                or terminal["kind"] != "otty"
-                or not valid_string(terminal["pane_selector"], 256)):
-            reject("terminal")
+    if "terminal" in message and not valid_terminal(message["terminal"]):
+        reject("terminal")
     return message
 
 

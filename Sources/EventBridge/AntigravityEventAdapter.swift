@@ -43,6 +43,7 @@ public enum AntigravityEventAdapter {
             fields["tool_name"] = toolName
             if let toolID = toolCall["id"] { fields["tool_use_id"] = toolID }
         case "Stop":
+            // Antigravity sends no turn ID; SessionStore applies its failure to the current turn, as it does Stop.
             let reason = source["terminationReason"]?.string
             event = reason == "ERROR" ? .stopFailure : .stop
         default:

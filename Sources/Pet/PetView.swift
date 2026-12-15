@@ -1,4 +1,5 @@
 import AppKit
+import Combine
 import SwiftUI
 
 @MainActor
@@ -9,6 +10,7 @@ public struct PetView: View {
     private let isSleeping: Bool
     private let onFrameImage: ((NSImage?) -> Void)?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var lowPowerMode = ProcessInfo.processInfo.isLowPowerModeEnabled
     @State private var elapsedSeconds = 0.0
 
     private struct PlaybackID: Hashable {
@@ -18,6 +20,7 @@ public struct PetView: View {
         let isVisible: Bool
         let isSleeping: Bool
         let reduceMotion: Bool
+        let lowPowerMode: Bool
     }
 
     public init(presentation: PetPresentation, pose: PetPose = .idle,
@@ -30,9 +33,9 @@ public struct PetView: View {
         self.onFrameImage = onFrameImage
     }
 
-    func frame(at elapsedSeconds: Double, reduceMotion: Bool) -> String {
+    func frame(at elapsedSeconds: Double, reduceMotion: Bool, lowPowerMode: Bool = false) -> String {
         PetPlaybackPolicy(animation: presentation.animation(for: pose), isVisible: isVisible,
-                          isSleeping: isSleeping, reduceMotion: reduceMotion).frame(at: elapsedSeconds)
+                          isSleeping: isSleeping, reduceMotion: reduceMotion, lowPowerMode: lowPowerMode).frame(at: elapsedSeconds)
     }
 
     private func image(for frame: String) -> NSImage? {
@@ -45,7 +48,7 @@ public struct PetView: View {
         elapsedSeconds = 0
         let animation = presentation.animation(for: pose)
         let policy = PetPlaybackPolicy(animation: animation, isVisible: isVisible,
-                                       isSleeping: isSleeping, reduceMotion: reduceMotion)
+                                       isSleeping: isSleeping, reduceMotion: reduceMotion, lowPowerMode: lowPowerMode)
         guard policy.shouldAnimate else { return }
         let started = ProcessInfo.processInfo.systemUptime
         while !Task.isCancelled {
@@ -61,7 +64,8 @@ public struct PetView: View {
 
     public var body: some View {
         let animation = presentation.animation(for: pose)
-        let image = image(for: frame(at: elapsedSeconds, reduceMotion: reduceMotion))
+        let currentFrame = frame(at: elapsedSeconds, reduceMotion: reduceMotion, lowPowerMode: lowPowerMode)
+        let image = image(for: currentFrame)
         Group {
             if let image {
                 Image(nsImage: image)
@@ -74,12 +78,20 @@ public struct PetView: View {
                     .accessibilityLabel("Pet artwork unavailable")
             }
         }
-        .onAppear { onFrameImage?(image) }
-        .onChange(of: presentation.id.uuidString + frame(at: elapsedSeconds, reduceMotion: reduceMotion)) { _, _ in onFrameImage?(image) }
+        .onAppear {
+            lowPowerMode = ProcessInfo.processInfo.isLowPowerModeEnabled
+            onFrameImage?(image)
+        }
+        // macOS can post the power-state change on any thread; view state changes on the main thread.
+        .onReceive(NotificationCenter.default.publisher(for: .NSProcessInfoPowerStateDidChange)
+            .receive(on: DispatchQueue.main)) { _ in
+            lowPowerMode = ProcessInfo.processInfo.isLowPowerModeEnabled
+        }
+        .onChange(of: presentation.id.uuidString + currentFrame) { _, _ in onFrameImage?(image) }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(image == nil ? "Pet artwork unavailable" : presentation.name)
         .task(id: PlaybackID(presentationID: presentation.id, frames: animation.frames, frameDurationMs: animation.frameDurationMs,
-                             isVisible: isVisible, isSleeping: isSleeping, reduceMotion: reduceMotion)) {
+                             isVisible: isVisible, isSleeping: isSleeping, reduceMotion: reduceMotion, lowPowerMode: lowPowerMode)) {
             await updatePlayback()
         }
     }

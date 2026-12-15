@@ -34,6 +34,12 @@ struct NotchAllowanceStrip: View {
             row(entries, nowMs: nowMs, density: .full)
             row(entries, nowMs: nowMs, density: .compact)
             row(entries, nowMs: nowMs, density: .percentOnly)
+            if entries.count > 1 {
+                row(Array(entries.prefix(1)), nowMs: nowMs, density: .percentOnly)
+            }
+            row(Array(entries.prefix(1)), nowMs: nowMs, density: .percentOnly)
+                .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
+                .clipped()
         }
     }
 

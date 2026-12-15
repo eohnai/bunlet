@@ -52,4 +52,27 @@ struct FailedTurnTests {
         #expect(!HookEvent.lifecycle(for: .codex).contains(.stopFailure))
         #expect(!HookEvent.lifecycle(for: .cursor).contains(.stopFailure))
     }
+
+    @Test func antigravityErrorStopFailsTheCurrentTurn() throws {
+        let store = SessionStore()
+        let start = try HookEnvelopeV1.project(
+            rawHook: Data("""
+            {"hookEventName":"PreInvocation","conversationId":"conv-err-1","invocationNum":0,"lastUserInput":"run checks"}
+            """.utf8),
+            agent: .antigravity,
+            terminal: nil
+        )
+        let stop = try HookEnvelopeV1.project(
+            rawHook: Data("""
+            {"hookEventName":"Stop","conversationId":"conv-err-1","terminationReason":"ERROR","error":"timeout"}
+            """.utf8),
+            agent: .antigravity,
+            terminal: nil
+        )
+        #expect(store.apply(SessionObservationV1(envelope: start, receiptWallMs: start.observedAtMs, receiptMonotonicNs: 1)) == .applied)
+        #expect(store.sessions.first?.status == .working)
+        #expect(store.apply(SessionObservationV1(envelope: stop, receiptWallMs: stop.observedAtMs + 1, receiptMonotonicNs: 2)) == .applied)
+        #expect(store.sessions.first?.status == .responseReady)
+        #expect(store.sessions.first?.turnFailed == true)
+    }
 }
