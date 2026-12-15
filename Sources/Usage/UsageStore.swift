@@ -83,13 +83,13 @@ public final class UsageStore {
         return true
     }
 
-    /// Ends the previous reading on sign-out, account change, unsupported account, or any non-brief Claude failure (0041).
+    /// Ends the previous reading on sign-out, account change, unsupported account, or a permanent one-shot CLI failure.
     private static func endsReading(_ observation: UsageObservation, previous: UsageObservation) -> Bool {
         if observation.failure == .accountChanged || observation.failure == .signedOut || observation.failure == .unsupportedAccount {
             return true
         }
         if let old = previous.accountID, let new = observation.accountID, old != new { return true }
-        return observation.provider == Agent.claude.rawValue
+        return (observation.provider == Agent.claude.rawValue || observation.provider == Agent.antigravity.rawValue)
             && observation.failure != .timedOut && observation.failure != .sourceUnavailable
     }
 

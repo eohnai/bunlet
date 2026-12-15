@@ -8,7 +8,8 @@ Limits, fallbacks and failure rules for pet reactions, movement and imported art
 The app turns session snapshots into pet moods. The `Pet` module imports no agent types. An open request comes first, then
 working, a failed turn, response ready, ended and idle. Every mood except idle has a text label, so the meaning survives
 artwork that has only an idle frame. The attention pose stays while the pet is dragged. A quiet session is not treated as
-ended. Pausing an agent removes its sessions.
+ended. Pausing an agent removes its sessions. [Pet reactions](../specs/pets/pet.md#decisions) maps the most recent
+working session's tool to the reading, editing or general working mood and defines the optional idle timer.
 
 A completion cue plays for two seconds when a session newly reports a finished response to a prompt that Bunlet saw. It uses
 the complete pose, or idle without one. Sessions that were already finished when the pet started do not cue. Each response

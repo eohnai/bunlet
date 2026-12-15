@@ -19,7 +19,12 @@ struct UsageProcess {
     /// How long the program may take to exit by itself once its input closes. Claude Code saves its own files then.
     var exitGraceMs: UInt64 = 0
 
-    func exchange<Value>(timeoutMs: UInt64, input first: Data, intervalMs: UInt64? = nil,
+    /// A single command can print a multi-line document. Accept it only after a clean exit.
+    func output(timeoutMs: UInt64) async -> Result<Data, UsageFailure> {
+        await exchange(timeoutMs: timeoutMs, input: Data(), document: true) { .finish(.success($0)) }
+    }
+
+    func exchange<Value>(timeoutMs: UInt64, input first: Data, intervalMs: UInt64? = nil, document: Bool = false,
                          receive: (Data) async throws -> Step<Value>) async -> Result<Value, UsageFailure> {
         let process = Process()
         let input = Pipe()
@@ -41,7 +46,7 @@ struct UsageProcess {
         process.arguments = arguments
         process.environment = environment
         if let directoryURL { process.currentDirectoryURL = directoryURL }
-        process.standardInput = input
+        process.standardInput = document ? FileHandle.nullDevice : input as Any
         process.standardOutput = output
         process.standardError = FileHandle.nullDevice
         let start = DispatchTime.now().uptimeNanoseconds
@@ -79,6 +84,7 @@ struct UsageProcess {
                 total += count
                 guard total <= Self.outputLimit else { return .failure(.malformed) }
                 buffer.append(contentsOf: bytes.prefix(count))
+                if document { continue }
                 while let newline = buffer.firstIndex(of: 10) {
                     guard !Task.isCancelled else { return .failure(.sourceUnavailable) }
                     let line = Data(buffer.prefix(upTo: newline))
@@ -99,7 +105,16 @@ struct UsageProcess {
                     } catch { return .failure(.malformed) }
                 }
                 guard buffer.count <= Self.lineLimit else { return .failure(.malformed) }
-            } else if count == 0 { return .failure(.sourceUnavailable) }
+            } else if count == 0 {
+                guard document else { return .failure(.sourceUnavailable) }
+                while process.isRunning {
+                    guard DispatchTime.now().uptimeNanoseconds < deadline else { return .failure(.timedOut) }
+                    do { try await Task.sleep(for: .milliseconds(10)) } catch { return .failure(.sourceUnavailable) }
+                }
+                guard process.terminationStatus == 0 else { return .failure(.sourceUnavailable) }
+                guard case .finish(let result) = try? await receive(buffer) else { return .failure(.malformed) }
+                return result
+            }
             else if errno != EAGAIN && errno != EINTR { return .failure(.sourceUnavailable) }
             guard await waitForIO(reader: readFD, writer: pending.isEmpty ? -1 : writeFD, wake: wake,
                                   until: min(deadline, refresh)) else { return .failure(.sourceUnavailable) }

@@ -25,22 +25,19 @@ inside it takes the pointer. `IslandGeometry` computes the frame.
   a text field is being edited. Keyboard focus alone, as after **Open Sessions**, does not count as typing. Escape
   collapses it.
 - **Open:** the panel is as wide as **Maximum panel width** (724 points by default, 500 to 800) and grows with its content up to 280 points by
-  default. A saved maximum height wins. The top row has the [quota badges](allowance-strip.md) left of the notch, and
-  today's tokens and recent output speed, the list button, **Clear all sessions**, a sound button and **Settings** on the right. Today's tokens show while
-  counting is on ([token statistics](../telemetry/statistics.md)), and clicking them opens **Statistics** in Settings. The sound button switches the same setting as **Sound → Enable sounds**. When a narrow
-  panel has no room beside the notch, the token count is left out. Each side keeps its width when it is empty, so the
-  buttons stay at the right edge when no quota badge shows.
-- **Activity strip.** Enable it in **Island & Display → Activity**. A 32-point row between the header and the
-  scrolling session list shows CPU, GPU, RAM and output tokens per second. Each item can be hidden. Below 560 points
-  RAM switches from used and total GiB to a percentage. Unavailable readings show a dash. Output requires local
-  counting in [Statistics](../telemetry/statistics.md), which opens when you click the row. The header keeps today’s
-  count and omits speed while the strip is enabled. Turning off all items removes the row and keeps speed hidden.
-  Turning off the strip restores the usual header. The pill stays unchanged.
+  default. A saved maximum height wins. Today's token count opens Statistics from the left of the notch when counting is on.
+  The right side holds the session menu, sound and Settings. Empty sides keep their width.
+- **Activity bar.** Under **Island & Display → Activity bar**, choose Minimal (available limits), Balanced
+  (adds RAM and output speed) or Developer (also CPU and GPU). Choose Custom to add estimated cost or reorder readings.
+  Custom starts from the selected preset and remembers edits across preset changes and launches. A single 32-point row stays above the scrolling list. It hides when empty.
+  [Quota cells](allowance-strip.md) switch between percent left and used. Compact cells omit countdowns and
+  show memory as a percentage. Other readings open [Statistics](../telemetry/statistics.md). Speed needs counting,
+  and cost needs a price. These settings do not turn on counting.
 - **Alerts:** new approvals, questions and completions open the panel without taking focus. Completions, and requests
   with no local reply channel, close after the reminder duration (5 seconds by default) unless the pointer is inside or
   a text field is being edited. A completion does not open the panel
-  while another listed session waits for an answer. Focus-aware suppression applies only when the session's own app
-  is in front.
+  while another listed session waits for an answer. App-level suppression applies when the session's own app
+  is in front. [Alert rules, snoozing and macOS Focus](attention.md) can silence other interruptions.
 - **Pet:** dragging the closed pill downward stretches the pill 1:1 with progressive rubber-band resistance while the
   rabbit mark shifts downward; crossing 50 points fires an alignment haptic (when haptics are on) and pulls the pet out.
   Dragging the detached pet back over the notch shows a subtle dock-target highlight on the closed pill before drop.
@@ -65,20 +62,29 @@ reports new activity. A removed row's request stays open, but the approve, alway
 card on an expanded row. Hiding, the pet panel and the pet's mood use the complete listed set. While the island is open, adding or removing a row
 can enable or disable the configured shortcut as the list crosses two visible sessions.
 
-**Project groups.** The open island groups rows by their reported working directory across agents. Headers show the
+**Session view options.** The open island groups rows by their reported working directory across agents. Headers show the
 folder name and session count. Hovering the header shows the path. Sessions without a directory share **Project not
-observed**. The list button switches to a flat list and remembers the choice across launches. Groups appear in the
+observed**. Use the list menu to group by project or agent, switch to a flat list or clear
+all sessions. Bunlet remembers the grouping choice across launches. Groups appear in the
 order of their highest-priority session. Within each project, and across the flat list, sessions follow the order
 below.
 
-Click a project header to collapse or expand it. The group keeps its count when collapsed. The closed pill count,
+Click a group header to collapse or expand it. The group keeps its count when collapsed. The closed pill count,
 **Hide when no sessions** and **Clear all sessions** include collapsed sessions. Selection, return, switch-session and
 permission shortcuts use only rows shown in the current layout. Switching to flat mode shows every listed row.
 Returning to grouped mode restores the collapsed projects for this run. A new approval or question expands its
-project, even when automatic panel opening is off. A user can collapse it again while the request is pending.
+project and agent groups, even when automatic panel opening is off. A user can collapse it again while the request is pending.
 Another request in that project expands it again. Ordinary updates and completions leave the group as chosen.
 
-**Order.** Sessions waiting for an approval or answer come first, then response ready, working, idle, and ended last.
+**Settings → Statistics → Developer** contains [builds and reviews](developer-status.md) and service health.
+
+**Check service status** requests the public status summaries from status.openai.com and status.claude.com on
+each click. The time is the local check time. Results cover each service as a whole. A failed check shows
+Unavailable. The requests carry no session data, cookies or account credentials.
+
+**Order.** Sessions waiting for an approval or answer come first. Within waiting and ordinary sessions, pins come
+first. Otherwise the order is response ready, working, idle, then ended. Pin from the row menu or details.
+Pins are shared with the desktop monitor and expire when rows leave the list or Bunlet quits.
 There is no unknown state ([0035](../sessions/session-state.md#decisions)). The selected session stays selected while updates arrive. When its row leaves, the first
 row shown in the panel is selected. With every group collapsed, there is no selection.
 
@@ -112,14 +118,15 @@ row shown in the panel is selected. With every group collapsed, there is no sele
 
 ## Decisions
 
-- **Keep activity separate from the camera and session controls.** The optional strip stays above the scrolling
-  list and counts toward the existing panel height limit. Compact memory preserves all four readings at the narrowest
-  size. It shares one sampler with Statistics so simultaneous views do not duplicate work. Its switches control only
-  presentation and system sampling. Only the Statistics counter switch permits reading local sessions. (2026-12-15)
+- **Keep one visible order.** Project and agent groups share the same selection, pin set and shortcuts as the flat
+  list. Preserve the previous flat or project preference on upgrade. Pending work stays ahead of ordinary pins so
+  a pinned session cannot displace the next approval.
+- **Keep one activity bar.** The session list already shows pending work. Put history and developer checks in
+  Statistics to keep sessions visible. Share one Mac sampler across surfaces. Keep the default width at 724 points
+  and adapt the readings to available space without adding a second row. Keep the header stable as counters change.
+- **Use a shared system type scale.** Project titles use 13 points, readings and previews 12, supporting labels 11.
+  Tabular numerals keep timers and measurements steady without changing the typeface of words.
 
-- **Default to a 724-point panel.** Two quota badges with countdowns need 234 points.
-  A six-point gap leaves room for both labels. Below about 700 points, the badges hide the countdowns.
-  [0037](../settings/settings.md#decisions) lets users set the maximum width. (2026-11-28)
 - **Add 56 points to the notch width when closed.** The icon needs 26 of the 28 points on its side. (2026-12-03)
 - **0017. Keep the pill, panel, Settings and pet in the native app.** This preserves the tested Swift behavior.
   The [interface direction](#interface-direction) replaced the original styling on 2026-12-10. (2026-11-12)
@@ -155,7 +162,7 @@ use Bunlet's Warm Hardware Companion design.
 ### Session and quota states
 
 - Give each session state a distinct appearance and a native label. Omit Unknown.
-- Show the last quota reading and its age in the popup. Missing data must never look like zero remaining.
+- Show quota pace inline. Keep the session list visible on hover. Missing data must never look like zero remaining.
 - Show monitoring, hook connection, health checks and session activity separately.
   An agent can be connected without an active session.
 - Show only actions the channel supports. Tell users when they need to reply in the terminal.

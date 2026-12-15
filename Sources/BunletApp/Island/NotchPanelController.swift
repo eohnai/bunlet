@@ -22,6 +22,7 @@ final class NotchPanelController: NSObject, AppFeatureService, NSWindowDelegate 
     private var pointerDown = false
     private var pointerInside = false
     private var pillDragStart: NSPoint?
+    var onTogglePet: (() -> Void)?
     /// Returns true when a pet took over the drag; the island then hides for the pet.
     private let onPillDragOut: () -> Bool
     private var timing = IslandTiming()
@@ -77,6 +78,7 @@ final class NotchPanelController: NSObject, AppFeatureService, NSWindowDelegate 
                 isVisible: visible, isSleeping: asleep, navigation: navigation, actions: actions, replies: replies, tokens: tokens,
                 beginInput: { [weak self] in self?.beginInput() }, endInput: { [weak self] in self?.endInput() },
                 onOpenSettings: onOpenSettings, onOpenStatistics: onOpenStatistics, settings: settings)
+                .environment(settings.alerts)
         })
         updatePlacement()
     }
@@ -178,13 +180,10 @@ final class NotchPanelController: NSObject, AppFeatureService, NSWindowDelegate 
         // Hiding in fullscreen follows which app is in front.
         workspace.publisher(for: NSWorkspace.didActivateApplicationNotification)
             .receive(on: DispatchQueue.main).sink { [weak self] _ in
-                MainActor.assumeIsolated { if self?.settings.hideWhenFullscreen == true { self?.updateVisibility() } }
-            }.store(in: &subscriptions)
-        workspace.publisher(for: NSWorkspace.didActivateApplicationNotification)
-            .receive(on: DispatchQueue.main).sink { [weak self] _ in
                 MainActor.assumeIsolated {
-                    guard let self, self.settings.islandDisplay == .automatic else { return }
-                    self.recover()
+                    guard let self else { return }
+                    if self.settings.hideWhenFullscreen { self.updateVisibility() }
+                    if self.settings.islandDisplay == .automatic { self.recover() }
                 }
             }.store(in: &subscriptions)
         shortcutObservation = Self.observeShortcutInputs(settings: settings, actions: actions,
@@ -468,6 +467,7 @@ final class NotchPanelController: NSObject, AppFeatureService, NSWindowDelegate 
         let live = running && !sleeping
         let open = live && !hiddenForPet && state.expanded
         bind(.toggleIsland, when: live) { [weak self] in self?.toggleIsland() }
+        if let onTogglePet { bind(.togglePet, when: live, action: onTogglePet) }
         // While the panel has keyboard focus its own Escape handling applies.
         bind(.collapse, when: open && !state.hasKeyboardFocus) { [weak self] in self?.setExpanded(false) }
         let answerable = open && availablePermission != nil
@@ -567,15 +567,8 @@ final class NotchPanelController: NSObject, AppFeatureService, NSWindowDelegate 
         defer { lastSessions = sessions }
         state.updateCollapsedProjects(previous: lastSessions, listed: settings.visibleSessions(sessions))
         updateVisibility()
-        guard running, !sleeping else { return }
-        if !IslandAutoOpen.newSessions(previous: lastSessions, current: sessions).isEmpty { settings.play(.sessionStart) }
-        guard let notification = IslandNotification.next(previous: lastSessions, current: sessions) else { return }
-        switch notification {
-        case .attention: settings.play(.actionNeeded)
-        case .completed(let key):
-            let failed = sessions.contains { $0.key == key && $0.turnFailed }
-            settings.play(failed ? .taskFailed : .taskComplete)
-        }
+        guard running, let notification = settings.alerts.route(previous: lastSessions, current: sessions,
+                                                           sleeping: sleeping, settings: settings) else { return }
         guard !hiddenForPet,
               IslandVisibility.allowsAutomaticExpansion(alwaysHide: settings.alwaysHide, expanded: state.expanded,
                                                         revealedByHover: revealedByHover),

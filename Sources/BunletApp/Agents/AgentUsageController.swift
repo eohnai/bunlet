@@ -22,14 +22,13 @@ final class AgentUsageController: AppFeatureService {
     private var tasks: [Agent: Task<Void, Never>] = [:]
     private var enabledProviders = Set(Agent.allCases)
     private var active: Set<Agent> = []
-    /// When Claude's last good reading is due for a new one. Starting Claude Code costs more than asking Codex, so
-    /// sessions that come and go do not start it again early.
-    private var claudeDue: ContinuousClock.Instant?
+    /// Avoid relaunching one-shot CLIs early when sessions come and go.
+    private var nextRead: [Agent: ContinuousClock.Instant] = [:]
 
     init(store: UsageStore, sessions: SessionStore, reads: [Agent: Read]? = nil) {
         self.store = store
         self.sessions = sessions
-        self.reads = reads ?? [.codex: Self.readCodex, .claude: Self.readClaude]
+        self.reads = reads ?? [.codex: Self.readCodex, .claude: Self.readClaude, .antigravity: Self.readAntigravity]
     }
 
     func start() {
@@ -51,7 +50,7 @@ final class AgentUsageController: AppFeatureService {
         observation = nil
         for agent in reads.keys { cancel(agent) }
         active = []
-        claudeDue = nil
+        nextRead.removeAll()
     }
 
     func setEnabledProviders(_ providers: Set<Agent>) {
@@ -64,7 +63,7 @@ final class AgentUsageController: AppFeatureService {
     /// Settings → Check. Reads at once, whatever the retry delay.
     func readClaudeNow() {
         guard observation != nil, enabledProviders.contains(.claude) else { return }
-        claudeDue = nil
+        nextRead[.claude] = nil
         read(.claude, repeating: active.contains(.claude))
     }
 
@@ -92,7 +91,7 @@ final class AgentUsageController: AppFeatureService {
         tasks[agent] = Task { @MainActor [weak self, store] in
             await previous?.value
             var failures = 0
-            if agent == .claude, let due = self?.claudeDue {
+            if let due = self?.nextRead[agent] {
                 do { try await Task.sleep(until: due, clock: .continuous) } catch { return }
             }
             while !Task.isCancelled {
@@ -112,7 +111,7 @@ final class AgentUsageController: AppFeatureService {
                 guard let observation = latest else { return }
                 if observation.failure != nil { failures += 1 }
                 let delay = Self.delay(after: observation, agent: agent, failures: failures)
-                if agent == .claude { self?.claudeDue = failures == 0 ? .now + delay : nil }
+                if agent != .codex { self?.nextRead[agent] = failures == 0 ? .now + delay : nil }
                 guard repeating else { return }
                 let base = agent == .codex && failures == 0 ? started : ContinuousClock.now
                 do { try await Task.sleep(until: base + delay, clock: .continuous) } catch { return }
@@ -122,7 +121,7 @@ final class AgentUsageController: AppFeatureService {
 
     /// `failures` counts the failed reads in a row, including this one.
     static func delay(after observation: UsageObservation, agent: Agent, failures: Int) -> Duration {
-        guard agent == .claude else {
+        if agent == .codex {
             return .seconds(failures == 0 ? 120 : [5, 15, 30, 60, 120][min(failures, 5) - 1])
         }
         if let failure = observation.failure {
@@ -150,6 +149,14 @@ final class AgentUsageController: AppFeatureService {
             return
         }
         deliver(await ClaudeUsageConnection.read(executableURL: executable))
+    }
+
+    private static func readAntigravity(live: Bool, deliver: Deliver) async {
+        guard let executable = executable(.antigravity, desktopApplication: { _ in nil }) else {
+            deliver(.failed(.antigravity, sourceID: AntigravityUsageProvider.sourceID, .notInstalled))
+            return
+        }
+        deliver(await AntigravityUsageProvider.read(executableURL: executable))
     }
 
     private static func executable(_ agent: Agent, desktopApplication: (String) -> URL?) -> URL? {

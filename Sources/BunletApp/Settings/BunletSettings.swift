@@ -26,7 +26,8 @@ final class BunletSettings {
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored let macMetrics = MacMetricsMonitor()
 
-    var groupSessionsByProject: Bool { didSet { defaults.set(groupSessionsByProject, forKey: Key.groupSessionsByProject) } }
+    let pins = SessionPins()
+    var sessionGrouping: SessionGrouping { didSet { defaults.set(sessionGrouping.rawValue, forKey: Key.grouping) } }
     var expandOnSessionEnd: Bool { didSet { defaults.set(expandOnSessionEnd, forKey: Key.expandOnSessionEnd) } }
     var expandOnActionNeeded: Bool { didSet { defaults.set(expandOnActionNeeded, forKey: Key.expandOnActionNeeded) } }
     var focusAwareSuppression: Bool { didSet { defaults.set(focusAwareSuppression, forKey: Key.focusAware) } }
@@ -37,19 +38,13 @@ final class BunletSettings {
     var panelMaxWidth: Double { didSet { defaults.set(panelMaxWidth, forKey: Key.panelMaxWidth) } }
     var notchWidthExtra: Double { didSet { defaults.set(notchWidthExtra, forKey: Key.notchWidthExtra) } }
     var islandDisplay: IslandDisplay { didSet { defaults.set(islandDisplay.rawValue, forKey: Key.islandDisplay) } }
-    var showClaudeLimits: Bool { didSet { defaults.set(showClaudeLimits, forKey: Key.showClaudeLimits) } }
-    var showCodexLimits: Bool { didSet { defaults.set(showCodexLimits, forKey: Key.showCodexLimits) } }
     /// Today's tokens in the island's top row, while token counting is on (decision 0040).
     var showTokenCount: Bool { didSet { defaults.set(showTokenCount, forKey: Key.showTokenCount) } }
     var activity: IslandActivityOptions {
-        didSet {
-            defaults.set(activity.enabled, forKey: Key.activityEnabled)
-            defaults.set(activity.cpu, forKey: Key.activityCPU)
-            defaults.set(activity.gpu, forKey: Key.activityGPU)
-            defaults.set(activity.memory, forKey: Key.activityMemory)
-            defaults.set(activity.output, forKey: Key.activityOutput)
-        }
+        didSet { activity.save(to: defaults) }
     }
+    let alerts: SessionAlerts
+    let media: CompanionMedia
     var soundEnabled: Bool { didSet { defaults.set(soundEnabled, forKey: Key.soundEnabled) } }
     var soundVolume: Double { didSet { defaults.set(soundVolume, forKey: Key.soundVolume) } }
     private(set) var soundEvents: Set<SoundEvent>
@@ -83,7 +78,8 @@ final class BunletSettings {
                   range.contains(number.doubleValue) else { return fallback }
             return number.doubleValue
         }
-        groupSessionsByProject = bool(Key.groupSessionsByProject, true)
+        sessionGrouping = defaults.string(forKey: Key.grouping).flatMap(SessionGrouping.init)
+            ?? (bool(Key.groupSessionsByProject, true) ? .project : .flat)
         expandOnSessionEnd = bool(Key.expandOnSessionEnd, true)
         expandOnActionNeeded = bool(Key.expandOnActionNeeded, true)
         focusAwareSuppression = bool(Key.focusAware, true)
@@ -95,17 +91,10 @@ final class BunletSettings {
         panelMaxWidth = scalar(Key.panelMaxWidth, in: Self.panelWidthRange, fallback: IslandMetrics.panelMaxWidth)
         notchWidthExtra = scalar(Key.notchWidthExtra, in: Self.notchWidthRange, fallback: Self.defaultNotchWidthExtra)
         islandDisplay = defaults.string(forKey: Key.islandDisplay).flatMap(IslandDisplay.init(rawValue:)) ?? .main
-        showClaudeLimits = bool(Key.showClaudeLimits, true)
-        showCodexLimits = bool(Key.showCodexLimits, true)
         showTokenCount = bool(Key.showTokenCount, true)
-        let initial = IslandActivityOptions()
-        activity = IslandActivityOptions(
-            enabled: bool(Key.activityEnabled, initial.enabled),
-            cpu: bool(Key.activityCPU, initial.cpu),
-            gpu: bool(Key.activityGPU, initial.gpu),
-            memory: bool(Key.activityMemory, initial.memory),
-            output: bool(Key.activityOutput, initial.output)
-        )
+        activity = IslandActivityOptions(defaults: defaults)
+        alerts = SessionAlerts(defaults: defaults)
+        media = CompanionMedia(defaults: defaults)
         soundEnabled = bool(Key.soundEnabled, false)
         let volume = defaults.object(forKey: Key.soundVolume) as? Double ?? 0.7
         soundVolume = (0...1).contains(volume) ? volume : 0.7
@@ -163,6 +152,7 @@ final class BunletSettings {
         let existing = Set(current.map(\.key))
         var kept = removedSessions.filter { existing.contains($0.key) }
         for session in removing { kept[session.key] = .some(session.receiptMonotonicNs) }
+        pins.remove(removing)
         removedSessions = kept
     }
 
@@ -225,9 +215,8 @@ final class BunletSettings {
 
     /// Plays the event's sound if sounds and that event are on.
     func play(_ event: SoundEvent) {
-        guard soundEnabled, soundEvents.contains(event), let sound = NSSound(named: NSSound.Name(event.systemSound)) else { return }
-        sound.volume = Float(soundVolume)
-        sound.play()
+        guard soundEnabled, soundEvents.contains(event) else { return }
+        media.play(event, volume: soundVolume)
     }
 
     // MARK: Launch at login
@@ -253,6 +242,7 @@ final class BunletSettings {
     }
 
     private enum Key {
+        static let grouping = "island.grouping"
         static let groupSessionsByProject = "island.groupSessionsByProject"
         static let expandOnSessionEnd = "island.expandOnSessionEnd"
         static let expandOnActionNeeded = "island.expandOnActionNeeded"
@@ -264,14 +254,7 @@ final class BunletSettings {
         static let panelMaxWidth = "island.panelMaxWidth"
         static let notchWidthExtra = "island.notchWidthExtra"
         static let islandDisplay = "island.display"
-        static let showClaudeLimits = "island.topRow.claudeLimits"
-        static let showCodexLimits = "island.topRow.codexLimits"
         static let showTokenCount = "island.topRow.tokenCount"
-        static let activityEnabled = "island.activity.enabled"
-        static let activityCPU = "island.activity.cpu"
-        static let activityGPU = "island.activity.gpu"
-        static let activityMemory = "island.activity.memory"
-        static let activityOutput = "island.activity.output"
         static let soundEnabled = "sound.enabled"
         static let soundVolume = "sound.volume"
         static let soundEvents = "sound.events"

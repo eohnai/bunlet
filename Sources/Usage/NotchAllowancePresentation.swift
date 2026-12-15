@@ -28,6 +28,21 @@ public struct NotchAllowanceEntry: Equatable, Sendable {
         return isReset ? 100 : window.allowancePercentLeft
     }
 
+    /// The progress bar always measures consumption, even when the number shows percent left.
+    public var usedFraction: Double? {
+        window.map { isReset ? 0 : $0.usedPercent / 100 }
+    }
+
+    /// The marker represents a steady pace from the start of the limit window.
+    public func elapsedFraction(at nowMs: Int64) -> Double? {
+        guard !isReset, let reset = window?.resetsAtMs, reset > nowMs,
+              let minutes = window?.durationMinutes, minutes > 0 else { return nil }
+        let duration = Double(minutes) * 60_000
+        let remaining = Double(UInt64(bitPattern: reset) &- UInt64(bitPattern: nowMs))
+        guard remaining <= duration else { return nil }
+        return (duration - remaining) / duration
+    }
+
     /// Gray only when there is no number to show. An old reading keeps its level color.
     public var color: AllowanceColor {
         guard let percentLeft else { return .gray }
@@ -42,6 +57,19 @@ public struct NotchAllowanceEntry: Equatable, Sendable {
 }
 
 public enum NotchAllowancePresentation {
+    /// Fictional readings for the activity bar preview. These never enter the usage store.
+    public static func previewEntries(nowMs: Int64) -> [NotchAllowanceEntry] {
+        [Agent.claude, .codex, .antigravity].map { provider in
+            let remaining: Int64 = provider == .claude ? 185 : 113
+            let id = provider == .antigravity ? "gemini-5h" : "five_hour"
+            let window = UsageWindow(id: id, usedPercent: provider == .claude ? 24 : 62,
+                                     durationMinutes: 300, resetsAtMs: nowMs + remaining * 60_000)
+            let reading = UsageObservation(provider: provider.rawValue, sourceID: "preview", accountID: nil,
+                                           receivedAtMs: nowMs, measuredAtMs: nowMs, windows: [window], failure: nil)
+            return NotchAllowanceEntry(provider: provider, source: UsageSnapshot(observation: reading), window: window)
+        }
+    }
+
     public static func countdownText(for window: UsageWindow?, at nowMs: Int64) -> String {
         guard let reset = window?.resetsAtMs else { return "—" }
         guard reset > nowMs else { return "0m" }
@@ -64,15 +92,42 @@ public enum NotchAllowancePresentation {
             guard let resetMs = window.resetsAtMs else {
                 return "\(label(for: window)) \(window.allowancePercentLeft)% left, reset time unknown"
             }
-            if resetMs <= nowMs, entry.provider == .claude { return "\(label(for: window)) reset since the last reading" }
+            if resetMs <= nowMs, entry.provider != .codex {
+                return "\(label(for: window)) reset since the last reading"
+            }
             if resetMs <= nowMs { return "\(label(for: window)) 100% left, reset since the last reading" }
             return "\(label(for: window)) \(window.allowancePercentLeft)% left, resets in \(countdownText(for: window, at: nowMs))"
         }
         if lines.isEmpty { lines.append("No limit windows reported") }
+        if let window = entry.window, let forecast = forecast(window, source: source, nowMs: nowMs) {
+            lines.append(forecast)
+        }
         lines.append(ageText(receivedAtMs: source.observation.receivedAtMs, at: nowMs))
         if let failure = source.failure { lines.append("Last read failed: \(failureText(failure))") }
-        if entry.accountUnverified { lines.append("Account unverified") }
         return lines
+    }
+
+    private static func forecast(_ window: UsageWindow, source: UsageSnapshot, nowMs: Int64) -> String? {
+        let reading = source.observation
+        let sample = reading.measuredAtMs ?? reading.receivedAtMs
+        let minute = 60_000.0
+        let age = Double(nowMs) - Double(sample)
+        guard source.failure == nil, reading.failure == nil, sample <= reading.receivedAtMs,
+              reading.receivedAtMs <= nowMs, age >= 0, age <= 15 * minute,
+              let reset = window.resetsAtMs, reset > nowMs, let duration = window.durationMinutes,
+              duration == 300 || duration == 10_080, window.usedPercent > 0, window.usedPercent < 100 else { return nil }
+        let elapsed = Double(duration) * minute - (Double(reset) - Double(sample))
+        guard elapsed >= 15 * minute else { return nil }
+
+        let perHour = window.usedPercent * 60 * minute / elapsed
+        let rate = perHour < 0.1 ? "<0.1" : perHour.formatted(.number.precision(.fractionLength(0...1)))
+        let pace = "\(label(for: window)) avg. \(rate)%/h"
+        let remaining = elapsed * (100 - window.usedPercent) / window.usedPercent - age
+        guard remaining > 0 else { return nil }
+        if remaining >= Double(reset) - Double(nowMs) { return "\(pace) · Likely lasts to reset" }
+        let minutes = Int(remaining / minute)
+        let time = minutes < 1 ? "<1m" : minutes < 60 ? "\(minutes)m" : "\(minutes / 60)h \(minutes % 60)m"
+        return "\(pace) · May run out in \(time)"
     }
 
     /// When Bunlet received the reading. A receipt time in the future reads as just now.
@@ -116,6 +171,12 @@ public enum NotchAllowancePresentation {
     }
 
     public static func label(for window: UsageWindow) -> String {
+        let duration = durationLabel(for: window)
+        guard let group = AntigravityUsageProvider.groupLabel(for: window) else { return duration }
+        return "\(group) \(duration)"
+    }
+
+    private static func durationLabel(for window: UsageWindow) -> String {
         switch window.durationMinutes {
         case 300: return "5h"
         case 10_080: return "7d"
@@ -140,8 +201,8 @@ public enum NotchAllowancePresentation {
                 return left.observation.sourceID.utf8.lexicographicallyPrecedes(right.observation.sourceID.utf8)
             }.first
             var windows = source?.observation.windows ?? []
-            // Claude use elsewhere may already count toward the new window, so a passed limit is not shown (decision 0041).
-            if provider == .claude { windows.removeAll { $0.resetsAtMs.map { $0 <= nowMs } ?? false } }
+            // Only Codex assumes a full balance after reset (decisions 0036 and 0041).
+            if provider != .codex { windows.removeAll { $0.resetsAtMs.map { $0 <= nowMs } ?? false } }
             let window = selectedWindow(windows, provider: provider)
             return NotchAllowanceEntry(provider: provider, source: source, window: window,
                                        isReset: window?.resetsAtMs.map { $0 <= nowMs } ?? false)
@@ -151,6 +212,10 @@ public enum NotchAllowancePresentation {
     private static func selectedWindow(_ windows: [UsageWindow], provider: Agent) -> UsageWindow? {
         let fiveHour = windows.filter { $0.durationMinutes == 300 }
         let matches = fiveHour.isEmpty ? windows.filter { $0.durationMinutes == 10_080 } : fiveHour
+        if provider == .antigravity {
+            // Each model group has its own budget. Surface whichever is closest to exhaustion.
+            return matches.max { ($0.usedPercent, $0.id) < ($1.usedPercent, $1.id) }
+        }
         if provider == .codex {
             let codex = matches.filter { $0.id.hasPrefix("codex/") }
             if !codex.isEmpty { return codex.count == 1 ? codex.first : nil }

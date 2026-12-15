@@ -1,5 +1,7 @@
 # Architecture
 
+The GitHub helper selects workflow results by run number and attempt.
+
 Bunlet is one Swift package with a SwiftUI and AppKit app and three small helper executables. It needs macOS 14 on
 Apple silicon. The only package dependency is Sparkle, linked only in update-enabled builds
 ([0028](specs/settings/software-updates.md#decisions)). Coding rules are in [SWIFT-PRACTICES.md](SWIFT-PRACTICES.md),
@@ -40,7 +42,7 @@ Renaming one can break packaging, installed hooks or saved data, so it needs a d
 | --- | --- | --- |
 | `EventBridge` | Agent and hook identities, the version-1 envelope, per-agent adapters, terminal detection, lossless JSON scanning and the Unix socket | nothing |
 | `SessionState` | `SessionStore`, its inbox, and pure presentation rules: ordering, listing, geometry and alerts | `EventBridge` |
-| `Usage` | `UsageStore`, the Codex and Claude Code quota readers, and the transcript watcher, reader and `TranscriptTokenCounter` | `EventBridge` |
+| `Usage` | `UsageStore`, the Codex, Claude Code and Antigravity quota readers, and the transcript watcher, reader and `TranscriptTokenCounter` | `EventBridge` |
 | `AgentSetup` | Health probes, agent path lookup, setup planners, owned transactions and recovery | `EventBridge` |
 | `HookReplies` | Action requests and replies, per-agent reply formats and the interactive transport | `EventBridge`, `SessionState` |
 | `Pet` | Artwork, packs, imports, preferences, placement and playback rules | nothing |
@@ -52,6 +54,9 @@ The [Settings gallery](specs/settings/settings.md#decisions) reads the current l
 `PetView` for each pose. `PetWindowPlayback` supplies window visibility and sleep state.
 
 `Pet` imports no session or event types. The app translates session snapshots into pet moods.
+`PetSurfaceView` owns the interruptible rest timer. `CompanionMedia` stores imported sounds and closed-state
+icons under `NotchPet/Media` in Application Support. `SessionRecord` keeps the latest eight distinct activity
+changes and an optional Claude context reading in memory.
 The app prepares prompt text for the user's image generator. The [offline importer](specs/pets/custom-artwork.md#decisions)
 checks generated sheets against the requested grid and margins before installing them through the usual pack library.
 
@@ -72,6 +77,7 @@ An event sequence that needs deterministic tests can use a plain Swift state mac
 | [Desktop pet](specs/pets/pet.md#decisions) | Native window controller with observable surface state (`PetSurfaceView` / `PetSurfaceState`). `Pet` owns artwork, placement and playback rules. Dragging and Settings share the docking state. | `PetPanelController` owns the window and drag lifecycle. `PetSessionAdapter` translates session updates into pet reactions. |
 | [Settings](specs/settings/settings.md#decisions) | Direct SwiftUI bindings to `BunletSettings` for ordinary controls. `ProviderMonitoringModel` saves each agent's monitoring choice. The Agents page owns its selection. | `PetSettingsController` hosts the window. Views delegate setup work to the provider controller. |
 | [Provider setup](specs/sessions/codex-setup.md#decisions) | A presentation model with a transactional service. `ProviderSetupController` owns confirmation, progress, cancellation and results. Planners in `AgentSetup` decide edits from configuration and ownership records. | `ProviderSetupService` runs the operation. The transaction holds the writer lock, writes changes and journal entries, and recovers interrupted writes. |
+| [Connection health](specs/sessions/integration-health.md#decisions) | `ConnectionStatus` combines setup, policy and trust with live receiver and delivery evidence. Missing runtimes are neutral. Only Codex reports per-hook trust. | Each setup controller owns a cancellable metadata watch. The watch checks cancellation again on the main actor. `PetAppController` observes status changes through `ConnectionWarnings` and stops it with monitoring. |
 | [Hook intake](specs/sessions/observation-bridge.md#decisions) | An adapter boundary. `EventBridge` validates and normalizes hook messages before delivery. | `AgentServices` owns the receiver and inbox. A generation identifies each start so queued callbacks from older runs can be dropped. The receiver sleeps on its socket and a stop pipe, and reports a failed socket to integration health. |
 | [Sessions](specs/sessions/session-state.md#decisions) | A shared observable store. `SessionStore` owns ordering and lifecycle transitions and publishes one snapshot after applying a batch. The island and pet read that state. | `AgentServices` owns the sleep, wake and clock observers. |
 | [Approvals, questions and follow-ups](specs/actions/local-responses.md#decisions) | A shared request store. `ActionStore` owns phases and drafts. The island and Settings read the same request state. | `LocalActionController` owns reply channels and checks current session evidence on Send. `HookReplies` defines transport and per-agent formats. |
@@ -83,14 +89,25 @@ An event sequence that needs deterministic tests can use a plain Swift state mac
 and reports startup failures so Settings can offer a retry. Controllers observe stores through `ObservationLoop`.
 [Runtime ownership](specs/pets/pet.md#decisions) · [Observation](specs/usage/codex-allowance.md#decisions)
 
-`IslandSessionList` arranges the listed sessions into project sections or a flat list for the open island. The view
-and keyboard actions share its row order. `BunletSettings` stores the layout preference. The switch-session shortcut
+`IslandSessionList` arranges the listed sessions by project, by agent or as a flat list for the open island. The view
+and keyboard actions share its row order. The island passes the section identity to the row builder so project groups can omit the duplicate folder. The island and monitor share `NotchSessionCard`, which shows
+the host in details and keeps the terminal metadata available for navigation. `BunletSettings` stores the layout preference. The switch-session shortcut
 follows whether the open island has at least two visible sessions.
+
+`SessionPins` holds the in-memory keys shared by the island and the movable pet session panel. Session snapshots
+carry bounded recent activity and optional reported context. Visible rows use a cancellable `SessionWorkspace`
+lookup. Approval previews format the supplied input without reading project files.
+`SessionAlerts` applies quiet rules to sounds and panel expansion. [Notifications](specs/notch/attention.md)
+describes Focus authorization. The activity bar shares quota and token stores, including existing signed-in
+[Antigravity CLI](specs/usage/antigravity-allowance.md) readings. The session card leaves tool transitions to
+the history view. Statistics reads retained daily totals and offers user-triggered public service checks.
+[Developer status](specs/notch/developer-status.md) observes local file replacements while visible.
+The separate command-line publishers run only when invoked by the user.
 
 The island window is 760 points wide, or wider when **Maximum panel width** needs more room. The closed shape uses
 the same dimensions for drawing and hit testing. **Notch width** adjusts it and is 0 by default. `IslandVisibility`
 decides whether a closed island shows, waits for the pointer to reveal it, or stays hidden. Hiding uses the full list
-returned by `BunletSettings.visibleSessions`. The open island keeps collapsed project IDs and selection in
+returned by `BunletSettings.visibleSessions`. The open island keeps collapsed group IDs and selection in
 `NotchWindowState`. Its row actions use the visible rows of `IslandSessionList`. For **Auto-hide at idle**,
 `NotchPanelController` measures quiet time from `SessionStore.lastEventReceiptNs`, the receipt time of the last
 accepted event ([0037](specs/settings/settings.md#decisions)).
@@ -114,7 +131,8 @@ at the same start, then every 5 minutes while a Claude session is active
 limits, and both feed `UsageStore` ([quota intake](specs/notch/allowance-strip.md#quota-readings)). `UsageStore` retains each provider's
 newest successful reading in memory until Bunlet quits and clears previous windows on sign-out, unsupported accounts,
 account changes, or non-brief Claude failures. The badge shows the last cached reading with
-windows and reports failed reads in its [hover details](specs/notch/allowance-strip.md#last-reading-and-hover-details).
+windows under the [quota cache rules](specs/notch/allowance-strip.md#last-reading). Quota cells display pace inline.
+`ProviderLogo` caches the five agents’ SVGs for the island, monitor and Settings. OpenCode uses a separate light variant.
 
 **Tokens.** `TokenStatistics` owns the switch in Settings → Statistics. While it is on, `TranscriptWatcher` reports
 changed session files, and `TranscriptTokenCounter` reads only what was added to them, off the main actor. One loop runs
@@ -125,8 +143,8 @@ Startup and calendar day changes expire old history through the same command loo
 
 **[Activity](specs/telemetry/statistics.md#decisions).** The same counter assigns response growth to validated models
 and holds recent output buckets in memory. The Codex file position preserves turn context between incremental reads.
-`TokenStatistics` derives period totals and optional estimates. `BunletSettings` holds the [activity strip](specs/notch/session-island.md#decisions)
-preferences and one `MacMetricsMonitor`. Each visible surface requesting hardware readings registers separately.
+`TokenStatistics` derives period totals and optional estimates. `BunletSettings` holds the [activity bar](specs/notch/session-island.md#decisions)
+preferences and one `MacMetricsMonitor`. `IslandActivityOptions` saves the active preset separately from the custom item selection and order. Each visible surface requesting hardware readings registers separately.
 The first starts a two-second `MacMetricsSampler` loop for Mach counters and optional GPU utilization from IOKit.
 The last to leave cancels it and clears the sample. Output speed uses the token counter independently.
 

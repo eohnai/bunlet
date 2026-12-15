@@ -3,11 +3,7 @@
   "Sources/AgentSetup/HookGroupEdits.swift": 347,
   "Sources/AgentSetup/ProviderHookTransaction.swift": 304,
   "Sources/BunletApp/DesktopPet/PetPanelController.swift": 377,
-  "Sources/BunletApp/Island/NotchPanelController.swift": 651,
-  "Sources/BunletApp/Island/NotchSessionView.swift": 337,
-  "Sources/BunletApp/Settings/Connections/ProviderSetupController.swift": 317,
-  "Sources/EventBridge/HookEnvelopeV1.swift": 465,
-  "Sources/SessionState/SessionStore.swift": 432,
+  "Sources/BunletApp/Island/NotchPanelController.swift": 644,
   "Tests/AgentSetupTests/ProviderSetupServiceTests.swift": 366,
   "Tests/EventBridgeTests/ContractAndSocketTests.swift": 370,
   "Tests/SessionStateTests/SessionStoreTests.swift": 650

@@ -18,6 +18,10 @@ appears only when Claude sends permission suggestions. The card shows bounded to
 and Deny never change saved permissions. Always allow returns Claude's own suggestions unchanged, which can save a rule in
 Claude Code. Other agent policy still applies.
 
+The card shows a file path for edits and lets you expand commands in place. **Show raw input** reveals the
+supplied arguments. Requests without a summary show the raw input directly. Plan requests use the same
+permission controls as other tools.
+
 **Questions.** Claude's `AskUserQuestion` is held at `PreToolUse`. The card shows up to four questions with their
 options, single or multiple choice, and custom text. An answer over 2000 bytes is trimmed, and Submit stays off until
 that answer is edited or replaced by an option. Send returns the original questions with the user's answers.
@@ -53,6 +57,10 @@ failed send keeps the draft and warns that the text may already be in the pane.
   ([0038](../../ROADMAP.md#replies-while-locked)).
 
 ## Decisions
+
+- **Keep permission cards compact.** An edit path and the tool name help identify the request. Leave diff and
+  plan review in the originating app, where the user can see the surrounding code and conversation. The island
+  keeps the original arguments available and never opens the target file.
 
 - **0010. Include local approvals, structured answers and explicit follow-ups in the first release.** The user wanted
   to answer in Bunlet instead of returning to Otty each time and left SSH and cloud support optional. The 2026-11-06

@@ -24,7 +24,7 @@ struct VisibleSessionActionTests {
         let grouped = state.sessionList(fixture.visible, settings: fixture.settings)
         #expect(grouped.sections.map(\.id) == [.project("/first/app"), .project("/second/app"), .project("")])
         #expect(grouped.rows.map(\.key.sessionID) == ["a", "c", "b", "d"])
-        fixture.settings.groupSessionsByProject = false
+        fixture.settings.sessionGrouping = .flat
         let saved = BunletSettings(defaults: fixture.defaults)
         let flat = state.sessionList(fixture.visible, settings: saved)
         #expect(flat.sections.map(\.id) == [.flat])
@@ -66,11 +66,11 @@ struct VisibleSessionActionTests {
         #expect(!IslandVisibility.ListState(fixture.visible).isEmpty)
         #expect(targets == ["a", "b", nil])
 
-        fixture.settings.groupSessionsByProject = false
+        fixture.settings.sessionGrouping = .flat
         try await settle(host)
         #expect(targets.last == "a")
         #expect(list().rows.count == 2)
-        fixture.settings.groupSessionsByProject = true
+        fixture.settings.sessionGrouping = .project
         try await settle(host)
         #expect(list().rows.isEmpty)
     }
@@ -183,6 +183,31 @@ struct VisibleSessionActionTests {
         try await settle(freshHost)
         #expect(fixture.visible.map(\.key.sessionID) == ["b"])
         #expect(afterEnd == fresh.panelContentHeight)
+    }
+
+    @Test func agentGroupsRevealRequestsAndPinsNeverOutrankAttention() throws {
+        let fixture = try Fixture()
+        defer { fixture.cleanUp() }
+        fixture.defaults.set(false, forKey: "island.groupSessionsByProject")
+        #expect(BunletSettings(defaults: fixture.defaults).sessionGrouping == .flat)
+        fixture.settings.sessionGrouping = .agent
+        let saved = BunletSettings(defaults: fixture.defaults)
+        let state = NotchWindowState()
+        try fixture.apply("UserPromptSubmit", to: "a", path: "/first")
+        try fixture.apply("UserPromptSubmit", to: "b", path: "/second")
+        let working = fixture.visible
+        let pin = try #require(working.first { $0.key.sessionID == "b" }?.key)
+        saved.pins.toggle(pin)
+        let list = { state.sessionList(fixture.visible, settings: saved) }
+        #expect(list().sections.map(\.id) == [.agent(.claude)])
+        #expect(list().rows.map(\.key.sessionID) == ["b", "a"])
+        state.toggleProject(.agent(.claude))
+        #expect(list().rows.isEmpty)
+        try fixture.apply("PermissionRequest", to: "a", tool: "Read")
+        state.updateCollapsedProjects(previous: working, listed: fixture.visible)
+        #expect(list().rows.map(\.key.sessionID) == ["a", "b"])
+        saved.removeFromList(working, current: fixture.sessions.sessions)
+        #expect(saved.pins.keys.isEmpty)
     }
 
     private func settle(_ host: NSView? = nil) async throws {

@@ -147,13 +147,21 @@ struct IslandPillView: View {
     let latestPrompt: String?
     var animates = true
     var pullProgress: CGFloat = 0
+    var media: CompanionMedia? = nil
 
     var body: some View {
         let phase = IslandPhase.dominant(sessions)
         HStack(spacing: 6) {
-            IslandPhaseIcon(phase: phase, size: 28, animates: animates, alignment: .leading)
-                .offset(y: pullProgress * 5)
-                .scaleEffect(1 + pullProgress * 0.08)
+            Group {
+                if let image = media?.icon(phase) {
+                    Image(nsImage: image).resizable().scaledToFit().frame(width: 22, height: 22)
+                        .frame(width: 28, height: 28, alignment: .leading).accessibilityHidden(true)
+                } else {
+                    IslandPhaseIcon(phase: phase, size: 28, animates: animates, alignment: .leading)
+                }
+            }
+            .offset(y: pullProgress * 5)
+            .scaleEffect(1 + pullProgress * 0.08)
             if let label = label(phase: phase) {
                 label
                     .font(.system(size: 12, weight: .semibold))

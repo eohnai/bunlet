@@ -35,22 +35,25 @@ resolve through `AppSettingsPage.fromSaved(_:)`, so Settings reopens the right p
   - Sizing (with a header **Reset** button): **Maximum panel height** (200 to 700 points), **Maximum panel width** (500
     to 800 points, default 724), and **Notch width** (0 to 30 points added to the closed pill, default 0). Saved values
     are kept.
-  - Activity controls the [expanded island strip](../notch/session-island.md#decisions). CPU, GPU, memory and
-    output speed start selected. Enabling the strip leaves token counting and the Statistics page gauges unchanged.
-  - Top Info Items: Claude Code and Codex usage limits, today's tokens, and whether usage shows percent left or used.
+  - The [activity bar](../notch/session-island.md#decisions) controls today's tokens, limit display, pace,
+    presets and the order and visibility of readings. Balanced is the default. The preview uses sample data.
 - **Alerts & Sound:**
   - Panel Alerts: expand when a session ends or when action is needed, focus-aware suppression, haptic feedback,
     collapse when the pointer leaves, and reminder duration (3, 5, 10 or 30 seconds).
   - Sound: sound on or off; while enabled, reveals **Volume** and one switch with preview button per event: app launch,
-    session start, task complete, task fails and action needed. Sounds are macOS system sounds. The island's sound button
-    switches sound on or off too.
+    session start, task complete, task fails and action needed. Each event uses its macOS sound by default. **Choose File** accepts
+    WAV or AIFF files up to five seconds and 2 MiB. Preview and alerts share the same sound and volume.
+    The island's sound button switches sound on or off too.
 - **Pet:** represented by Bunlet's lionhead rabbit mark in the sidebar. Contains the **Show pet on desktop** switch, pet
   size from 50% to 150%, and the **Custom Pet** library. Users can import artwork or use **Create with AI** to copy
   a prompt and import a generated PNG. [Custom pet artwork](../pets/custom-artwork.md#decisions)
   describes the formats. Below Custom Pet, Idle, Play, Sleep, Running, Attention, Complete and Drag loop
   together for the selected pet. Missing poses show idle. Single-frame poses stay still.
-- **Shortcuts:** seven rebindable shortcuts: toggle the island, collapse, approve, always allow, deny, jump and switch
-  session. Switch session is available while the island is open with at least two visible sessions.
+  **Idle reactions** selects Quiet, Standard or Playful ([pet reactions](../pets/pet.md#decisions)).
+  **Closed Island Icons** accepts one square PNG per state up to 1,024 pixels and 512 KiB.
+  **Restore Default** removes Bunlet's copy of an icon or sound and restores the built-in choice.
+- **Shortcuts:** the global shortcuts toggle the island and show or dock the pet. The pet shortcut starts unassigned.
+  Panel shortcuts collapse, approve, always allow, deny, jump and switch sessions. Switch session is available while the island is open with at least two visible sessions.
 - **Statistics** shows [token usage and Mac activity](../telemetry/statistics.md#decisions) with separate switches.
 - **About:** Bunlet mark, version and **Check for Updates** ([software updates](software-updates.md)).
 
@@ -72,6 +75,15 @@ the existing resource names and preference keys, and the `NotchPet` folder in Ap
 - Launch at login may be refused for a development build run from a temporary folder. Settings shows the reason.
 
 ## Decisions
+
+- **Keep four activity presets visible.** Balanced is the default. Selecting Custom restores the saved layout or
+  copies the current preset on first use. Only Custom shows the individual toggles and reordering controls. A separate
+  reset would duplicate Balanced and risk erasing a saved layout. Sizing keeps its own Reset control.
+
+- **Keep custom media local and optional.** Bunlet validates files before replacing its own copies under
+  `Application Support/NotchPet/Media`. It stores one file per event or closed island state so users can move the
+  originals. Missing or invalid files fall back to the built-in sounds and rabbit icons. Expanded rows keep their
+  standard status icons. The pet shortcut starts unassigned to preserve existing app shortcuts. (2026-12-15)
 
 - **Loop every pose in Pet settings.** Showing all seven poses together lets users compare the selected artwork
   without triggering desktop reactions. Each preview uses the pet's own timing. Playback stops when the page

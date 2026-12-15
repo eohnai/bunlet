@@ -78,20 +78,20 @@ struct NotchSessionView: View {
             onExpand(false)
             endInput()
         }
+        .onChange(of: sessions.map(\.key)) { settings?.pins.retain(sessions) }
         .onChange(of: list.rows.map(\.key), initial: true) {
             windowState.selectedSession = list.selection(windowState.selectedSession)
         }
     }
 
-    /// A provider's limits show while it has a listed session or a kept reading (decision 0036).
-    private var shownLimitProviders: Set<Agent> {
-        NotchPresentation.activeProviders(sessions).union(usageStore.providersWithReadings).filter { provider in
-            switch provider {
-            case .codex: settings?.showCodexLimits ?? true
-            case .claude: settings?.showClaudeLimits ?? true
-            case .cursor, .antigravity, .opencode: false // These agents report no usage limits to Bunlet.
-            }
+    private var barItems: [ActivityItem] {
+        guard let settings else { return [] }
+        var providers = NotchPresentation.activeProviders(sessions).union(usageStore.providersWithReadings)
+        if !usageStore.snapshots(activeProviders: [.antigravity]).contains(where: { !$0.observation.windows.isEmpty }) {
+            providers.remove(.antigravity)
         }
+        return settings.activity.available(providers: providers, counting: tokens?.isOn == true,
+                                           priced: tokens?.pricePerMillion != nil)
     }
 
     private var latestRunningPrompt: String? {
@@ -103,7 +103,8 @@ struct NotchSessionView: View {
     private var pillLayer: some View {
         Button(action: toggleExpansion) {
             IslandPillView(sessions: sessions, hasNotch: windowState.hasNotch, latestPrompt: latestRunningPrompt,
-                           animates: isVisible && !isSleeping && !expanded, pullProgress: windowState.pillPullProgress)
+                           animates: isVisible && !isSleeping && !expanded, pullProgress: windowState.pillPullProgress,
+                           media: settings?.media)
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Expand sessions")
@@ -113,9 +114,9 @@ struct NotchSessionView: View {
     private var panelLayer: some View {
         VStack(spacing: 0) {
             usageRow
-            if let settings, settings.activity.visible {
-                IslandActivityStrip(settings: settings, tokens: tokens, active: expanded && isVisible && !isSleeping,
-                                    width: windowState.panelWidth, action: onOpenStatistics)
+            if let settings, !barItems.isEmpty {
+                IslandActivityStrip(settings: settings, items: barItems, usage: usageStore, tokens: tokens,
+                                    active: expanded && isVisible && !isSleeping, action: onOpenStatistics)
             }
             Rectangle().fill(IslandPalette.divider).frame(height: 1).padding(.horizontal, 18)
             ScrollView {
@@ -143,86 +144,52 @@ struct NotchSessionView: View {
     }
 
     private var listMaxHeight: CGFloat {
-        let strip = settings?.activity.visible == true ? IslandActivityStrip.height : 0
+        let strip = !barItems.isEmpty ? IslandActivityStrip.height : 0
         return max(0, windowState.panelMaxHeight - headerHeight - 1 - strip)
     }
 
-    /// Sits beside the physical notch: limits on the left; today's tokens and panel actions on the right.
+    /// Sits beside the physical notch: today’s tokens on the left, session controls on the right.
     private var usageRow: some View {
         let inset: CGFloat = 18
         let contentWidth = max(0, windowState.panelWidth - 2 * inset)
         let notchWidth = windowState.hasNotch ? min(windowState.notchWidth, contentWidth) : 0
         let sideWidth = windowState.hasNotch ? (contentWidth - notchWidth) / 2 : nil
         return NotchTopRow(sideWidth: sideWidth, notchWidth: notchWidth) {
-            if expanded && isVisible && !isSleeping {
-                NotchAllowanceStrip(store: usageStore, activeProviders: shownLimitProviders,
-                                    showsUsed: settings?.usageValue == .used, onToggleUsed: settings.map { s in { s.toggleUsageValue() } })
-                    .padding(.trailing, windowState.hasNotch ? 6 : 0)
+            if expanded && isVisible && !isSleeping, settings?.showTokenCount != false, let tokens, tokens.isOn {
+                let total = tokens.total(on: .now)
+                if total > 0 {
+                    TodayTokensButton(today: StatisticsSettingsPage.format(total), action: onOpenStatistics)
+                        .padding(.trailing, windowState.hasNotch ? 6 : 0)
+                }
             }
-        } trailing: {
-            IslandTokenActions(tokens: tokens, active: expanded && isVisible && !isSleeping,
-                               settings: settings, action: onOpenStatistics) { panelActions }
-        }
+        } trailing: { panelActions }
         .padding(.horizontal, inset)
         .frame(height: headerHeight)
-        // The usage popup extends below the row and must draw over the session list.
-        .zIndex(1)
     }
 
     private var panelActions: some View {
-        HStack(spacing: 12) {
-            if let settings, !sessions.isEmpty {
-                IslandIconButton(systemImage: settings.groupSessionsByProject ? "list.bullet" : "folder",
-                                 label: settings.groupSessionsByProject ? "Show flat list" : "Group by project") {
-                    settings.groupSessionsByProject.toggle()
-                }
-                IslandIconButton(systemImage: "xmark.bin", label: "Clear all sessions") {
-                    settings.removeFromList(sessions, current: sessionStore.sessions)
-                }
-            }
-            if let settings {
-                IslandIconButton(systemImage: settings.soundEnabled ? "speaker.wave.2" : "speaker.slash",
-                                 label: settings.soundEnabled ? "Mute sounds" : "Turn on sounds") {
-                    settings.soundEnabled.toggle()
-                }
-            }
-            IslandIconButton(systemImage: "gearshape", label: "Settings", action: onOpenSettings)
-        }
+        IslandPanelActions(settings: settings, onOpenSettings: onOpenSettings,
+                           clear: sessions.isEmpty ? nil : { settings?.removeFromList(sessions, current: sessionStore.sessions) })
     }
 
     @ViewBuilder private var notices: some View {
         if let actions, actions.store.capacityReached {
             Text("Local response history capacity reached. Return to the existing session for new requests.")
-                .font(.system(size: 12)).foregroundStyle(IslandPalette.attention).padding(.horizontal, 6)
+                .font(BunletFont.label).foregroundStyle(IslandPalette.attention).padding(.horizontal, 6)
         }
         if let issue = sessionStore.capacityIssue {
             Text(issue == .sessionCapacity
                  ? "Session capacity reached. New sessions are not being observed. Existing requests are retained."
                  : "A session has 64 open requests. Newer requests in it are not shown.")
-                .font(.system(size: 12)).foregroundStyle(IslandPalette.attention).padding(.horizontal, 6)
+                .font(BunletFont.label).foregroundStyle(IslandPalette.attention).padding(.horizontal, 6)
         }
         if sessionStore.deliveryOverflowed {
             Text("Some events were lost. A session can show an old state until its next event.")
-                .font(.system(size: 12)).foregroundStyle(IslandPalette.attention).padding(.horizontal, 6)
+                .font(BunletFont.label).foregroundStyle(IslandPalette.attention).padding(.horizontal, 6)
         }
         if sessions.isEmpty {
-            emptyState("No active sessions", action: ("Connect agents", onOpenFeatures))
+            IslandEmptyState(connect: onOpenFeatures)
         }
-    }
-
-    private func emptyState(_ text: String, action: (String, () -> Void)?) -> some View {
-        VStack(spacing: 8) {
-            IslandPhaseIcon(kind: .idle, size: 42)
-            Text(text).font(.system(size: 12, weight: .medium)).foregroundStyle(IslandPalette.secondaryText)
-            if let action {
-                Button(action.0, action: action.1)
-                    .buttonStyle(IslandButtonStyle(kind: .jump, cornerRadius: 6))
-                    .fixedSize()
-                    .padding(.top, 2)
-            }
-        }
-        .padding(.vertical, 14)
-        .frame(maxWidth: .infinity)
     }
 
     private func toggleExpansion() {
@@ -230,35 +197,13 @@ struct NotchSessionView: View {
     }
 
     private func sessionCards(at nowMs: Int64) -> some View {
-        LazyVStack(alignment: .leading, spacing: 20) {
+        LazyVStack(alignment: .leading, spacing: 16) {
             ForEach(list.sections) { section in
                 VStack(alignment: .leading, spacing: 8) {
-                    if case .project(let path) = section.id {
-                        Button {
-                            windowState.toggleProject(section.id)
-                        } label: {
-                            HStack(spacing: 6) {
-                                Image(systemName: section.isCollapsed ? "chevron.right" : "chevron.down")
-                                    .font(.system(size: 10, weight: .semibold))
-                                    .frame(width: 10)
-                                Text(section.id.title).lineLimit(1)
-                                Text(section.sessions.count, format: .number)
-                                    .monospacedDigit()
-                                    .foregroundStyle(IslandPalette.mutedText)
-                            }
-                            .font(.system(size: 11.5, weight: .semibold))
-                            .foregroundStyle(IslandPalette.secondaryText)
-                            .padding(.horizontal, 8)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityValue(section.isCollapsed ? "Collapsed" : "Expanded")
-                        .help(path.isEmpty ? section.id.title : path)
-                    }
+                    SessionGroupHeader(section: section) { windowState.toggleProject(section.id) }
                     VStack(alignment: .leading, spacing: 10) {
                         ForEach(section.rows) { snapshot in
-                            sessionCard(snapshot, at: nowMs)
+                            sessionCard(snapshot, at: nowMs, section: section.id)
                         }
                     }
                 }
@@ -266,13 +211,16 @@ struct NotchSessionView: View {
         }
     }
 
-    private func sessionCard(_ snapshot: SessionSnapshot, at nowMs: Int64) -> some View {
+    private func sessionCard(_ snapshot: SessionSnapshot, at nowMs: Int64, section: IslandSessionList.SectionID) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             NotchSessionCard(snapshot: snapshot,
                              presentation: NotchPresentation.card(for: snapshot, among: sessions),
                              nowMs: nowMs, isActive: windowState.selectedSession == snapshot.key,
                              detailsOpen: detailsKey == snapshot.key,
+                             showsProject: section != .project(snapshot.projectPath ?? ""),
                              animates: expanded && isVisible && !isSleeping,
+                             isPinned: settings?.pins.keys.contains(snapshot.key) == true,
+                             onTogglePin: settings.map { settings in { settings.pins.toggle(snapshot.key) } },
                              onJump: navigation.map { navigation in { jump(to: snapshot.key, using: navigation) } },
                              onRemove: settings.map { settings in
                                  { settings.removeFromList([snapshot], current: sessionStore.sessions) }

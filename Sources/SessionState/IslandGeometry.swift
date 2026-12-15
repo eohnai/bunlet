@@ -182,18 +182,28 @@ public enum IslandNotification: Equatable, Sendable {
         }
     }
 
-    /// Attention wins over completion. A session already in that state before produces nothing.
+    /// A new request wins over a completion. Repeated snapshots produce no interruption.
     public static func next(previous: [SessionSnapshot], current: [SessionSnapshot]) -> IslandNotification? {
+        all(previous: previous, current: current).first
+    }
+
+    public static func all(previous: [SessionSnapshot], current: [SessionSnapshot]) -> [IslandNotification] {
         let before = Dictionary(previous.map { ($0.key, $0) }, uniquingKeysWith: { _, last in last })
-        let ordered = NotchPresentation.ordered(current)
-        if let session = ordered.first(where: { session in
-            IslandPhase.dominant([session]) == .attention
-                && before[session.key].map { IslandPhase.dominant([$0]) != .attention } ?? true
-        }) { return .attention(session.key) }
-        if let session = ordered.first(where: { session in
-            session.status == .responseReady && before[session.key].map { $0.status != .responseReady } ?? true
-        }) { return .completed(session.key) }
-        return nil
+        return NotchPresentation.ordered(current).compactMap { session in
+            let old = before[session.key]
+            switch session.status {
+            case .approvalNeeded, .questionNeeded:
+                if old?.status == session.status {
+                    let known = Set(old?.pendingRequests.map(\.eventID) ?? [])
+                    guard session.pendingRequests.contains(where: { !known.contains($0.eventID) }) else { return nil }
+                }
+                return .attention(session.key)
+            case .responseReady:
+                guard old?.status != .responseReady || old?.responseReadyAtMs != session.responseReadyAtMs else { return nil }
+                return .completed(session.key)
+            default: return nil
+            }
+        }
     }
 }
 

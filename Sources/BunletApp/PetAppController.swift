@@ -17,6 +17,7 @@ final class PetAppController: NSObject, NSApplicationDelegate {
     var healthSnapshots: [IntegrationHealthSnapshot] { agents?.healthSnapshots ?? [] }
     private let defaults = getenv("NOTCH_PET_PREFERENCES_SUITE")
         .flatMap { UserDefaults(suiteName: String(cString: $0)) } ?? .standard
+    @ObservationIgnored private let connectionWarnings = ConnectionWarnings()
     private let sessions = SessionStore()
     private let usage = UsageStore()
     private let updater = BunletUpdater()
@@ -65,7 +66,7 @@ final class PetAppController: NSObject, NSApplicationDelegate {
             guard let self else { return nil }
             let panel = PetPanelController(size: PetPreferences(defaults: self.defaults).size, defaults: self.defaults, presentation: self.petLibrary.presentation,
                 onDragBegan: { [weak self] in
-                    self?.petSessions.close()
+                    self?.petSessions.closeIfAttached()
                     self?.islandHiddenForPet = true
                     self?.notch?.setHiddenForPet(true)
                 }, returnTarget: { [weak self] in self?.notch?.returnTarget },
@@ -89,6 +90,10 @@ final class PetAppController: NSObject, NSApplicationDelegate {
                 onOpenStatistics: { [weak self] in self?.settings?.show(page: .statistics) },
                 onPillDragOut: { [weak self] in self?.pet?.beginPointerDrag() ?? false })
             self.notch = panel
+            panel.onTogglePet = { [weak self] in
+                guard let pet = self?.pet, let detached = pet.desktopPetMode else { return }
+                if detached { pet.returnPet() } else { pet.reveal() }
+            }
             return panel
         },
         .agents: { [weak self] in
@@ -131,6 +136,7 @@ final class PetAppController: NSObject, NSApplicationDelegate {
             readDesktopPetMode: { [weak self] in self?.pet?.desktopPetMode },
             readPetLibrary: { [weak self] in self?.petLibrary },
             readNavigation: { [weak self] in self?.navigation },
+            readSessions: { [weak self] in self?.sessions.sessions ?? [] },
             readTokens: { [weak self] in self?.tokens })
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in
             guard let self else { return }
@@ -212,6 +218,18 @@ final class PetAppController: NSObject, NSApplicationDelegate {
         var active = installed
         if !monitoring { active.remove(.agents) }
         runtimes.apply(active)
+        if runtimeMonitoring {
+            connectionWarnings.start(defaults: defaults, read: { [weak self] in
+                guard let self else { return [:] }
+                let health = self.healthSnapshots
+                return Dictionary(uniqueKeysWithValues: self.allSetups.map { setup in
+                    let enabled = self.providerMonitoring.isEnabled(setup.agent)
+                    return (setup.agent, setup.status(enabled: enabled, health: health.first { $0.agent == setup.agent }))
+                })
+            }, open: { [weak self] in self?.showFeatures() })
+        } else {
+            connectionWarnings.stop()
+        }
         notch?.setHiddenForPet(islandHiddenForPet)
         // Once the island exists, a returned pet docks inside it.
         pet?.show()
@@ -242,6 +260,7 @@ final class PetAppController: NSObject, NSApplicationDelegate {
     }
 
     func applicationWillTerminate(_ notification: Notification) {
+        connectionWarnings.stop()
         updateAutomaticSetup([])
         for setup in allSetups { setup.cancel() }
         let pet = self.pet

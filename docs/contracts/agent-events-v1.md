@@ -59,6 +59,7 @@ Two invocations for the same source hook can have different IDs. The store must 
 | `terminal` | no | `kind` and `pane_selector`, plus `socket` and `app` where the kind allows them. See the selector rules below. |
 | `prompt_preview` | no | `UserPromptSubmit` only. The prompt preview is 1–1024 UTF-8 bytes |
 | `reply_preview` | no | `Stop` only. The last assistant message preview is 1–1024 UTF-8 bytes |
+| `context_remaining_percent` | no | Claude parent events only. Integer from 0 through 100, copied from `context_window.remaining_percentage` when available |
 | `agent_id` | for subagent hooks | `SubagentStart` and `SubagentStop` only. The subagent's identity, 1–256 UTF-8 bytes |
 
 The selector depends on the terminal kind. [Terminal targets](../specs/sessions/pane-navigation.md#decisions)
@@ -118,7 +119,7 @@ It never logs or saves them, or uses them as lifecycle or health evidence.
 | `Stop` | Response ready | Clears requests only for the matching current turn |
 | `SessionEnd` | Session ended | Creates a terminal record for this app run |
 | `StopFailure` | Response ready, marked as failed | Claude and Antigravity only. A Claude failure without a turn ID changes nothing; Antigravity sends no turn IDs, so its failure ends the current turn |
-| `SubagentStart`, `SubagentStop` | A subagent started or stopped | Changes only the running count on a live session |
+| `SubagentStart`, `SubagentStop` | A subagent started or stopped | Updates the running count and activity timeline on a live session |
 
 Codex `request_user_input` and Claude `AskUserQuestion` identify structured questions.
 A `PreToolUse` or `PermissionRequest` for either provider's matching tool means question needed.

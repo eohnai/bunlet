@@ -78,34 +78,13 @@ private struct AgentRow: View {
     let onInspect: () -> Void
     @State private var hovering = false
 
-    private var status: String {
-        if monitoring.writeIssue == setup.agent { return "Preference could not be saved" }
-        if !monitoring.isEnabled(setup.agent) { return "Paused" }
-        if setup.operation?.scope == .lifecycle { return "Checking setup…" }
-        if setup.inspection?.installationUnavailable == .executableNotFound {
-            return setup.agent.desktopBundleIdentifier == nil ? "Agent not found" : "Waiting for local coding runtime"
-        }
-        switch setup.inspection?.ownership {
-        case .owned:
-            if case .failed = health?.receiver { return "Receiver unavailable" }
-            return health?.lastDelivery == nil ? "Waiting for a session" : "Receiving sessions"
-        case .conflict, .replacedOutside: return "Hook configuration changed"
-        case .recoveryRequired: return "Hook setup needs recovery"
-        case .notOwned, nil: return "Setup needed"
-        }
+    private var connection: ConnectionStatus {
+        setup.status(enabled: monitoring.isEnabled(setup.agent), health: health)
     }
 
-    private var statusColor: Color {
-        if !monitoring.isEnabled(setup.agent) { return .secondary }
-        switch setup.inspection?.ownership {
-        case .owned:
-            if case .failed = health?.receiver { return .red }
-            return health?.lastDelivery == nil ? .blue : .green
-        case .conflict, .replacedOutside, .recoveryRequired:
-            return .orange
-        case .notOwned, nil:
-            return .secondary
-        }
+    private var status: String {
+        if monitoring.writeIssue == setup.agent { return "Preference could not be saved" }
+        return connection.rawValue
     }
 
     var body: some View {
@@ -119,7 +98,7 @@ private struct AgentRow: View {
                                 .font(.system(size: 13, weight: .medium))
                                 .foregroundStyle(SettingsStyle.text)
                             HStack(spacing: 5) {
-                                Circle().fill(statusColor).frame(width: 6, height: 6).accessibilityHidden(true)
+                                Circle().fill(connection.color).frame(width: 6, height: 6).accessibilityHidden(true)
                                 Text(status)
                                     .font(.system(size: 11.5))
                                     .foregroundStyle(SettingsStyle.subtitle)
@@ -156,16 +135,15 @@ private struct AgentRow: View {
         }
     }
 
+    @Environment(\.colorScheme) private var colorScheme
+
     private var agentBadge: some View {
         ZStack {
             RoundedRectangle(cornerRadius: 7)
                 .fill(SettingsStyle.badgeFill)
                 .frame(width: 28, height: 28)
-            if let logo = ProviderLogo.bundled[setup.agent] {
-                Image(nsImage: logo)
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: 15, height: 15)
+            if let logo = ProviderLogo.bundledImage(for: setup.agent, appearance: colorScheme) {
+                ProviderIcon(agent: setup.agent, image: logo, size: 15)
             } else {
                 Text(String(setup.providerName.prefix(1)))
                     .font(.system(size: 12, weight: .semibold))

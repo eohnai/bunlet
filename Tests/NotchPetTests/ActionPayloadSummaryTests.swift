@@ -32,6 +32,21 @@ struct ActionPayloadSummaryTests {
         #expect(missing.rawJSON == "Details unavailable.")
     }
 
+    @Test func editsShowTheFileAndPlansUseTheStandardRawFallback() throws {
+        let plan = ActionPayloadSummary.parse(toolName: "ExitPlanMode", input: Data(#"{"plan":"Review"}"#.utf8))
+        #expect(plan.headline == nil)
+        #expect(plan.rawJSON.contains("Review"))
+
+        let data = Data(#"{"file_path":"app.swift","old_string":"  a\n","new_string":"","description":"Remove a line"}"#.utf8)
+        let edit = ActionPayloadSummary.parse(toolName: "Edit", input: data)
+        #expect(edit.label == "File")
+        #expect(edit.headline == "app.swift")
+        #expect(edit.note == "Remove a line")
+        let raw = try JSONDecoder().decode([String: String].self, from: Data(edit.rawJSON.utf8))
+        #expect(raw["old_string"] == "  a\n")
+        #expect(raw["new_string"] == "")
+    }
+
     @Test func rubberBandStretchIsMonotonicAndBounded() {
         #expect(IslandGeometry.pillPullStretch(dragDistance: 0) == 0)
         #expect(IslandGeometry.pillPullStretch(dragDistance: -12) == 0)

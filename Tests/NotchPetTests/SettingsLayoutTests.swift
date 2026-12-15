@@ -69,6 +69,15 @@ struct SettingsLayoutTests {
         try render(view, name: "connection-\(agent.rawValue)", minimum: minimum)
     }
 
+    @Test func rendersSoundPickerAtMinimumWidth() throws {
+        let fixture = try Fixture()
+        defer { fixture.cleanUp() }
+        fixture.settings.soundEnabled = true
+        let view = AppSettingsView(features: fixture.features, settings: fixture.settings, defaults: fixture.defaults,
+                                   actions: fixture.actions, page: .notifications, isVisible: true, isSleeping: false)
+        try render(view, name: "sound-custom", minimum: true, appearance: .aqua)
+    }
+
     @Test func rendersGeneralInLightAppearance() throws {
         let fixture = try Fixture()
         defer { fixture.cleanUp() }

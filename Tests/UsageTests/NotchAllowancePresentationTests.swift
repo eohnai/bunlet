@@ -252,8 +252,7 @@ struct NotchAllowancePresentationTests {
         ], laterFailure: .timedOut)
         let lines = NotchAllowancePresentation.detailLines(for: try entry(source), at: 721_000)
         #expect(lines == ["1h 100% left, reset since the last reading", "5h 74% left, reset time unknown",
-                          "7d 30% left, resets in 47m", "Updated 12 min ago", "Last read failed: timed out",
-                          "Account unverified"])
+                          "7d 30% left, resets in 47m", "Updated 12 min ago", "Last read failed: timed out"])
     }
 
     @MainActor

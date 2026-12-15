@@ -1,4 +1,5 @@
 import EventBridge
+import SessionState
 import SwiftUI
 
 /// Token totals per agent, and the switch that lets Bunlet read them from local session files (decision 0040).
@@ -19,6 +20,8 @@ struct StatisticsSettingsPage: View {
     let defaults: UserDefaults
     let isActive: Bool
     let monitor: MacMetricsMonitor
+    var sessions: () -> [SessionSnapshot] = { [] }
+    @AppStorage("overview.developer") private var developer = false
     @State private var period = Period.week
     @State private var confirmReset = false
 
@@ -39,6 +42,13 @@ struct StatisticsSettingsPage: View {
                 SettingsFootnote("Token statistics are not available.")
             }
             MacMetricsSettings(defaults: defaults, isActive: isActive, monitor: monitor)
+            SettingsGroup(title: "Developer") {
+                SettingsToggleRow(title: "Show builds and reviews", isOn: $developer)
+                if developer && isActive {
+                    SettingsBlock { DeveloperStatusView(sessions: sessions()) }
+                }
+                SettingsBlock(last: true) { ProviderHealthView() }
+            }
         }
     }
 

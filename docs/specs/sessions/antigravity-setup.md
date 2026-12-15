@@ -9,6 +9,7 @@ summary: Bunlet installs, repairs and removes its owned Antigravity lifecycle ho
 Bunlet tracks Google Antigravity sessions across the Antigravity 2.0 Desktop App (`com.google.antigravity`), Antigravity IDE and Antigravity CLI (`agy`) through one global `~/.gemini/config/hooks.json` file. Connect inserts a single owned top-level named hook key (`"bunlet"`) pointing at Bunlet's fixed `NotchPetHook` launcher ([0043](codex-setup.md#decisions)), registering `SessionStart`, `PreInvocation`, `PostToolUse` (`*`) and `Stop`.
 
 `AgentPathLocator` finds `agy` on `PATH` or in Antigravity's user install folders, and falls back to `/Applications/Antigravity.app` when no CLI is installed. `IntegrationHealthProbe` reads version from `agy --version` or the app bundle's `CFBundleShortVersionString` and validates Antigravity's named-hook JSON shape.
+[Connection health](integration-health.md#decisions) reports an explicit `enabled: false` on Bunlet’s named hook and leaves it disabled.
 
 `AntigravityEventAdapter` translates camelCase payloads into `HookEnvelopeV1` events:
 - `SessionStart` → `.sessionStart` (using `conversationId` and `cwd` or `workspacePaths[0]`).

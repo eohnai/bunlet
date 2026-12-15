@@ -34,16 +34,21 @@ The page shows Claude Code and Codex for today, the last 7 days or the last 30 d
 output. **Cached** is context the agent read again from its cache, usually most of the total. The daily chart follows the selected 7- or 30-day period. Hover to see the count for a day. A period with no counts shows a dash. If a file holds counts in an unknown form, the page says that totals are too
 low.
 
-While counting is on and **Display → Today's tokens** is on, the island's top row shows today's total for both agents,
-including cached tokens. Recent output appears beside the count when available, or in the optional
-[activity strip](../notch/session-island.md#decisions) when enabled. Clicking the count opens this page.
+While counting is on, **Island & Display → Activity bar → Today’s tokens** shows both agents' total including
+cached tokens left of the notch. Clicking the count opens this page. The [activity bar](../notch/session-island.md#decisions)
+can show speed and estimated cost. Developer checks and service status are below the charts.
 
 **Activity** ranks models by total tokens. The first four appear by default. Earlier totals and responses without
 a usable model name appear under **Unattributed**. **Output tok/s** divides newly reported output in the last 180
 seconds by 180. This measures recent activity across sessions. It cannot measure a model’s streaming speed.
 The visible rate updates every five seconds. Input-only activity shows zero output. A dash means no recent usage record is available.
 An optional USD price per million tokens estimates the selected period’s cost across all models and cache reads.
-Leave the price blank to hide the estimate.
+With a price set, the daily chart also shows the peak estimated cost. Hover over a bar for the day’s cost.
+Leave the price blank to hide estimates.
+
+**Last 12 weeks** shows a column per week ending with today at the bottom right. Stronger color means more
+tokens relative to the busiest day. Gray means no count is available. Hover over a day for its date, count and
+optional cost. This history stays visible when you switch the period above it.
 
 **This Mac → Show system activity** works even with counting off. Every two seconds while this page is visible,
 Bunlet samples system-wide CPU busy time, the busiest GPU reporting utilization and memory used in GiB.
@@ -79,6 +84,12 @@ Cursor, actual charges, totals per project or session, and compressed Codex file
 
 ## Decisions
 
+- **Cancel pending transcript reads on pause.** Each read checks its counting interval before accepting a line.
+  Otherwise a queued read can count a new reply before the resumed reader counts it again. (2026-12-15)
+
+- **Reuse daily totals for history.** The heatmap and cost chart need no new reads or saved identifiers.
+  The current price applies to every day, so the estimate changes with the price. A single rate makes the
+  daily cost and token charts proportional. One chart covers both. (2026-12-15)
 - **Keep a pause flag independently of totals.** Empty totals can mean either first use or a reset. Only first use
   backfills today. Record the switch time before queuing the read so immediate replies count. Older stores without
   a flag use today's totals to detect a resume. A calendar notification expires old history without polling or

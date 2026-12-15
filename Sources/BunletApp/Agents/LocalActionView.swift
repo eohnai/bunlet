@@ -10,7 +10,6 @@ struct LocalActionView: View {
     var settings: BunletSettings? = nil
     let beginInput: () -> Void
     @State private var editing = false
-    @State private var showRawInput = false
     private enum Field: Hashable { case reply, question(String) }
     @FocusState private var focused: Field?
 
@@ -45,47 +44,7 @@ struct LocalActionView: View {
                     }
                 }
             } content: {
-                VStack(alignment: .leading, spacing: 8) {
-                    if let headline = summary.headline {
-                        if let label = summary.label {
-                            Text(label)
-                                .font(.system(size: 11, weight: .medium))
-                                .foregroundStyle(IslandPalette.mutedText)
-                        }
-                        Text(headline)
-                            .font(.system(size: 12, design: .monospaced))
-                            .foregroundStyle(IslandPalette.primaryText)
-                            .textSelection(.enabled)
-                            .lineLimit(4)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                        if let note = summary.note {
-                            Text(note)
-                                .font(.system(size: 11))
-                                .foregroundStyle(IslandPalette.mutedText)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
-                        Button {
-                            showRawInput.toggle()
-                        } label: {
-                            Label(showRawInput ? "Hide raw input" : "Show raw input",
-                                  systemImage: showRawInput ? "chevron.down" : "chevron.right")
-                                .font(.system(size: 11, weight: .medium))
-                                .foregroundStyle(IslandPalette.mutedText)
-                        }
-                        .buttonStyle(.plain)
-                    }
-                    if showRawInput || summary.headline == nil {
-                        ScrollView {
-                            Text(summary.rawJSON)
-                                .font(.system(size: 11.5, design: .monospaced))
-                                .foregroundStyle(IslandPalette.secondaryText)
-                                .textSelection(.enabled)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                        }
-                        .frame(maxHeight: 120)
-                        .fixedSize(horizontal: false, vertical: true)
-                    }
-                }
+                PermissionPreview(summary: summary)
             }
             if snapshot.phase == .available {
                 HStack(spacing: 8) {
