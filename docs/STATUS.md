@@ -2,6 +2,8 @@
 
 ## Now
 
+GitHub status shows the latest workflow run even when an older run finishes later.
+
 The [island](specs/notch/session-island.md) groups by project or agent, shares pins with the movable pet monitor,
 and keeps tool names in **…** so working rows stay steady. All five agents have [bundled logos](specs/notch/session-cards.md).
 The activity bar remembers Custom when switching presets. Quota badges show pace inline and leave the list unobstructed on hover. [Alerts & Sound](specs/notch/attention.md) controls

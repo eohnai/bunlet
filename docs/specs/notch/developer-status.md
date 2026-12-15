@@ -66,6 +66,8 @@ does not exist when you open Statistics, click **Refresh** after publishing your
 
 ## Decisions
 
+- Use the highest run number per workflow and then the highest attempt. An older run can finish later.
+
 - Watch the local directory only while the control is visible. Atomic replacements update the view without
   a background poll. **Refresh** also reads manual in-place changes.
 - Keep command execution in a separate, user-invoked helper. The app only reads explicit results. Session

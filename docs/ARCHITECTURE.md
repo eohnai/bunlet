@@ -1,5 +1,7 @@
 # Architecture
 
+The GitHub helper selects workflow results by run number and attempt.
+
 Bunlet is one Swift package with a SwiftUI and AppKit app and three small helper executables. It needs macOS 14 on
 Apple silicon. The only package dependency is Sparkle, linked only in update-enabled builds
 ([0028](specs/settings/software-updates.md#decisions)). Coding rules are in [SWIFT-PRACTICES.md](SWIFT-PRACTICES.md),
