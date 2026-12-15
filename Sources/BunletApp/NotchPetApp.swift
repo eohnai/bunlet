@@ -27,7 +27,7 @@ struct NotchPetApp: App {
     }
 }
 
-/// App-owned health evidence. Probes run only when an explicit future Check action calls refresh.
+/// App-owned health evidence. Setup probes preserve live receiver and delivery evidence.
 @MainActor
 @Observable
 private final class IntegrationHealthController {
@@ -71,6 +71,7 @@ private final class IntegrationHealthController {
                                                           configurationURL: configuration, helperURL: helper)
         guard !Task.isCancelled, var current = evidence[agent] else { return }
         // Receiver and delivery can change during await; never replace them with a probe's defaults.
+        current.trust = result.trust
         current.version = result.version
         current.configuration = result.configuration
         current.helper = result.helper
@@ -87,6 +88,7 @@ private final class IntegrationHealthController {
 
     func recordProbe(_ result: IntegrationHealthEvidence) {
         guard var current = evidence[result.agent] else { return }
+        current.trust = result.trust
         current.version = result.version
         current.configuration = result.configuration
         current.helper = result.helper

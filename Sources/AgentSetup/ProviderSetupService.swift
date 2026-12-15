@@ -89,10 +89,11 @@ public struct ProviderSetupService: Sendable {
         let ownership = await withTaskCancellationHandler(operation: { await worker.value }, onCancel: { worker.cancel() })
         let support: (ProviderSetupFailure?, ProviderHookEnablement, Bool)
         if let preflight {
+            health.trust = preflight.health.trust
             support = (health.helper == .available ? preflight.installationUnavailable : .helperUnavailable,
                        preflight.policy, preflight.runtimeQualified)
         } else {
-            support = await inspectSupport(context, health: health)
+            support = await inspectSupport(context, health: &health, ownership: ownership)
         }
         return ProviderSetupInspection(health: health, ownership: ownership, installationUnavailable: support.0,
                                        policy: support.1, runtimeQualified: support.2)
@@ -134,12 +135,14 @@ public struct ProviderSetupService: Sendable {
         let change = try await withTaskCancellationHandler(operation: { try await worker.value }, onCancel: { worker.cancel() })
         try Task.checkCancellation()
         await progress(.verifying)
-        let inspection = await check(context, preflight: preflight)
+        // A changed command invalidates the previous Codex trust decision.
+        let refreshTrust = context.agent == .codex && context.scope == .lifecycle && change == .installed
+        let inspection = await check(context, preflight: refreshTrust ? nil : preflight)
         try Task.checkCancellation()
         return ProviderSetupResult(change: change, inspection: inspection)
     }
 
-    private func inspectSupport(_ context: ProviderSetupContext, health: IntegrationHealthEvidence)
+    private func inspectSupport(_ context: ProviderSetupContext, health: inout IntegrationHealthEvidence, ownership: OwnedProviderHooks)
         async -> (ProviderSetupFailure?, ProviderHookEnablement, Bool) {
         guard !Task.isCancelled else { return (.enablementUnverified, .unverified, false) }
         guard health.helper == .available else { return (.helperUnavailable, .unverified, false) }
@@ -156,9 +159,15 @@ public struct ProviderSetupService: Sendable {
         if let qualification {
             policy = await qualification.inspectPolicy(executable, context.configurationDirectory)
         } else if context.agent == .codex {
-            policy = await CodexHookPolicyProbe.inspect(executable: executable, configuration: context.configurationDirectory)
-        } else if context.agent == .cursor || context.agent == .antigravity || context.agent == .opencode {
-            // Cursor, Antigravity and OpenCode expose no hook policy Bunlet can read; the documented binding decides.
+            let report = await CodexHookPolicyProbe.inspect(executable: executable, configuration: context.configurationDirectory,
+                helper: context.scope == .lifecycle && ownership == .owned ? context.helperURL.path : nil)
+            policy = report.policy
+            health.trust = report.trust
+        } else if context.agent == .antigravity {
+            let worker = Task.detached(priority: .utility) { Self.inspectAntigravityPolicy(context) }
+            policy = await withTaskCancellationHandler(operation: { await worker.value }, onCancel: { worker.cancel() })
+        } else if context.agent == .cursor || context.agent == .opencode {
+            // Cursor and OpenCode expose no hook policy Bunlet can read; the documented binding decides.
             policy = .unverified
         } else {
             let worker = Task.detached(priority: .utility) { Self.inspectClaudePolicy(context) }
@@ -172,6 +181,15 @@ public struct ProviderSetupService: Sendable {
             return (ProviderHookPolicy.supportsDocumented(version, agent: context.agent) ? nil : .enablementUnverified,
                     policy, false)
         }
+    }
+
+    static func inspectAntigravityPolicy(_ context: ProviderSetupContext) -> ProviderHookEnablement {
+        guard !Task.isCancelled,
+              let directory = try? HookFileDirectory(context.configurationDirectory),
+              let data = try? directory.read(context.agent.hookConfigurationName).data,
+              let document = try? HookConfigurationJSON(data: data) else { return .unverified }
+        let enabled = document.rawValue(at: [.key(AntigravityHookPlanner.hookKey), .key("enabled")])
+        return enabled == Data("false".utf8) ? .disabled : .unverified
     }
 
     private static func inspectClaudePolicy(_ context: ProviderSetupContext) -> ProviderHookEnablement {

@@ -27,8 +27,8 @@ extracts the counts.
   lines, and copies earlier responses into a new file when a session is resumed.
 - **Codex.** A record counts its last response when the running total changed. A forked session starts from its parent's
   total, so the growth of the total is not used.
-- **Days.** A response belongs to the local day in its own timestamp. Counting starts with the day the switch is turned
-  on. Turned off and on again the same day, it continues from that moment, so nothing counts twice.
+- **Days.** A response belongs to the local day in its own timestamp. The first opt-in includes earlier responses
+  from today. After a pause, counting resumes from the moment you turn it back on, even after a reset or restart.
 
 The page shows Claude Code and Codex for today, the last 7 days or the last 30 days. **New** is input, cache writes and
 output. **Cached** is context the agent read again from its cache, usually most of the total. The daily chart follows the selected 7- or 30-day period. Hover to see the count for a day. A period with no counts shows a dash. If a file holds counts in an unknown form, the page says that totals are too
@@ -58,8 +58,9 @@ stops when neither visible surface requests it, or when the Mac sleeps.
 
 **What is saved.** Daily totals by agent and model for 90 days, the last Codex model per file, read positions, and one-way hashes of file paths and response
 IDs, in `~/Library/Application Support/NotchPet/Statistics/`. New counts are saved at most once a minute. If Bunlet quits
-before that, it reads the same lines again at the next launch. Turning the switch off deletes everything except the daily
-totals. **Reset Bunlet totals** clears the totals. Totals counted from the status line before 0040 are kept, without a split
+before that, it reads the same lines again at the next launch. Turning the switch off keeps only daily totals and a
+pause flag. Expired history is removed at launch and on local day changes even while counting is off.
+**Reset Bunlet totals** clears the totals. Totals counted from the status line before 0040 are kept, without a split
 into new and cached.
 
 ## Requirements
@@ -91,6 +92,11 @@ Cursor, actual charges, totals per project or session, and compressed Codex file
 - **Reuse daily totals for history.** The heatmap and cost chart need no new reads or saved identifiers.
   The current price applies to every day, so the estimate changes with the price. A single rate makes the
   daily cost and token charts proportional. One chart covers both. (2026-12-15)
+- **Keep a pause flag independently of totals.** Empty totals can mean either first use or a reset. Only first use
+  backfills today. Record the switch time before queuing the read so immediate replies count. Older stores without
+  a flag use today's totals to detect a resume. A calendar notification expires old history without polling or
+  opening session files. Reject duplicate rows for the same agent and day as a damaged store, since the display
+  requires one total per agent per day. (2026-12-15)
 
 - **0049. Use Bunlet’s Swift counter for all activity.** A single opt-in reader keeps totals, model counts and speed
   consistent and works without a separate install or account. Only positive growth contributes. Use the most recent

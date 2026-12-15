@@ -174,6 +174,24 @@ struct TranscriptTokenCounterTests {
         #expect(await counter.catchUp(agent: .claude, root: folder.root, nowMs: now + 4000).days.map(\.usage.output) == [8])
     }
 
+    @Test(arguments: [true, false])
+    func resumingAfterResetSkipsClearedAndDisabledActivity(resetFirst: Bool) async throws {
+        let folder = try Folder(), file = folder.file("one")
+        let first = counter(folder)
+        await first.start(nowMs: now)
+        try folder.append(claude("before", output: 5, at: now), to: file)
+        await first.read([file], agent: .claude, root: folder.root, nowMs: now)
+        if resetFirst { await first.reset() }
+        await first.stop()
+        if !resetFirst { await first.reset() }
+        try folder.append(claude("disabled", output: 8, at: now + 1000), to: file)
+        let resumed = counter(folder)
+        await resumed.start(nowMs: now + 2000)
+        try folder.append(claude("after", output: 3, at: now + 3000), to: file, modifiedMs: now + 3000)
+        let result = await resumed.catchUp(agent: .claude, root: folder.root, nowMs: now + 4000)
+        #expect(result.days.map(\.usage.output) == [3])
+    }
+
     @Test func resetClearsTotalsWithoutAddingOldResponsesAgain() async throws {
         let folder = try Folder(), file = folder.file("one"), counter = counter(folder)
         await counter.start(nowMs: now)
@@ -219,6 +237,16 @@ struct TranscriptTokenCounterTests {
         #expect(permissions == 0o600)
     }
 
+    @Test func expirationKeepsExactlyNinetyLocalDatesAcrossDaylightSaving() async throws {
+        var local = calendar
+        local.timeZone = try #require(TimeZone(identifier: "America/Los_Angeles"))
+        let folder = try Folder(), reader = TranscriptTokenCounter(storeURL: folder.store, calendar: local)
+        let midnight = try #require(local.date(from: DateComponents(year: 2026, month: 4, day: 1)))
+        await reader.addEarlier(["2026-01-01": 1, "2026-01-02": 2, "2026-04-01": 3])
+        await reader.expireHistory(nowMs: Int64(midnight.timeIntervalSince1970 * 1000))
+        #expect(await reader.snapshot.days.map(\.total) == [2, 3])
+    }
+
     @Test func totalsOlderThanNinetyDaysAreDropped() async throws {
         let folder = try Folder(), file = folder.file("one"), counter = counter(folder)
         await counter.start(nowMs: now)
@@ -248,6 +276,16 @@ struct TranscriptTokenCounterTests {
         #expect(await counter.snapshot.days == [TokenDay(day: "2026-12-02", agent: .claude, usage: TokenUsage(), unsplit: 120)])
         #expect(await counter.snapshot.days.map(\.total) == [120])
         #expect(await !counter.isStarted)
+    }
+
+    @Test func duplicateAgentDaysAreRejectedBeforeReachingStatistics() async throws {
+        let folder = try Folder()
+        await counter(folder).addEarlier(["2026-12-02": 120])
+        var data = try #require(JSONSerialization.jsonObject(with: Data(contentsOf: folder.store)) as? [String: Any])
+        let days = try #require(data["days"] as? [[String: Any]])
+        data["days"] = days + days
+        try JSONSerialization.data(withJSONObject: data).write(to: folder.store)
+        #expect(await counter(folder).snapshot.days.isEmpty)
     }
 
     @Test func aDamagedStoreStartsEmptyAndOff() async throws {
