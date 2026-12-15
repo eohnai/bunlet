@@ -18,28 +18,32 @@ struct ActivityBarSettings: View {
                             }
                         }.pickerStyle(.segmented).labelsHidden()
                         preview
-                        SettingsFootnote("Sample values. Drag to reorder. Limits appear for available agents. Speed requires token counting and cost also needs a price.")
+                        SettingsFootnote(settings.activity.preset == .custom
+                            ? "Sample values. Drag to reorder. Speed requires token counting. Cost also requires a price."
+                            : "Sample values. Choose Custom to change or reorder items.")
                     }
                 }
-                ForEach(settings.activity.order) { item in
-                    SettingsRow(title: item.title) {
-                        HStack(spacing: 8) {
-                            moveButton(item, offset: -1)
-                            moveButton(item, offset: 1)
-                            Image(systemName: "line.3.horizontal").foregroundStyle(.secondary)
-                                .padding(4).draggable(item.rawValue)
-                            Toggle(item.title, isOn: selection(item)).labelsHidden().toggleStyle(.switch)
+                if settings.activity.preset == .custom {
+                    ForEach(settings.activity.order) { item in
+                        SettingsRow(title: item.title) {
+                            HStack(spacing: 8) {
+                                moveButton(item, offset: -1)
+                                moveButton(item, offset: 1)
+                                Image(systemName: "line.3.horizontal").foregroundStyle(.secondary)
+                                    .padding(4).draggable(item.rawValue)
+                                Toggle(item.title, isOn: selection(item)).labelsHidden().toggleStyle(.switch)
+                            }
                         }
-                    }
-                    .dropDestination(for: String.self) { values, _ in
-                        guard let raw = values.first, let source = ActivityItem(rawValue: raw) else { return false }
-                        settings.activity.move(source, to: item)
-                        return true
+                        .dropDestination(for: String.self) { values, _ in
+                            guard let raw = values.first, let source = ActivityItem(rawValue: raw) else { return false }
+                            settings.activity.move(source, to: item)
+                            return true
+                        }
                     }
                 }
                 SettingsMenuRow(title: "Limits", selection: $settings.usageValue,
                                 options: BunletSettings.UsageValue.allCases.map { ($0.title, $0) })
-                SettingsToggleRow(title: "Show quota pace", subtitle: "The bar shows usage. The tick marks time elapsed in the limit window.",
+                SettingsToggleRow(title: "Show quota pace", subtitle: "The bar shows usage. The tick shows elapsed time.",
                                   last: true, isOn: $settings.activity.progress)
             }
         }

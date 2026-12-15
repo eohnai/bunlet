@@ -4,7 +4,7 @@
 
 The [island](specs/notch/session-island.md) groups by project or agent, shares pins with the movable pet monitor,
 and keeps tool names in **…** so working rows stay steady. All five agents have [bundled logos](specs/notch/session-cards.md).
-The activity bar remembers Custom when switching presets. Quota badges show pace inline and leave the list unobstructed on hover. [Alerts & Sound](specs/notch/attention.md) controls
+Project groups show the folder once. The activity bar keeps item controls under Custom and remembers that layout across preset changes. Quota badges show pace inline and leave the list unobstructed on hover. [Alerts & Sound](specs/notch/attention.md) controls
 per-agent interruptions. System Focus needs a signed capability. Statistics includes the heatmap,
 [builds and reviews](specs/notch/developer-status.md) and manual service checks.
 

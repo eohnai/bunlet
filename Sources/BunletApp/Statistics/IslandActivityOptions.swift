@@ -36,8 +36,8 @@ enum ActivityPreset: String, CaseIterable {
         let limits: Set<ActivityItem> = [.claude, .codex, .antigravity]
         switch self {
         case .minimal: return limits
-        case .balanced: return limits.union([.cpu, .memory, .output])
-        case .developer: return Set(ActivityItem.allCases)
+        case .balanced: return limits.union([.memory, .output])
+        case .developer: return Set(ActivityItem.allCases).subtracting([.cost])
         case .custom: return []
         }
     }

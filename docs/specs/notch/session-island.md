@@ -29,7 +29,7 @@ inside it takes the pointer. `IslandGeometry` computes the frame. Exact values a
   default. A saved maximum height wins. Today's token count opens Statistics from the left of the notch when counting is on.
   The right side holds the session menu, sound and Settings. Empty sides keep their width.
 - **Activity bar.** Under **Island & Display → Activity bar**, choose Minimal (available limits), Balanced
-  (adds CPU, RAM and output speed) or Developer (also GPU and estimated cost). Drag or use the arrows to reorder.
+  (adds RAM and output speed) or Developer (also CPU and GPU). Choose Custom to add estimated cost or reorder readings.
   Custom starts from the selected preset and remembers edits across preset changes and launches. A single 32-point row stays above the scrolling list. It hides when empty.
   [Quota cells](allowance-strip.md) switch between percent left and used. Compact cells omit countdowns and
   show memory as a percentage. Other readings open [Statistics](../telemetry/statistics.md). Speed needs counting,
