@@ -112,7 +112,9 @@ windows and reports failed reads in its [hover details](specs/notch/allowance-st
 **Tokens.** `TokenStatistics` owns the switch in Settings → Statistics. While it is on, `TranscriptWatcher` reports
 changed session files, and `TranscriptTokenCounter` reads only what was added to them, off the main actor. One loop runs
 every command in order, so switching off comes after any read that began earlier. While it is off, no session file is
-opened ([0040](specs/telemetry/statistics.md#decisions)).
+opened. The counter persists a pause flag separately from totals and resumes at the time of the switch.
+Startup and calendar day changes expire old history through the same command loop, even while paused
+([Token counting decisions](specs/telemetry/statistics.md#decisions)).
 
 **[Activity](specs/telemetry/statistics.md#decisions).** The same counter assigns response growth to validated models
 and holds recent output buckets in memory. The Codex file position preserves turn context between incremental reads.
@@ -134,7 +136,7 @@ pane or activates the app. Navigation never affects monitoring.
 | --- | --- | --- |
 | Sessions, requests, quota readings | Memory | They describe live processes. A restart needs fresh evidence. |
 | Preferences, monitoring choices, pet size and placement | `UserDefaults` | Small values |
-| Daily token totals by agent and model (90 days). While counting is on, model context, read positions and hashed response IDs | `~/Library/Application Support/NotchPet/Statistics/` | Too large for preferences |
+| Daily token totals by agent and model (90 days) and pause flag. While counting is on, model context, read positions and hashed response IDs | `~/Library/Application Support/NotchPet/Statistics/` | Too large for preferences |
 | Imported pets | `~/Library/Application Support/NotchPet/Pets/` | Validated data files |
 | Hook ownership records and journals | `~/Library/Application Support/NotchPet/Integrations/<agent>/` | Lets Bunlet remove only what it added |
 | Hook launchers | `~/Library/Application Support/NotchPet/Launchers/` | Rewritten at each launch to run that copy's helpers |

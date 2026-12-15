@@ -1,46 +1,6 @@
 import EventBridge
 import Foundation
 
-/// One agent's tokens on one local calendar day, `yyyy-MM-dd`.
-public struct TokenDay: Codable, Equatable, Sendable {
-    public let day: String
-    public let agent: Agent
-    public internal(set) var usage: TokenUsage
-    /// Tokens counted from the status line before decision 0040. They cannot be split into new and cached.
-    public internal(set) var unsplit: Int64
-
-    public internal(set) var models: [String: Int64]?
-
-    public var total: Int64 { usage.total + unsplit }
-
-    public init(day: String, agent: Agent, usage: TokenUsage, unsplit: Int64 = 0) {
-        self.day = day
-        self.agent = agent
-        self.usage = usage
-        self.unsplit = unsplit
-    }
-}
-
-public struct TokenSnapshot: Equatable, Sendable {
-    /// Ascending by day, then agent.
-    public let days: [TokenDay]
-    /// Agents whose newest counts could not be read, so a missing total must not look like zero.
-    public let unreadable: Set<Agent>
-    var recentOutput: [Int64: Int64] = [:]
-
-    public func outputRate(at date: Date) -> Double? {
-        let end = Int64(date.timeIntervalSince1970)
-        let samples = recentOutput.filter { $0.key > end - 180 && $0.key <= end }
-        guard !samples.isEmpty else { return nil }
-        return Double(samples.values.reduce(0, +)) / 180
-    }
-
-    public init(days: [TokenDay] = [], unreadable: Set<Agent> = []) {
-        self.days = days
-        self.unreadable = unreadable
-    }
-}
-
 /// Adds up tokens from local transcripts (decision 0040). Saves daily totals, read positions and hashed response IDs.
 /// It opens no file until `start` is called, and nothing it saves holds text, a path, a project or a session name.
 public actor TranscriptTokenCounter {
@@ -52,6 +12,7 @@ public actor TranscriptTokenCounter {
     private struct Stored: Codable {
         var version = 1
         var startMs: Int64?
+        var paused: Bool?
         var days: [TokenDay] = []
         var responses: [String: Counted] = [:]
         var files: [String: TranscriptPosition] = [:]
@@ -84,14 +45,15 @@ public actor TranscriptTokenCounter {
 
     public var isStarted: Bool { stored.startMs != nil }
 
-    /// Counts from the start of today. If today already has counts, the IDs that kept them from counting twice were
-    /// deleted by `stop`, so counting continues from this moment instead.
+    /// Only the first opt-in includes earlier activity today. Older stores may have totals but no pause marker.
     public func start(nowMs: Int64) {
         guard stored.startMs == nil else { return }
         let now = Date(timeIntervalSince1970: Double(nowMs) / 1000)
         let today = Self.dayString(now, calendar: calendar)
         let midnight = Int64(calendar.startOfDay(for: now).timeIntervalSince1970 * 1000)
-        stored.startMs = stored.days.contains { $0.day == today } ? nowMs : midnight
+        let resuming = stored.paused == true || stored.days.contains { $0.day == today }
+        stored.startMs = resuming ? nowMs : midnight
+        stored.paused = nil
         write()
     }
 
@@ -99,6 +61,7 @@ public actor TranscriptTokenCounter {
     public func stop() {
         recentOutput = [:]
         stored.startMs = nil
+        stored.paused = true
         stored.responses = [:]
         stored.files = [:]
         stored.unreadable = []
@@ -196,6 +159,13 @@ public actor TranscriptTokenCounter {
         }
     }
 
+    /// Calendar changes and launches can expire data without a single transcript edit.
+    public func expireHistory(nowMs: Int64) {
+        let count = stored.days.count + stored.responses.count + stored.files.count
+        prune(nowMs: nowMs)
+        if count != stored.days.count + stored.responses.count + stored.files.count { write() }
+    }
+
     private func prune(nowMs: Int64) {
         let oldest = nowMs - Self.retentionMs
         stored.responses = stored.responses.filter { $0.value.timestampMs >= oldest }
@@ -208,8 +178,11 @@ public actor TranscriptTokenCounter {
             let kept = stored.files.sorted { $0.value.modifiedMs > $1.value.modifiedMs }.prefix(Self.fileLimit)
             stored.files = Dictionary(uniqueKeysWithValues: kept.map { ($0.key, $0.value) })
         }
-        let first = Self.dayString(Date(timeIntervalSince1970: Double(oldest) / 1000), calendar: calendar)
-        stored.days.removeAll { $0.day <= first }
+        let now = Date(timeIntervalSince1970: Double(nowMs) / 1000)
+        if let first = calendar.date(byAdding: .day, value: 1 - Self.retentionDays, to: now) {
+            let cutoff = Self.dayString(first, calendar: calendar)
+            stored.days.removeAll { $0.day < cutoff }
+        }
     }
 
     public static func dayString(_ date: Date, calendar: Calendar) -> String {
@@ -224,7 +197,10 @@ public actor TranscriptTokenCounter {
               let data = try? Data(contentsOf: url), var stored = try? JSONDecoder().decode(Stored.self, from: data),
               stored.version == 1, stored.days.allSatisfy({ $0.usage.isValid && (0...TokenUsage.limit).contains($0.unsplit) }),
               stored.responses.values.allSatisfy({ $0.usage.isValid }) else { return nil }
+        var agentsByDay: [String: Set<Agent>] = [:]
         for index in stored.days.indices {
+            let day = stored.days[index]
+            guard agentsByDay[day.day, default: []].insert(day.agent).inserted else { return nil }
             guard let models = stored.days[index].models else { continue }
             if models.count > 32 || !models.allSatisfy({ TranscriptParser.modelName($0.key) != nil &&
                 (0...stored.days[index].total).contains($0.value) }) || models.values.reduce(0, +) > stored.days[index].total {

@@ -1,3 +1,4 @@
+import Combine
 import EventBridge
 import Foundation
 import AgentSetup
@@ -28,7 +29,7 @@ final class TokenStatistics {
     private static let earlierKey = "statistics.tokens.v1"
 
     private enum Command {
-        case on, off, reset, save
+        case on(Date), off, reset, save, expire
         case changed(Agent, TranscriptWatcher.Change)
     }
 
@@ -44,6 +45,7 @@ final class TokenStatistics {
     @ObservationIgnored private var watchers: [TranscriptWatcher] = []
     @ObservationIgnored private var commands: AsyncStream<Command>.Continuation?
     @ObservationIgnored private var saveTask: Task<Void, Never>?
+    @ObservationIgnored private var dayChanges: AnyCancellable?
 
     init(defaults: UserDefaults, storeURL: URL = TokenStatistics.standardStore,
          folders: [Agent: URL] = TokenStatistics.standardFolders, calendar: Calendar = .current,
@@ -90,23 +92,29 @@ final class TokenStatistics {
             for await command in stream { await self?.run(command, counter) }
             await counter.save()
         }
-        continuation.yield(isOn ? .on : .off)
+        dayChanges = NotificationCenter.default.publisher(for: .NSCalendarDayChanged)
+            .sink { _ in continuation.yield(.expire) }
+        continuation.yield(.expire)
+        continuation.yield(isOn ? .on(.now) : .off)
         if isOn { watch() }
     }
 
     /// Anything not saved yet is read again at the next launch.
     func stop() {
         watchers = []
+        dayChanges = nil
         saveTask?.cancel()
+        saveTask = nil
         commands?.finish()
         commands = nil
     }
 
     func setOn(_ on: Bool) {
         guard on != isOn else { return }
+        let command: Command = on ? .on(.now) : .off
         isOn = on
         defaults.set(on, forKey: Self.switchKey)
-        commands?.yield(on ? .on : .off)
+        commands?.yield(command)
         if on, commands != nil { watch() } else { watchers = [] }
     }
 
@@ -122,8 +130,10 @@ final class TokenStatistics {
     private func run(_ command: Command, _ counter: TranscriptTokenCounter) async {
         let nowMs = Int64(Date().timeIntervalSince1970 * 1000)
         switch command {
-        case .on:
-            await counter.start(nowMs: nowMs)
+        case .expire:
+            await counter.expireHistory(nowMs: nowMs)
+        case .on(let enabledAt):
+            await counter.start(nowMs: Int64(enabledAt.timeIntervalSince1970 * 1000))
             for (agent, folder) in folders { await counter.catchUp(agent: agent, root: folder, nowMs: nowMs) }
             scheduleSave()
         case .off:

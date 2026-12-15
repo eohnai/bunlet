@@ -6,6 +6,7 @@
 recent output speed and an optional cost estimate. The optional [activity strip](specs/notch/session-island.md#decisions)
 shows CPU, GPU, memory and output speed below the expanded island header. Clicking it opens Statistics. The strip,
 the Statistics page’s Mac gauges and token counting each have their own switch, off by default.
+Resuming token counting skips cleared and paused activity. The 90-day history expires even when counting is off.
 
 The **Warm Hardware Companion** UI revamp is implemented and unit-tested. It introduces Bunlet's custom minimalist
 lionhead rabbit mark (`BunletMark`) across the pill, session rows, menu bar, and Settings; warm obsidian/stone-ivory
