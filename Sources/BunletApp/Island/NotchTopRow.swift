@@ -63,7 +63,7 @@ struct TodayTokensButton: View {
     private func chip(speed: String) -> some View {
         let label = speed == "—" ? "\(today) today" : "\(today) · \(speed)/s"
         return IslandChip(text: label, color: hovering ? IslandPalette.primaryText : IslandPalette.mutedText,
-                          size: 11, monospaced: true)
+                          numeric: true)
             .frame(height: 22)
             .contentShape(Rectangle())
             .help("\(today) tokens today, including cached context. Open Statistics.")

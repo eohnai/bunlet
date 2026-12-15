@@ -78,6 +78,7 @@ struct NotchSessionView: View {
             onExpand(false)
             endInput()
         }
+        .onChange(of: sessions.map(\.key)) { settings?.pins.retain(sessions) }
         .onChange(of: list.rows.map(\.key), initial: true) {
             windowState.selectedSession = list.selection(windowState.selectedSession)
         }
@@ -171,59 +172,28 @@ struct NotchSessionView: View {
     }
 
     private var panelActions: some View {
-        HStack(spacing: 12) {
-            if let settings, !sessions.isEmpty {
-                IslandIconButton(systemImage: settings.groupSessionsByProject ? "list.bullet" : "folder",
-                                 label: settings.groupSessionsByProject ? "Show flat list" : "Group by project") {
-                    settings.groupSessionsByProject.toggle()
-                }
-                IslandIconButton(systemImage: "xmark.bin", label: "Clear all sessions") {
-                    settings.removeFromList(sessions, current: sessionStore.sessions)
-                }
-            }
-            if let settings {
-                IslandIconButton(systemImage: settings.soundEnabled ? "speaker.wave.2" : "speaker.slash",
-                                 label: settings.soundEnabled ? "Mute sounds" : "Turn on sounds") {
-                    settings.soundEnabled.toggle()
-                }
-            }
-            IslandIconButton(systemImage: "gearshape", label: "Settings", action: onOpenSettings)
-        }
+        IslandPanelActions(settings: settings, onOpenSettings: onOpenSettings,
+                           clear: sessions.isEmpty ? nil : { settings?.removeFromList(sessions, current: sessionStore.sessions) })
     }
 
     @ViewBuilder private var notices: some View {
         if let actions, actions.store.capacityReached {
             Text("Local response history capacity reached. Return to the existing session for new requests.")
-                .font(.system(size: 12)).foregroundStyle(IslandPalette.attention).padding(.horizontal, 6)
+                .font(BunletFont.label).foregroundStyle(IslandPalette.attention).padding(.horizontal, 6)
         }
         if let issue = sessionStore.capacityIssue {
             Text(issue == .sessionCapacity
                  ? "Session capacity reached. New sessions are not being observed. Existing requests are retained."
                  : "A session has 64 open requests. Newer requests in it are not shown.")
-                .font(.system(size: 12)).foregroundStyle(IslandPalette.attention).padding(.horizontal, 6)
+                .font(BunletFont.label).foregroundStyle(IslandPalette.attention).padding(.horizontal, 6)
         }
         if sessionStore.deliveryOverflowed {
             Text("Some events were lost. A session can show an old state until its next event.")
-                .font(.system(size: 12)).foregroundStyle(IslandPalette.attention).padding(.horizontal, 6)
+                .font(BunletFont.label).foregroundStyle(IslandPalette.attention).padding(.horizontal, 6)
         }
         if sessions.isEmpty {
-            emptyState("No active sessions", action: ("Connect agents", onOpenFeatures))
+            IslandEmptyState(connect: onOpenFeatures)
         }
-    }
-
-    private func emptyState(_ text: String, action: (String, () -> Void)?) -> some View {
-        VStack(spacing: 8) {
-            IslandPhaseIcon(kind: .idle, size: 42)
-            Text(text).font(.system(size: 12, weight: .medium)).foregroundStyle(IslandPalette.secondaryText)
-            if let action {
-                Button(action.0, action: action.1)
-                    .buttonStyle(IslandButtonStyle(kind: .jump, cornerRadius: 6))
-                    .fixedSize()
-                    .padding(.top, 2)
-            }
-        }
-        .padding(.vertical, 14)
-        .frame(maxWidth: .infinity)
     }
 
     private func toggleExpansion() {
@@ -234,29 +204,7 @@ struct NotchSessionView: View {
         LazyVStack(alignment: .leading, spacing: 20) {
             ForEach(list.sections) { section in
                 VStack(alignment: .leading, spacing: 8) {
-                    if case .project(let path) = section.id {
-                        Button {
-                            windowState.toggleProject(section.id)
-                        } label: {
-                            HStack(spacing: 6) {
-                                Image(systemName: section.isCollapsed ? "chevron.right" : "chevron.down")
-                                    .font(.system(size: 10, weight: .semibold))
-                                    .frame(width: 10)
-                                Text(section.id.title).lineLimit(1)
-                                Text(section.sessions.count, format: .number)
-                                    .monospacedDigit()
-                                    .foregroundStyle(IslandPalette.mutedText)
-                            }
-                            .font(.system(size: 11.5, weight: .semibold))
-                            .foregroundStyle(IslandPalette.secondaryText)
-                            .padding(.horizontal, 8)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityValue(section.isCollapsed ? "Collapsed" : "Expanded")
-                        .help(path.isEmpty ? section.id.title : path)
-                    }
+                    SessionGroupHeader(section: section) { windowState.toggleProject(section.id) }
                     VStack(alignment: .leading, spacing: 10) {
                         ForEach(section.rows) { snapshot in
                             sessionCard(snapshot, at: nowMs)
@@ -274,6 +222,8 @@ struct NotchSessionView: View {
                              nowMs: nowMs, isActive: windowState.selectedSession == snapshot.key,
                              detailsOpen: detailsKey == snapshot.key,
                              animates: expanded && isVisible && !isSleeping,
+                             isPinned: settings?.pins.keys.contains(snapshot.key) == true,
+                             onTogglePin: settings.map { settings in { settings.pins.toggle(snapshot.key) } },
                              onJump: navigation.map { navigation in { jump(to: snapshot.key, using: navigation) } },
                              onRemove: settings.map { settings in
                                  { settings.removeFromList([snapshot], current: sessionStore.sessions) }

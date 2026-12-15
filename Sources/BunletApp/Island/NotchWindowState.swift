@@ -44,22 +44,26 @@ final class NotchWindowState {
     func updateCollapsedProjects(previous: [SessionSnapshot], listed: [SessionSnapshot]) {
         guard !collapsedProjects.isEmpty else { return }
         let before = Dictionary(uniqueKeysWithValues: previous.map { ($0.key, $0) })
-        var retained = Set(listed.map(IslandSessionList.SectionID.init(projectOf:))).intersection(collapsedProjects)
+        var retained = Set(listed.map(IslandSessionList.SectionID.init(projectOf:)))
+        retained.formUnion(listed.map { .agent($0.key.agent) })
+        retained.formIntersection(collapsedProjects)
         for session in listed {
             let project = IslandSessionList.SectionID(projectOf: session)
-            guard retained.contains(project), IslandPhase.dominant([session]) == .attention else { continue }
+            guard IslandPhase.dominant([session]) == .attention else { continue }
             if let old = before[session.key], old.projectPath == session.projectPath,
                IslandPhase.dominant([old]) == .attention {
                 let oldRequests = Set(old.pendingRequests.map(\.eventID))
                 if session.pendingRequests.allSatisfy({ oldRequests.contains($0.eventID) }) { continue }
             }
             retained.remove(project)
+            retained.remove(.agent(session.key.agent))
         }
         if retained != collapsedProjects { collapsedProjects = retained }
     }
 
     func sessionList(_ listed: [SessionSnapshot], settings: BunletSettings?) -> IslandSessionList {
-        IslandSessionList(listed: listed, grouped: settings?.groupSessionsByProject ?? true, collapsed: collapsedProjects)
+        IslandSessionList(listed: listed, grouping: settings?.sessionGrouping ?? .project,
+                          collapsed: collapsedProjects, pins: settings?.pins.keys ?? [])
     }
 
     func pillWidth(sessions: [SessionSnapshot]) -> CGFloat {

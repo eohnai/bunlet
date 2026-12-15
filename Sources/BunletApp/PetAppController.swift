@@ -65,7 +65,7 @@ final class PetAppController: NSObject, NSApplicationDelegate {
             guard let self else { return nil }
             let panel = PetPanelController(size: PetPreferences(defaults: self.defaults).size, defaults: self.defaults, presentation: self.petLibrary.presentation,
                 onDragBegan: { [weak self] in
-                    self?.petSessions.close()
+                    self?.petSessions.closeIfAttached()
                     self?.islandHiddenForPet = true
                     self?.notch?.setHiddenForPet(true)
                 }, returnTarget: { [weak self] in self?.notch?.returnTarget },

@@ -34,34 +34,41 @@ struct SessionRowTests {
         #expect(SessionHost.installedName("com.example.bunlet-not-installed") == nil)
     }
 
-    @Test func anUnknownHostLooksLikeNoHost() throws {
+    @Test(arguments: Agent.allCases, [CGFloat(368), CGFloat(692)])
+    func hostIsOnlyVisibleInDetails(agent: Agent, width: CGFloat) throws {
+        let known = HookEnvelopeV1.Terminal(kind: .otty, paneSelector: "pane")
         let unknown = HookEnvelopeV1.Terminal(kind: .app, paneSelector: "com.example.bunlet-not-installed")
-        let known = HookEnvelopeV1.Terminal(kind: .otty, paneSelector: "pane")
-        let none = try render(nil, folder: "project", width: 692)
-        #expect(try render(unknown, folder: "project", width: 692) == none)
-        #expect(try render(known, folder: "project", width: 692) != none)
+        let row = try render(nil, agent: agent, width: width)
+        #expect(try render(known, agent: agent, width: width) == row)
+        let details = try render(nil, agent: agent, width: width, details: true)
+        #expect(try render(known, agent: agent, width: width, details: true) != details)
+        #expect(try render(unknown, agent: agent, width: width, details: true) == details)
     }
 
-    /// The pet panel is 400 points wide, so a long folder name keeps its room and the chip gives way.
-    @Test func theHostChipGivesWayToALongFolderNameInTheNarrowPanel() throws {
-        let known = HookEnvelopeV1.Terminal(kind: .otty, paneSelector: "pane")
-        #expect(try render(known, folder: "project", width: 368) != render(nil, folder: "project", width: 368))
-        let long = "a-fictional-project-with-a-long-name"
-        #expect(try render(known, folder: long, width: 368) == render(nil, folder: long, width: 368))
+    @Test(arguments: Agent.allCases, [CGFloat(368), CGFloat(692)])
+    func toolChangesLeaveTheLiveRowUnchanged(agent: Agent, width: CGFloat) throws {
+        let baseline = try render(nil, agent: agent, width: width)
+        for tool in ["Read", "shell_command", "ApplyPatch"] {
+            #expect(try render(nil, agent: agent, width: width, tool: tool) == baseline)
+        }
     }
 
-    private func render(_ terminal: HookEnvelopeV1.Terminal?, folder: String, width: CGFloat) throws -> Data {
-        let session = SessionSnapshot(key: SessionKey(agent: .claude, sessionID: "fictional"), status: .working,
+    private func render(_ terminal: HookEnvelopeV1.Terminal?, agent: Agent, width: CGFloat, details: Bool = false,
+                        tool: String? = nil) throws -> Data {
+        let detailHeight: CGFloat? = details ? 150 : nil
+        var session = SessionSnapshot(key: SessionKey(agent: agent, sessionID: "fictional"), status: .working,
                                       currentTurnID: "turn", turnStartedAtMs: 0, responseReadyAtMs: nil, pendingRequests: [],
                                       captureWatermarkMs: nil, receiptWallMs: nil, receiptMonotonicNs: nil,
-                                      projectPath: "/fictional/\(folder)", paneSelector: nil, hasTerminalRestriction: false,
+                                      projectPath: "/fictional/project", paneSelector: nil, hasTerminalRestriction: false,
                                       terminal: terminal)
+        session.currentTool = tool
         let row = NotchSessionCard(snapshot: session, presentation: NotchPresentation.card(for: session, among: [session]),
-                                   nowMs: 25_000, isActive: false, detailsOpen: false, animates: false, onJump: {},
+                                   nowMs: 25_000, isActive: false, detailsOpen: details, animates: false, onJump: {},
                                    onRemove: {}, onToggleDetails: {})
         _ = NSApplication.shared
-        let host = NSHostingView(rootView: row.frame(width: width, height: 60).background(.black))
-        host.frame = CGRect(x: 0, y: 0, width: width, height: 60)
+        let host = NSHostingView(rootView: row.frame(width: width, height: detailHeight).background(.black))
+        let height = host.fittingSize.height
+        host.frame = CGRect(x: 0, y: 0, width: width, height: height)
         host.layoutSubtreeIfNeeded()
         let bitmap = try #require(host.bitmapImageRepForCachingDisplay(in: host.bounds))
         host.cacheDisplay(in: host.bounds, to: bitmap)

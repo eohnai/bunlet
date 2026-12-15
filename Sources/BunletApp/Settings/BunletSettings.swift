@@ -26,7 +26,8 @@ final class BunletSettings {
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored let macMetrics = MacMetricsMonitor()
 
-    var groupSessionsByProject: Bool { didSet { defaults.set(groupSessionsByProject, forKey: Key.groupSessionsByProject) } }
+    let pins = SessionPins()
+    var sessionGrouping: SessionGrouping { didSet { defaults.set(sessionGrouping.rawValue, forKey: Key.grouping) } }
     var expandOnSessionEnd: Bool { didSet { defaults.set(expandOnSessionEnd, forKey: Key.expandOnSessionEnd) } }
     var expandOnActionNeeded: Bool { didSet { defaults.set(expandOnActionNeeded, forKey: Key.expandOnActionNeeded) } }
     var focusAwareSuppression: Bool { didSet { defaults.set(focusAwareSuppression, forKey: Key.focusAware) } }
@@ -85,7 +86,8 @@ final class BunletSettings {
                   range.contains(number.doubleValue) else { return fallback }
             return number.doubleValue
         }
-        groupSessionsByProject = bool(Key.groupSessionsByProject, true)
+        sessionGrouping = defaults.string(forKey: Key.grouping).flatMap(SessionGrouping.init)
+            ?? (bool(Key.groupSessionsByProject, true) ? .project : .flat)
         expandOnSessionEnd = bool(Key.expandOnSessionEnd, true)
         expandOnActionNeeded = bool(Key.expandOnActionNeeded, true)
         focusAwareSuppression = bool(Key.focusAware, true)
@@ -167,6 +169,7 @@ final class BunletSettings {
         let existing = Set(current.map(\.key))
         var kept = removedSessions.filter { existing.contains($0.key) }
         for session in removing { kept[session.key] = .some(session.receiptMonotonicNs) }
+        pins.remove(removing)
         removedSessions = kept
     }
 
@@ -256,6 +259,7 @@ final class BunletSettings {
     }
 
     private enum Key {
+        static let grouping = "island.grouping"
         static let groupSessionsByProject = "island.groupSessionsByProject"
         static let expandOnSessionEnd = "island.expandOnSessionEnd"
         static let expandOnActionNeeded = "island.expandOnActionNeeded"
