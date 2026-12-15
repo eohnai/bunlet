@@ -38,18 +38,10 @@ final class BunletSettings {
     var panelMaxWidth: Double { didSet { defaults.set(panelMaxWidth, forKey: Key.panelMaxWidth) } }
     var notchWidthExtra: Double { didSet { defaults.set(notchWidthExtra, forKey: Key.notchWidthExtra) } }
     var islandDisplay: IslandDisplay { didSet { defaults.set(islandDisplay.rawValue, forKey: Key.islandDisplay) } }
-    var showClaudeLimits: Bool { didSet { defaults.set(showClaudeLimits, forKey: Key.showClaudeLimits) } }
-    var showCodexLimits: Bool { didSet { defaults.set(showCodexLimits, forKey: Key.showCodexLimits) } }
     /// Today's tokens in the island's top row, while token counting is on (decision 0040).
     var showTokenCount: Bool { didSet { defaults.set(showTokenCount, forKey: Key.showTokenCount) } }
     var activity: IslandActivityOptions {
-        didSet {
-            defaults.set(activity.enabled, forKey: Key.activityEnabled)
-            defaults.set(activity.cpu, forKey: Key.activityCPU)
-            defaults.set(activity.gpu, forKey: Key.activityGPU)
-            defaults.set(activity.memory, forKey: Key.activityMemory)
-            defaults.set(activity.output, forKey: Key.activityOutput)
-        }
+        didSet { activity.save(to: defaults) }
     }
     let alerts: SessionAlerts
     let media: CompanionMedia
@@ -99,17 +91,8 @@ final class BunletSettings {
         panelMaxWidth = scalar(Key.panelMaxWidth, in: Self.panelWidthRange, fallback: IslandMetrics.panelMaxWidth)
         notchWidthExtra = scalar(Key.notchWidthExtra, in: Self.notchWidthRange, fallback: Self.defaultNotchWidthExtra)
         islandDisplay = defaults.string(forKey: Key.islandDisplay).flatMap(IslandDisplay.init(rawValue:)) ?? .main
-        showClaudeLimits = bool(Key.showClaudeLimits, true)
-        showCodexLimits = bool(Key.showCodexLimits, true)
         showTokenCount = bool(Key.showTokenCount, true)
-        let initial = IslandActivityOptions()
-        activity = IslandActivityOptions(
-            enabled: bool(Key.activityEnabled, initial.enabled),
-            cpu: bool(Key.activityCPU, initial.cpu),
-            gpu: bool(Key.activityGPU, initial.gpu),
-            memory: bool(Key.activityMemory, initial.memory),
-            output: bool(Key.activityOutput, initial.output)
-        )
+        activity = IslandActivityOptions(defaults: defaults)
         alerts = SessionAlerts(defaults: defaults)
         media = CompanionMedia(defaults: defaults)
         soundEnabled = bool(Key.soundEnabled, false)
@@ -271,14 +254,7 @@ final class BunletSettings {
         static let panelMaxWidth = "island.panelMaxWidth"
         static let notchWidthExtra = "island.notchWidthExtra"
         static let islandDisplay = "island.display"
-        static let showClaudeLimits = "island.topRow.claudeLimits"
-        static let showCodexLimits = "island.topRow.codexLimits"
         static let showTokenCount = "island.topRow.tokenCount"
-        static let activityEnabled = "island.activity.enabled"
-        static let activityCPU = "island.activity.cpu"
-        static let activityGPU = "island.activity.gpu"
-        static let activityMemory = "island.activity.memory"
-        static let activityOutput = "island.activity.output"
         static let soundEnabled = "sound.enabled"
         static let soundVolume = "sound.volume"
         static let soundEvents = "sound.events"

@@ -15,7 +15,7 @@ struct HeaderActionTests {
     @Test func clickingTodaysTokensOpensStatistics() async throws {
         let header = try Header(tokensToday: 38_200_000)
         defer { header.cleanUp() }
-        try await header.clickAcrossTheRightSide()
+        try await header.clickToday()
         #expect(header.log.entries == ["settings", "statistics"])
     }
 
@@ -25,6 +25,7 @@ struct HeaderActionTests {
         defer { header.cleanUp() }
         try await header.waitUntilReady()
         let original = header.state.panelContentHeight
+        header.settings.activity.selected = [.cpu]
         header.settings.activity.enabled = true
         for _ in 0..<200 where header.state.panelContentHeight == original {
             try await Task.sleep(for: .milliseconds(10))
@@ -46,14 +47,14 @@ struct HeaderActionTests {
     @Test func withoutTokensThereIsNothingThatOpensStatistics() async throws {
         let header = try Header(tokensToday: 0)
         defer { header.cleanUp() }
-        try await header.clickAcrossTheRightSide()
+        try await header.clickToday()
         #expect(header.log.entries == ["settings"])
     }
 
     @Test func theCountIsHiddenWhileCountingIsOff() async throws {
         let header = try Header(tokensToday: 38_200_000, countingIsOn: false)
         defer { header.cleanUp() }
-        try await header.clickAcrossTheRightSide()
+        try await header.clickToday()
         #expect(header.log.entries == ["settings"])
     }
 
@@ -62,9 +63,9 @@ struct HeaderActionTests {
         defer { header.cleanUp() }
         #expect(!header.settings.soundEnabled)
         try await header.waitUntilReady()
-        // The button is left of Settings: 12 points apart, 22 wide.
+        // The button is left of Settings: 6 points apart, 22 wide.
         for expected in [true, false] {
-            try await header.click(fromRight: 63)
+            try await header.click(fromRight: 57)
             for _ in 0..<500 where header.settings.soundEnabled != expected { try await Task.sleep(for: .milliseconds(10)) }
             #expect(header.settings.soundEnabled == expected)
             #expect(BunletSettings(defaults: header.defaults).soundEnabled == expected)
@@ -72,11 +73,11 @@ struct HeaderActionTests {
     }
 
     /// At the narrowest panel the buttons keep their places and nothing is drawn or clickable under the notch.
-    @Test func theTokenCountGivesWayInANarrowPanel() async throws {
+    @Test func theTokenCountFitsInANarrowPanel() async throws {
         let header = try Header(tokensToday: 138_200_000, panelWidth: 500)
         defer { header.cleanUp() }
-        try await header.clickAcrossTheRightSide()
-        #expect(header.log.entries == ["settings"])
+        try await header.clickToday()
+        #expect(header.log.entries == ["settings", "statistics"])
     }
 
     @MainActor
@@ -100,6 +101,7 @@ struct HeaderActionTests {
             let defaults = try #require(UserDefaults(suiteName: suite))
             self.defaults = defaults
             let settings = BunletSettings(defaults: defaults)
+            settings.activity.enabled = false
             self.settings = settings
             defaults.set(countingIsOn, forKey: TokenStatistics.switchKey)
             let today = TranscriptTokenCounter.dayString(.now, calendar: .current)
@@ -137,12 +139,11 @@ struct HeaderActionTests {
             defaults.removePersistentDomain(forName: suite)
         }
 
-        /// Clicks every 8 points from the right edge to the notch.
-        func clickAcrossTheRightSide() async throws {
+        /// Probe Settings and the token area. A synthetic mouse-down in a native menu starts
+        /// AppKit tracking before this helper can send its mouse-up.
+        func clickToday() async throws {
             try await waitUntilReady()
-            for distance in stride(from: 1, to: (state.panelWidth - state.notchWidth) / 2, by: 8) {
-                try await click(fromRight: distance)
-            }
+            try await click(fromRight: state.panelWidth - 40)
             // A button's action can run shortly after its click.
             try await Task.sleep(for: .milliseconds(200))
         }

@@ -84,15 +84,14 @@ struct NotchSessionView: View {
         }
     }
 
-    /// A provider's limits show while it has a listed session or a kept reading (decision 0036).
-    private var shownLimitProviders: Set<Agent> {
-        NotchPresentation.activeProviders(sessions).union(usageStore.providersWithReadings).filter { provider in
-            switch provider {
-            case .codex: settings?.showCodexLimits ?? true
-            case .claude: settings?.showClaudeLimits ?? true
-            case .cursor, .antigravity, .opencode: false // These agents report no usage limits to Bunlet.
-            }
+    private var barItems: [ActivityItem] {
+        guard let settings else { return [] }
+        var providers = NotchPresentation.activeProviders(sessions).union(usageStore.providersWithReadings)
+        if !usageStore.snapshots(activeProviders: [.antigravity]).contains(where: { !$0.observation.windows.isEmpty }) {
+            providers.remove(.antigravity)
         }
+        return settings.activity.available(providers: providers, counting: tokens?.isOn == true,
+                                           priced: tokens?.pricePerMillion != nil)
     }
 
     private var latestRunningPrompt: String? {
@@ -115,9 +114,9 @@ struct NotchSessionView: View {
     private var panelLayer: some View {
         VStack(spacing: 0) {
             usageRow
-            if let settings, settings.activity.visible {
-                IslandActivityStrip(settings: settings, tokens: tokens, active: expanded && isVisible && !isSleeping,
-                                    width: windowState.panelWidth, action: onOpenStatistics)
+            if let settings, !barItems.isEmpty {
+                IslandActivityStrip(settings: settings, items: barItems, usage: usageStore, tokens: tokens,
+                                    active: expanded && isVisible && !isSleeping, action: onOpenStatistics)
             }
             Rectangle().fill(IslandPalette.divider).frame(height: 1).padding(.horizontal, 18)
             ScrollView {
@@ -145,30 +144,27 @@ struct NotchSessionView: View {
     }
 
     private var listMaxHeight: CGFloat {
-        let strip = settings?.activity.visible == true ? IslandActivityStrip.height : 0
+        let strip = !barItems.isEmpty ? IslandActivityStrip.height : 0
         return max(0, windowState.panelMaxHeight - headerHeight - 1 - strip)
     }
 
-    /// Sits beside the physical notch: limits on the left; today's tokens and panel actions on the right.
+    /// Sits beside the physical notch: today’s tokens on the left, session controls on the right.
     private var usageRow: some View {
         let inset: CGFloat = 18
         let contentWidth = max(0, windowState.panelWidth - 2 * inset)
         let notchWidth = windowState.hasNotch ? min(windowState.notchWidth, contentWidth) : 0
         let sideWidth = windowState.hasNotch ? (contentWidth - notchWidth) / 2 : nil
         return NotchTopRow(sideWidth: sideWidth, notchWidth: notchWidth) {
-            if expanded && isVisible && !isSleeping {
-                NotchAllowanceStrip(store: usageStore, activeProviders: shownLimitProviders,
-                                    showsUsed: settings?.usageValue == .used, onToggleUsed: settings.map { s in { s.toggleUsageValue() } })
-                    .padding(.trailing, windowState.hasNotch ? 6 : 0)
+            if expanded && isVisible && !isSleeping, settings?.showTokenCount != false, let tokens, tokens.isOn {
+                let total = tokens.total(on: .now)
+                if total > 0 {
+                    TodayTokensButton(today: StatisticsSettingsPage.format(total), action: onOpenStatistics)
+                        .padding(.trailing, windowState.hasNotch ? 6 : 0)
+                }
             }
-        } trailing: {
-            IslandTokenActions(tokens: tokens, active: expanded && isVisible && !isSleeping,
-                               settings: settings, action: onOpenStatistics) { panelActions }
-        }
+        } trailing: { panelActions }
         .padding(.horizontal, inset)
         .frame(height: headerHeight)
-        // The usage popup extends below the row and must draw over the session list.
-        .zIndex(1)
     }
 
     private var panelActions: some View {

@@ -7,57 +7,38 @@ import SessionState
 @testable import NotchPet
 
 @MainActor
-struct NotchAllowanceStripTests {
-    /// Claude has no reading and Codex shows a full badge with a countdown. In a side too narrow for the full badges,
-    /// the strip switches to the short form.
-    @Test func bothProvidersFitBesideTheNotchWhenOneIsMissing() throws {
-        let nowMs = Int64(Date().timeIntervalSince1970 * 1_000)
-        let store = UsageStore()
-        store.apply(UsageObservation(provider: "codex", sourceID: "fixture", accountID: nil,
-                                     receivedAtMs: nowMs - 360_000, measuredAtMs: nil,
-                                     windows: [UsageWindow(id: "weekly", usedPercent: 13, durationMinutes: 10_080,
-                                                           resetsAtMs: nowMs + 20_000_000)], failure: nil))
-        let strip = NotchAllowanceStrip(store: store, activeProviders: [.claude, .codex])
-        let renderer = ImageRenderer(content: strip)
-        let availableWidth: CGFloat = 200
-
-        let full = try #require(renderer.cgImage)
-        #expect(CGFloat(full.width) > availableWidth)
-
-        renderer.proposedSize = ProposedViewSize(width: availableWidth, height: 32)
-        let compact = try #require(renderer.cgImage)
-        #expect(CGFloat(compact.width) <= availableWidth)
+struct ActivityQuotaCellTests {
+    private func render(_ entry: NotchAllowanceEntry, compact: Bool, progress: Bool) throws -> CGImage {
+        let cell = ActivityQuotaCell(entry: entry, nowMs: 0, showsUsed: false,
+                                     compact: compact, progress: progress, onToggleUsed: {})
+        return try #require(ImageRenderer(content: cell.background(Color.black)).cgImage)
     }
 
-    /// Both agents show a 5-hour reading beside a 179 pt cutout on a 1470 pt screen, as measured on the
-    /// development MacBook Air. The full badges, with their countdowns, fit in the side a 724 pt panel leaves.
-    @Test func bothFullBadgesFitBesideTheNotchOnASmallScreen() throws {
-        let nowMs = Int64(Date().timeIntervalSince1970 * 1_000)
-        let store = UsageStore()
-        // 4h59m is the widest 5-hour countdown.
-        let resetMs = nowMs + 299 * 60_000 + 30_000
-        store.apply(UsageObservation(provider: "claude", sourceID: "claude-fixture", accountID: "a",
-                                     receivedAtMs: nowMs, measuredAtMs: nil,
-                                     windows: [UsageWindow(id: "five_hour", usedPercent: 38, durationMinutes: 300,
-                                                           resetsAtMs: resetMs)], failure: nil))
-        store.apply(UsageObservation(provider: "codex", sourceID: "codex-fixture", accountID: "b",
-                                     receivedAtMs: nowMs, measuredAtMs: nil,
-                                     windows: [UsageWindow(id: "codex/primary", usedPercent: 38, durationMinutes: 300,
-                                                           resetsAtMs: resetMs)], failure: nil))
-        let strip = NotchAllowanceStrip(store: store, activeProviders: [.claude, .codex], onToggleUsed: {})
-        let panel = IslandGeometry.panelBodyWidth(windowWidth: IslandMetrics.windowWidth)
-        // 18 pt outer inset on each side and a 6 pt margin before the notch.
-        let side = (panel - 2 * 18 - 179) / 2 - 6
+    @Test func bothDensitiesKeepOneBarHeight() throws {
+        for entry in NotchAllowancePresentation.previewEntries(nowMs: 0) {
+            let full = try render(entry, compact: false, progress: true)
+            let compact = try render(entry, compact: true, progress: true)
+            #expect(full.height == 32)
+            #expect(compact.height == 32)
+            #expect(compact.width < full.width)
+        }
+    }
 
-        let full = try #require(ImageRenderer(content: strip).cgImage)
-        #expect(CGFloat(full.width) <= side, "full badges are \(full.width) pt, side is \(side) pt")
+    @Test(arguments: [true, false])
+    func progressDoesNotChangeCellWidth(compact: Bool) throws {
+        let entry = try #require(NotchAllowancePresentation.previewEntries(nowMs: 0).first)
+        let visible = try render(entry, compact: compact, progress: true)
+        let hidden = try render(entry, compact: compact, progress: false)
+        #expect(visible.width == hidden.width)
+        #expect(visible.height == hidden.height)
+        #expect(visible.dataProvider?.data as Data? != hidden.dataProvider?.data as Data?)
+    }
 
-        let minimum = IslandGeometry.panelBodyWidth(windowWidth: IslandMetrics.windowWidth, panelMaxWidth: 500)
-        let narrowSide = (minimum - 2 * 18 - 200) / 2 - 6
-        let renderer = ImageRenderer(content: strip)
-        renderer.proposedSize = ProposedViewSize(width: narrowSide, height: 32)
-        let narrow = try #require(renderer.cgImage)
-        #expect(CGFloat(narrow.width) <= narrowSide)
+    @Test func unavailableQuotaNeverDrawsAnEmptyTrack() throws {
+        let entry = NotchAllowanceEntry(provider: .claude, source: nil, window: nil)
+        let visible = try render(entry, compact: true, progress: true)
+        let hidden = try render(entry, compact: true, progress: false)
+        #expect(visible.dataProvider?.data as Data? == hidden.dataProvider?.data as Data?)
     }
 
     @Test func togglingUsageValuePersistsAcrossReloads() {
@@ -72,24 +53,5 @@ struct NotchAllowanceStripTests {
         #expect(BunletSettings(defaults: defaults).usageValue == .used)
         settings.toggleUsageValue()
         #expect(settings.usageValue == .remaining)
-    }
-
-    @Test(arguments: [CGFloat(70), CGFloat(32)])
-    func extremelyNarrowSideNeverOverflows(width: CGFloat) throws {
-        let nowMs = Int64(Date().timeIntervalSince1970 * 1_000)
-        let store = UsageStore()
-        store.apply(UsageObservation(provider: "claude", sourceID: "claude-fixture", accountID: "a",
-                                     receivedAtMs: nowMs, measuredAtMs: nil,
-                                     windows: [UsageWindow(id: "five_hour", usedPercent: 38, durationMinutes: 300,
-                                                           resetsAtMs: nowMs + 600_000)], failure: nil))
-        store.apply(UsageObservation(provider: "codex", sourceID: "codex-fixture", accountID: "b",
-                                     receivedAtMs: nowMs, measuredAtMs: nil,
-                                     windows: [UsageWindow(id: "codex/primary", usedPercent: 12, durationMinutes: 300,
-                                                           resetsAtMs: nowMs + 600_000)], failure: nil))
-        let strip = NotchAllowanceStrip(store: store, activeProviders: [.claude, .codex], onToggleUsed: {})
-        let renderer = ImageRenderer(content: strip)
-        renderer.proposedSize = ProposedViewSize(width: width, height: 32)
-        let image = try #require(renderer.cgImage)
-        #expect(CGFloat(image.width) <= width)
     }
 }

@@ -26,63 +26,25 @@ struct NotchTopRow<Leading: View, Trailing: View>: View {
     }
 }
 
-struct IslandTokenActions<Actions: View>: View {
-    let tokens: TokenStatistics?
-    let active: Bool
-    let settings: BunletSettings?
-    let action: () -> Void
-    @ViewBuilder let actions: Actions
-
-    private var today: String? {
-        guard active, settings?.showTokenCount ?? true, let tokens, tokens.isOn else { return nil }
-        let total = tokens.total(on: .now)
-        return total > 0 ? StatisticsSettingsPage.format(total) : nil
-    }
-
-    var body: some View {
-        ViewThatFits(in: .horizontal) {
-            if let today, let tokens {
-                HStack(spacing: 12) {
-                    TodayTokensButton(today: today,
-                                      tokens: settings?.activity.enabled == true ? nil : tokens, action: action)
-                    actions
-                }
-            }
-            actions
-        }
-    }
-}
-
-/// Today's Claude Code and Codex tokens. Opens the page that shows the other days.
 struct TodayTokensButton: View {
     let today: String
-    let tokens: TokenStatistics?
     let action: () -> Void
-    @State private var hovering = false
-
-    private func chip(speed: String) -> some View {
-        let label = speed == "—" ? "\(today) today" : "\(today) · \(speed)/s"
-        return IslandChip(text: label, color: hovering ? IslandPalette.primaryText : IslandPalette.mutedText,
-                          numeric: true)
-            .frame(height: 22)
-            .contentShape(Rectangle())
-            .help("\(today) tokens today, including cached context. Open Statistics.")
-    }
 
     var body: some View {
         Button(action: action) {
-            if let tokens {
-                TimelineView(.periodic(from: .now, by: 5)) { context in
-                    chip(speed: tokens.rateText(at: context.date))
-                }
-            } else {
-                chip(speed: "—")
+            ViewThatFits(in: .horizontal) {
+                Text("\(today) today")
+                Text(today)
             }
+            .font(BunletFont.metric)
+            .foregroundStyle(IslandPalette.secondaryText)
+            .lineLimit(1)
+            .frame(height: 22)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .onHover { hovering = $0 }
+        .help("\(today) tokens today, including cached context. Open Statistics.")
         .accessibilityLabel("\(today) Claude Code and Codex tokens today")
-        .accessibilityHint("Opens Statistics in Settings")
     }
 }
 
