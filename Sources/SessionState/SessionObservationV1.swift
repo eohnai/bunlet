@@ -109,6 +109,15 @@ public struct SessionRequest: Equatable, Sendable {
     public let kind: SessionRequestKind
 }
 
+public struct SessionActivity: Equatable, Sendable, Identifiable {
+    public let id: String
+    public let observedAtMs: Int64
+    public let status: SessionStatus
+    public let toolName: String?
+    public let turnFailed: Bool
+    public let runningSubagents: Int
+}
+
 public struct SessionSnapshot: Equatable, Sendable, Identifiable {
     public var id: SessionKey { key }
     public let key: SessionKey
@@ -137,4 +146,6 @@ public struct SessionSnapshot: Equatable, Sendable, Identifiable {
     public var runningSubagents: Int = 0
     /// The latest turn ended in a reported failure (decision 0030). Cleared by the next submit.
     public var turnFailed: Bool = false
+    public var contextRemainingPercent: Int? = nil
+    public var recentActivity: [SessionActivity] = []
 }

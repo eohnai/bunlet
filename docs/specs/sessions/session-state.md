@@ -12,6 +12,13 @@ pending requests are tracked by request identity. Previews, the current tool, ru
 and a failed-turn flag are display-only extras. State lives in memory only, so after a restart sessions need fresh
 events.
 
+Each snapshot lists the last eight changes to status, tool name, failure or running subagent count in acceptance order.
+A matching tool completion clears the current tool. A timeline entry contains its event ID, capture time and those four values. Reopening an ended session starts a new
+timeline. Claude's running subagents stay on their parent row. Their IDs never appear in the timeline.
+
+A [context reading](observation-bridge.md#decisions) belongs to the current turn. A new prompt or session end
+clears the previous percentage. Within a turn, the store keeps the last reported value.
+
 The latest event decides a session's state ([0035](#decisions)):
 
 - A prompt starts a new turn and shows working. It closes any request left from the previous turn, because an
@@ -59,6 +66,10 @@ event and turn IDs instead of refusing events. Turning tracking off for a provid
 - [ ] Check on screen that a session interrupted with an open approval returns to working at its next prompt.
 
 ## Decisions
+
+- **Record changes as the store accepts them.** A batch can contain several tool changes before the next snapshot.
+  Recording each change in the session preserves that sequence. The eight-entry limit bounds memory and keeps
+  prompts, replies and command input out of the timeline. (2026-12-15)
 
 - **0002. Give each shared domain one authoritative store and keep integration work in services.** Separate view-owned
   copies could disagree about a session shown in both the island and the pet. [D3](../notch/session-cards.md#decisions)

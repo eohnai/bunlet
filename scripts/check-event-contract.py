@@ -30,7 +30,8 @@ HOOKS = {
 }
 TOOL_HOOKS = {"PreToolUse", "PermissionRequest", "PostToolUse"}
 REQUIRED = {"version", "event_id", "agent", "session_id", "hook_event_name", "observed_at_ms"}
-OPTIONAL = {"turn_id", "tool_use_id", "tool_name", "cwd", "terminal", "prompt_preview", "reply_preview"}
+OPTIONAL = {"turn_id", "tool_use_id", "tool_name", "cwd", "terminal", "prompt_preview", "reply_preview",
+            "context_remaining_percent"}
 
 
 class InvalidMessage(ValueError):
@@ -161,6 +162,10 @@ def decode_frame(frame: bytes) -> dict:
         reject("prompt_preview")
     if "reply_preview" in message and hook != "Stop":
         reject("reply_preview")
+    if "context_remaining_percent" in message:
+        percent = message["context_remaining_percent"]
+        if message["agent"] != "claude" or type(percent) is not int or not 0 <= percent <= 100:
+            reject("context_remaining_percent")
     if "cwd" in message and not message["cwd"].startswith("/"):
         reject("cwd")
     if hook in TOOL_HOOKS:

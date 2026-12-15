@@ -48,6 +48,12 @@ version-1 events, and Claude's `prompt_id` becomes the turn ID. Accepted events 
 
 ## Decisions
 
+- **Display only an explicit context reading.** The Claude adapter accepts an optional whole number from 0 through
+  100 in `context_window.remaining_percentage` on a parent hook. It discards other context fields and invalid
+  readings. Claude documents this field for its status line. Standard lifecycle hooks may omit it, so the row
+  normally has no percentage. Bunlet leaves the status line alone and never estimates context from token totals.
+  [Session state](session-state.md) defines when the reading expires. (2026-12-15)
+
 - **0004. Use official lifecycle hooks and keep agent events separate from terminal navigation.** Controlled checks
   found structured events. Parsing transcripts or terminal output would tie live state to their formats. (2026-10-22)
 - **0005. Send events through a small helper and a user-scoped Unix socket.** A socket needs no network port. A file
