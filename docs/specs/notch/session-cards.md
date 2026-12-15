@@ -6,7 +6,7 @@ summary: Each session row shows its agent, folder, prompt timer and previews. A 
 
 ## Behavior
 
-A row has a 32-point phase icon, the agent badge in its color (Codex, Claude Code, Cursor, Antigravity or OpenCode), a short session ID when two sessions share a folder, and a timer.
+A row has a 30-point phase icon, the agent badge in its color (Codex, Claude Code, Cursor, Antigravity or OpenCode), a short session ID when two sessions share a folder, and a timer.
 The project heading supplies the folder name in project groups. Flat lists, agent groups and the monitor show it in the row. Each agent has a bundled logo beside its name.
 The floating monitor uses the same badge. Open the ellipsis to see **Runs in**
 when Bunlet can identify the terminal or app. For tmux this shows tmux because the outer app can be stale.
@@ -18,7 +18,7 @@ perked warm amber with an alert pip while waiting for an approval or answer, cal
 and coral red with a drooped ear and alert pip when the turn failed ([0035](../sessions/session-state.md#decisions)).
 Status words appear only for failed (red) and ended. Every state is still in the row's accessibility label.
 
-Rows show a warm hover surface and an unmistakable selection surface with border when active or focused by keyboard.
+Hovering highlights the row. The selected row has a border.
 Clicking a row jumps to the session's terminal or app ([pane navigation](../sessions/pane-navigation.md)) and collapses
 the island. On hover or selection, buttons at the right toggle full path, session ID and update time (`ellipsis`) or remove the
 row from the list (`trash`).
@@ -40,7 +40,7 @@ recent changes with times, tools and running child counts. Right-click for pin a
 
 - The timer starts at the turn's `UserPromptSubmit` and stops at its final duration on `Stop`. It is computed from
   millisecond timestamps and hidden for idle, ended and turnless sessions.
-- The timer ticks once a second only while the panel is open and a timer is running, using a conditional `TimelineView`.
+- The island and full pet monitor update running timers once per second while open. Compact monitor rows omit the timer.
 - Rows show only the tool name from a request, never command or tool input.
 
 ## Open work
@@ -48,7 +48,7 @@ recent changes with times, tools and running child counts. Right-click for pin a
 - [ ] Open two sessions in one folder and check the short IDs distinguish them.
 - [ ] Finish one turn while another runs and check only the active timer keeps advancing.
 - [ ] Open a waiting request and check the card offers the actions available through its channel.
-- [ ] Trigger a failed Claude turn and check the row shows a red hare and Failed.
+- [ ] Trigger a failed Claude turn and check the row shows the red rabbit mark and **Failed**.
 
 ## Decisions
 

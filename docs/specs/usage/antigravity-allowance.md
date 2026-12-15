@@ -13,6 +13,10 @@ reset timing and retry delays as [Claude](claude-allowance.md#behavior). Disabli
 read. The version check has a three-second deadline and the usage command has fifteen seconds. Each accepts
 up to 1 MB of output and requires a clean exit.
 
+## Open work
+
+- [ ] Compare both quota pools with a signed-in CLI before and after a reset. Check the missing CLI state separately.
+
 ## Decisions
 
 - Check `agy --version` before running [`agy usage --json`](https://antigravity.google/docs/cli/commands/usage/).

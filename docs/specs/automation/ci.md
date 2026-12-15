@@ -1,5 +1,5 @@
 ---
-summary: Every pull request and push to main builds, tests and checks Bunlet on GitHub Actions, with one strict Required result.
+summary: GitHub Actions checks pull requests targeting main and pushes to main. The Required job combines the results.
 ---
 
 # Continuous integration

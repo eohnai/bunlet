@@ -15,6 +15,7 @@ The [contributor guide](../../CONTRIBUTING.md) explains how to build Bunlet.
 - [Session state](sessions/session-state.md) describes how accepted events change a session's status.
 - [Integration health](sessions/integration-health.md) explains what each connection check measures.
 - [Codex setup](sessions/codex-setup.md) covers hook installation, repair and removal.
+- [Cursor CLI](sessions/observation-bridge.md#cursor-cli) covers setup and the events Bunlet observes.
 - [Claude Code setup](sessions/claude-setup.md) also covers removing the status-line wrapper of earlier versions.
 - [Monitoring controls](sessions/integration-health.md#monitoring-controls) describes what happens when you pause or resume an agent.
 - [Pane navigation](sessions/pane-navigation.md) explains how Bunlet finds the terminal pane or app for a session.
