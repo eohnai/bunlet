@@ -4,7 +4,7 @@ summary: Each session row shows its agent, folder, prompt timer and previews. A 
 
 # Session rows
 
-## How it works
+## Behavior
 
 A row has a 32-point phase icon, the agent badge in its color (Codex, Claude Code, Cursor, Antigravity or OpenCode), the project folder name,
 a short session ID chip when two sessions share a folder, and a timer chip. Codex and Claude Code show their logo before
@@ -39,10 +39,6 @@ SF Symbols rather than emoji.
 - The timer ticks once a second only while the panel is open and a timer is running, using a conditional `TimelineView`.
 - Rows show only the tool name from a request, never command or tool input.
 
-## Delivered
-
-- [x] Show the agent, project, prompt timer and available preview on each row.
-
 ## Open work
 
 - [ ] Open two sessions in one folder and check the ID chips distinguish them.
@@ -52,13 +48,12 @@ SF Symbols rather than emoji.
 
 ## Decisions
 
-- **0019. Show short previews of the latest prompt and reply from hooks.** The user wanted rows that read like the
-  reference. Bounded previews extend metadata-only events without storing conversation logs.
+- **0019. Show short previews of the latest prompt and reply from hooks.** Bounded previews extend metadata-only events without storing conversation logs.
   [0040](../telemetry/statistics.md#decisions) permits transcript reads solely for token counts. (2026-11-12)
 - **D3. Let read-only views observe stores and use pure formatting. Add presentation models for owned workflow state.**
   One model per view repeats state and risks stale copies. Use a model for async actions, drafts or validation.
   `ObservableObject` was [replaced 2026-10-31](desktop-recovery.md#decisions). (2026-10-30)
-- **0025. Show Claude subagents as a parent-row count.** The reference comparison exposed missing activity. Separate
+- **0025. Show Claude subagents as a parent-row count.** Separate
   rows would split that activity from the session it belongs to. ^[inferred] (2026-11-16)
 
-See the [island UI decision](session-island.md#decisions) for the reference layout.
+See the [island UI decision](session-island.md#decisions) for layout rules.

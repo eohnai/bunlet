@@ -3,7 +3,7 @@
 Find the feature below. Its spec describes current behavior and explains decisions.
 Check **Open work** for remaining tasks. If the code and spec disagree, check the code.
 
-See [project records](automation/project-records.md) for what to update.
+See the [documentation rules](../../AGENTS.md#documentation) for what to update.
 The [architecture guide](../ARCHITECTURE.md) maps features to modules.
 The [contributor guide](../../CONTRIBUTING.md) explains how to build Bunlet.
 
@@ -16,9 +16,9 @@ The [contributor guide](../../CONTRIBUTING.md) explains how to build Bunlet.
 - [Integration health](sessions/integration-health.md) explains what each connection check measures.
 - [Codex setup](sessions/codex-setup.md) covers hook installation, repair and removal.
 - [Claude Code setup](sessions/claude-setup.md) also covers removing the status-line wrapper of earlier versions.
-- [Monitoring controls](sessions/monitoring-controls.md) describes what happens when you pause or resume an agent.
+- [Monitoring controls](sessions/integration-health.md#monitoring-controls) describes what happens when you pause or resume an agent.
 - [Pane navigation](sessions/pane-navigation.md) explains how Bunlet finds the terminal pane or app for a session.
-- [Desktop coding sessions](sessions/desktop-coding-sessions.md) covers setup and return navigation for ChatGPT and Claude Desktop.
+- [Desktop coding sessions](sessions/pane-navigation.md#desktop-coding-sessions) covers setup and return navigation for ChatGPT and Claude Desktop.
 - [Antigravity setup](sessions/antigravity-setup.md) covers `~/.gemini/config/hooks.json` setup, observation and return navigation for Antigravity App, IDE and CLI.
 - [OpenCode setup](sessions/opencode-setup.md) covers the owned `~/.config/opencode/plugins/bunlet.js` plugin and what it observes.
 
@@ -38,12 +38,12 @@ See the [token counting policy](telemetry/statistics.md#decisions).
 - [Codex allowance](usage/codex-allowance.md) covers the startup check and live Codex App Server notifications.
 - [Claude allowance](usage/claude-allowance.md) describes how Bunlet asks Claude Code for the account's limits, and when.
 - [Token statistics](telemetry/statistics.md) covers local Claude Code and Codex usage, model totals, recent speed and Mac activity.
-- [Local skill history](telemetry/skill-history.md) records the accepted direction for an optional collector.
+- [Local skill history](../ROADMAP.md#local-skill-history) records the accepted direction for an optional collector.
 
 ## Actions
 
 - [Local responses](actions/local-responses.md) describes which agents support approvals, questions and follow-ups, and when a reply must go through the terminal.
-- [Replies while the screen is locked](actions/locked-screen-replies.md) is an open proposal.
+- [Replies while the screen is locked](../ROADMAP.md#replies-while-locked) is an open proposal.
 
 ## Pet
 
@@ -55,13 +55,12 @@ See the [token counting policy](telemetry/statistics.md#decisions).
 - [Settings](settings/settings.md) lists the controls on each page and how Bunlet saves preferences.
 - [Software updates](settings/software-updates.md) covers packaging a release and updating through Sparkle.
 - [Continuous integration](automation/ci.md) describes the GitHub Actions checks for pull requests and pushes to `main`.
-- [Project records](automation/project-records.md) describes where to find and record decisions.
 
-## Contracts and notes
+## Contracts and interface rules
 
 - [Agent events v1](../contracts/agent-events-v1.md) defines the messages the hook helper sends to the app.
-- [Codex hook setup](../contracts/codex-hook-setup.md) and [provider setup](../contracts/provider-setup.md) define which configuration entries Bunlet can change or remove.
+- [Codex hook setup](../contracts/provider-setup.md#codex-lifecycle-hooks) and [provider setup](../contracts/provider-setup.md) define which configuration entries Bunlet can change or remove.
 - [Local actions v1](../contracts/local-actions-v1.md) defines how Bunlet matches replies to requests and handles delivery failures.
-- [Quota intake](../contracts/usage-intake.md) defines the quota sources and how long their readings last.
+- [Quota intake](notch/allowance-strip.md#quota-readings) defines the quota sources and how long their readings last.
 - [Pet workflows](../contracts/pet-workflows.md) specifies artwork limits and what happens when an import fails.
-- [Reference adoption](../notes/reference-adoption.md) records which behaviors Bunlet adopted. [Reference UI](../notes/reference-ui.md) records layout measurements and interactions.
+- [Interface direction](notch/session-island.md#interface-direction) covers layout, motion and accessibility.

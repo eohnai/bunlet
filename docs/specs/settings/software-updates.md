@@ -4,7 +4,7 @@ summary: Settings → About → Check for Updates installs signed releases throu
 
 # Software updates
 
-## How it works
+## Behavior
 
 Bunlet uses Sparkle for manual updates ([0028](#decisions)). **Settings →
 About → Check for Updates** reads the appcast at
@@ -35,10 +35,6 @@ protected file outside the repository.
 
 - Publish the ZIP and the appcast together. Mark a release Latest only when it has both.
 - Release builds have an ad-hoc code signature and are not notarized.
-
-## Delivered
-
-- [x] Package signed Sparkle releases and offer manual updates from Settings → About.
 
 ## Open work
 

@@ -4,7 +4,7 @@ summary: The White Holland Lop docks in the island, comes out onto the desktop w
 
 # The pet
 
-## How it works
+## Behavior
 
 Bunlet ships the White Holland Lop as its default pet. Each pose has four frames at 150 ms per frame.
 The pet lives in the island. Dragging the closed
@@ -42,10 +42,6 @@ changes, wake and Space changes.
 
 - Custom artwork: [custom-artwork](custom-artwork.md).
 
-## Delivered
-
-- [x] Dock and undock the rabbit and select its pose from the listed sessions.
-
 ## Open work
 
 - [ ] Drag the rabbit out and back, then repeat with the **Show pet on desktop** switch.
@@ -62,8 +58,7 @@ changes, wake and Space changes.
 
 - **0013. Ship one native app with an independent pet module and optional agent setup.** The pet must work for people
   without coding agents. A separate download would add another release path (replaced 2026-11-12 by 0020). (2026-10-30)
-- **0020. Ship one app with pet mode and a built-in white lionhead rabbit.** The user wanted the reference's
-  dock-and-detach behavior in one install. Replace feature installation, keeping optional per-agent connections.
+- **0020. Ship one app with pet mode and a built-in white lionhead rabbit.** Users can dock and detach the pet with one installation. Each agent connection remains optional.
   (2026-11-12)
 
 See the [artwork decisions](custom-artwork.md#decisions) and the [pet workflow

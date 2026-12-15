@@ -4,7 +4,7 @@ summary: Every pull request and push to main builds, tests and checks Bunlet on 
 
 # Continuous integration
 
-## How it works
+## Behavior
 
 `.github/workflows/ci.yml` runs on pull requests to `main`, pushes to `main` and manual runs, with no path filters, so a
 documentation-only change also gets a result. A newer run cancels an older one for the same pull request. Runs on
@@ -40,12 +40,6 @@ coverage, read test results and compute the Required result. Build archives are 
 
 - Signing, notarization and publishing, apart from the release workflow.
 - Branch protection and merge rules in repository settings.
-
-## Delivered
-
-- [x] Check Swift file lengths and direct folder counts with the local size command and wire it into the Workflow job.
-- [x] Run workflow validation, Swift tests, packaging, helper and contract checks behind the Required job.
-- [x] Stabilize `versionProbeBoundsItsProcessAndOutput(agent: .codex)` and `connectsAndRemovesHooksFromCleanDesktopConfiguration(agent: .claude)` in the parallel suite by setting `FD_CLOEXEC` on probe pipes, handling exited children whose pipe stays open, and avoiding `.utility` priority starvation.
 
 ## Open work
 

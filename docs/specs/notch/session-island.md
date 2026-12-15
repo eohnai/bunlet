@@ -4,12 +4,11 @@ summary: A pill around the camera notch that opens into a panel listing agent se
 
 # Session island
 
-## How it works
+## Behavior
 
 One transparent window sits at the top center of the notched screen. It is 760 points wide, or wider when the maximum
 panel width needs more room, up to the screen's width. Only the black shape
-inside it takes the pointer. `IslandGeometry` computes the frame. Exact values are in the
-[island UI reference](../../notes/reference-ui.md).
+inside it takes the pointer. `IslandGeometry` computes the frame.
 
 - **Closed:** a pill as tall as the notch with Bunlet's lionhead rabbit phase mark, the session count, and a label on screens without a
   notch. On a notched screen it reaches up to 1 pt below the safe area, to hide the step where the cutout meets the
@@ -98,16 +97,6 @@ row shown in the panel is selected. With every group collapsed, there is no sele
 - Sessions without terminal metadata are listed normally.
 - Views render store snapshots through `NotchPresentation`. Session meaning stays in the store.
 
-## Delivered
-
-- [x] Hover opens the island while the active app keeps keyboard focus. Moving the pointer away closes it.
-- [x] After **Open Sessions**, the first click in another app closes the island and typing goes to that app.
-- [x] Group sessions by project and remember the choice of grouped or flat view.
-- [x] Keep shortcuts on visible rows and expand a project when a new request arrives.
-- [x] Pass clicks just outside the open island's left and right edges to the app underneath.
-- [x] Recompute the visible session list when **Clear quiet sessions after** elapses, scheduling no timer when nothing can expire.
-- [x] Keep a user-opened island open when an alert arrives.
-
 ## Open work
 
 - [ ] Check on screen: a completion closes after the reminder, moving the pointer onto the island keeps it open, and an
@@ -128,32 +117,17 @@ row shown in the panel is selected. With every group collapsed, there is no sele
   size. It shares one sampler with Statistics so simultaneous views do not duplicate work. Its switches control only
   presentation and system sampling. Only the Statistics counter switch permits reading local sessions. (2026-12-15)
 
-- **Make the open island 20 points wider than the reference (700 to 724, window 760).** Two full quota badges with
-  countdowns need 234 points, and the reference width left 223.5 beside the 179-point notch on a 1470-point screen.
-  The badge gap was narrowed from 12 to 6 points so 10 points per side is enough. Showing the countdown in place of the
-  `5h` label was rejected, because the user preferred a wider island. (2026-11-28) Since
-  [0037](../settings/settings.md#decisions) the width is **Maximum panel width**, with
-  724 as its default. Below about 700 the badges drop their countdowns again.
-- **Make the closed island the notch plus 56 points, like the reference 0.1.50.** The earlier target of 281 points was
-  measured while the reference showed its update icon, which makes it 40 points wider. It was also read against a
-  179-point notch, but the screen's notch is 185. The reference also lets the width shrink by 30 points. Bunlet does not,
-  because its icon needs 26 of the 28 points beside the notch. (2026-12-03)
-- **Adopt the Warm Hardware Companion visual language and fluid spring physics (supersedes 0017's reference-matching
-  skin).** Keep the true-black outer notch silhouette and tested behavior, but replace cold Electron tokens, CSS timing
-  curves, and generic `hare.fill` icons with a warm obsidian/stone-ivory interior palette, Bunlet's minimalist lionhead
-  rabbit mark with posture states, interruptible SwiftUI springs, 1:1 rubber-band pet detach, dock-target highlighting,
-  and tightened project-group spacing. (2026-12-10)
-- **0017. Match the reference island 0.1.25 in the pill, panel, Settings and pet UI while keeping Bunlet's Swift
-  core.** The user chose its layout over the earlier two-reference design. Retaining the core preserves tested
-  behavior. (replaces the 2026-11-02 [UI
-  choice](https://github.com/eohnai/bunlet/blob/9eda5eba3a6d6ae574e036aa07cfcf51bf52a58b/docs/notes/companion-ui-direction.md#accepted-product-choices);
-  visual skin superseded 2026-12-10 by Warm Hardware Companion) (2026-11-12)
+- **Default to a 724-point panel.** Two quota badges with countdowns need 234 points.
+  A six-point gap leaves room for both labels. Below about 700 points, the badges hide the countdowns.
+  [0037](../settings/settings.md#decisions) lets users set the maximum width. (2026-11-28)
+- **Add 56 points to the notch width when closed.** The icon needs 26 of the 28 points on its side. (2026-12-03)
+- **0017. Keep the pill, panel, Settings and pet in the native app.** This preserves the tested Swift behavior.
+  The [interface direction](#interface-direction) replaced the original styling on 2026-12-10. (2026-11-12)
 - **0030. Keep waiting requests visible, scope focus suppression to the session's app, show failures and let users
   remove rows.** A completion can cover an unanswered request, and an unrelated frontmost app should not silence it.
   Failed turns need their own red state. (2026-11-24)
-- **0032. Adopt the reference's session ordering and seven-day sweep, with waiting requests exempt.** The reference
-  sweep could remove an unanswered request. Keep those rows even when the other listing rules would hide them.
-  (2026-11-25)
+- **0032. Keep waiting requests visible during the seven-day cleanup.** Removing a quiet session with a pending
+  request would hide a question the user still needs to answer. (2026-11-25)
 - **0044. Group app files by feature and use a plain Swift state machine for hover-open and leave-to-close.** Timer
   events and identities let tests cover re-entry without a window or real delays. One AppKit controller owns window
   effects. Review other timing flows separately. (2026-12-04)
@@ -168,7 +142,47 @@ row shown in the panel is selected. With every group collapsed, there is no sele
   `IslandVisibility.idleTimeRemaining`, and hover reveal depends on closed-pill pointer hit-testing in
   `NotchPanelController`. Moving them into `IslandTiming` would widen its inputs and effects without removing
   duplication. (2026-12-11)
-- **0025. Enable opening on turn completion by default.** The reference's separate four-second setting was unused.
-  Bunlet already had a reminder duration. Receiving SessionEnd still never opens the island. (2026-11-16)
+- **0025. Enable opening on turn completion by default.** Use the existing reminder duration.
+  A completed turn can need attention. `SessionEnd` never opens the island. (2026-11-16)
 
 See [Settings decisions](../settings/settings.md#decisions) for the width and visibility controls.
+
+## Interface direction
+
+The [island](#decisions) and [Settings](../settings/settings.md#decisions)
+use Bunlet's Warm Hardware Companion design.
+
+### Session and quota states
+
+- Give each session state a distinct appearance and a native label. Omit Unknown.
+- Show the last quota reading and its age in the popup. Missing data must never look like zero remaining.
+- Show monitoring, hook connection, health checks and session activity separately.
+  An agent can be connected without an active session.
+- Show only actions the channel supports. Tell users when they need to reply in the terminal.
+
+### Layout and motion
+
+- Use `#000` around the notch. Use warm obsidian and stone ivory inside, with WCAG AA contrast or better.
+  Use warm accent colors to indicate state.
+- Support Light and Dark appearances in Settings. Use native `.sidebar` material and grouped cards.
+  Open agent details directly from the agent row. Respect Reduce Transparency.
+- Preserve velocity when reversing a SwiftUI spring during island or pet panel movement.
+  Match the pull distance 1:1 before the pet detaches. Highlight the dock target on return.
+  Tie trackpad feedback to the action. Respect Reduce Motion.
+- Keep project headings close to compact rows. Distinguish hover from selection.
+  Show a summary of tool inputs and let users expand the raw JSON.
+  Distinguish primary, secondary and deny buttons and show their keyboard shortcuts.
+  New events must leave keyboard focus in place.
+
+### Brand
+
+The white lionhead rabbit mark (`BunletMark`) appears in the closed pill, session rows, empty state, menu bar and Settings.
+Its ears indicate idle, working, attention, response-ready and failed states.
+The [desktop pet](../pets/pet.md#decisions) is the animated White Holland Lop.
+
+### How to review UI changes
+
+Use the Impeccable skill in Operate mode. Check whether users can identify the state and finish the task with familiar controls.
+Review the design against Apple's Human Interface Guidelines and *Designing Fluid Interfaces*.
+Keep native labels, keyboard controls and focus behavior. Check Reduce Motion and Reduce Transparency.
+The user excludes VoiceOver testing from acceptance.

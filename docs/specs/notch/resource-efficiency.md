@@ -4,7 +4,7 @@ summary: Bunlet stays cheap at idle on a 16 GB M2 MacBook Air. Its budgets are p
 
 # Resource efficiency
 
-## How it works
+## Behavior
 
 Low idle energy use is a release requirement ([D1](#decisions)).
 The event receiver, the reply receiver, and the app's other observers wait for events instead of polling. The inbox and session store have capacity
@@ -36,12 +36,6 @@ These are targets to review against a first measurement, not results.
 - Five-minute idle mean CPU below 1% of one core, across the app and its own processes.
 - Warm idle memory at most 200 MiB combined.
 - No steady growth in memory, queues, threads or descriptors over a 30-minute fixed workload.
-
-## Delivered
-
-- [x] Stop pet animation when hidden and share each provider's quota reads across sessions.
-- [x] Make `EventBridgeServer` wait for a connection or a stop request instead of polling every 10 ms.
-- [x] Pause optional pet frame playback and working-rabbit breathing when macOS Low Power Mode is enabled.
 
 ## Open work
 

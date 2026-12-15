@@ -4,7 +4,7 @@ summary: Approve or deny, answer questions and send follow-ups from the island, 
 
 # Local responses
 
-## How it works
+## Behavior
 
 Bunlet answers an agent only through a hook that waits for a reply, defined in
 [local actions v1](../../contracts/local-actions-v1.md). The packaged `NotchPetActionHook` holds the agent's request
@@ -42,10 +42,6 @@ failed send keeps the draft and warns that the text may already be in the pane.
 - Response hooks are opt-in, with their own ownership record. Disconnect turns responses off before removing hooks.
 - Cursor CLI, Antigravity and OpenCode have no local responses.
 
-## Delivered
-
-- [x] Match an island reply to its session, turn and request before sending it through the waiting hook.
-
 ## Open work
 
 - [ ] Exercise Allow once, Deny and suggestion-backed Always allow on real Claude permission requests.
@@ -54,13 +50,12 @@ failed send keeps the draft and warns that the text may already be in the pane.
 - [ ] Send a follow-up through Claude's waiting Stop hook and through an addressable Otty or tmux pane after it expires.
 - [ ] With two sessions in one folder, confirm expiry, cancellation and disconnect cannot deliver a reply to the other session.
 - Proposed, not accepted: reply through a paired Telegram bot while the screen is locked
-  ([0038](locked-screen-replies.md#decisions)).
+  ([0038](../../ROADMAP.md#replies-while-locked)).
 
 ## Decisions
 
 - **0010. Include local approvals, structured answers and explicit follow-ups in the first release.** The user wanted
   to answer in Bunlet instead of returning to Otty each time and left SSH and cloud support optional. The 2026-11-06
   addendum allows documented bindings with runtime verification pending. (2026-10-28)
-- **0025. Add explicit follow-ups in exact Otty or tmux panes and opt-in Codex approvals.** The user chose these after
-  comparing the reference. Prefer Claude's Stop reply first. An exact pane avoids typing into the frontmost app. Codex
+- **0025. Add explicit follow-ups in exact Otty or tmux panes and opt-in Codex approvals.** Prefer Claude's Stop reply first. An exact pane avoids typing into the frontmost app. Codex
   offers Allow once and Deny. (2026-11-16)

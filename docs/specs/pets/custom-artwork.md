@@ -4,7 +4,7 @@ summary: Import pet artwork or copy a prompt and bring the generated PNG back to
 
 # Custom pet artwork
 
-## How it works
+## Behavior
 
 Settings → Pet → Custom Pet shows a preview of the current artwork. **Change** lists the available pets
 when there are imports. **Import** offers three formats. Each produces the same pack format
@@ -43,11 +43,6 @@ The ordinary **Sprite sheet** importer still accepts other grid sizes and option
 - Imported files stay in Application Support, outside the repository.
 - Bunlet makes no generation requests and stores no provider credentials. The user chooses what to send
   to an external tool. That tool's privacy rules and usage limits apply.
-
-## Delivered
-
-- [x] Import a pet pack, transparent PNG or seven-row sprite sheet through the same validated pet library.
-- [x] Copy a prompt and import the generated sheet directly in the same window.
 
 ## Open work
 

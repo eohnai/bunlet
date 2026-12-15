@@ -21,7 +21,7 @@ updating the same Display setting. The color follows percent remaining. It is gr
 
 The countdown updates every 30 seconds while the panel is open. Two full badges fit beside a 179-point notch on a
 1470-point screen. As space narrows, the badges drop the countdown first, then the window label. A dash marks missing
-data in either compact layout. Today's token count sits on the other side of the notch with the panel buttons.
+data in either compact layout. If two badges still do not fit, Bunlet shows one and clips it to the available width. Today's token count sits on the other side of the notch with the panel buttons.
 [Island dimensions](session-island.md#decisions) and [logo sources](../../../Sources/BunletApp/Resources/Logos/SOURCES.md).
 
 ## Last reading and hover details
@@ -42,12 +42,6 @@ popover shows every reported window, its remaining allowance and reset time, the
 failure, including a failed first read. It also identifies unverified accounts. An agent that is not installed shows a
 badge only while it has a listed session.
 
-## Delivered
-
-- [x] Show a badge per provider and expose all reported windows, reading age and failures on hover.
-- [x] Retain each provider's newest successful reading in memory until Bunlet quits (no cross-provider 24-hour sweep).
-- [x] Prevent quota row overflow on ultra-narrow widths by falling back to a single badge and then clipping to available width.
-
 ## Open work
 
 - [ ] Narrow the panel and check both compact badge layouts and the token count on screen.
@@ -63,7 +57,7 @@ badge only while it has a listed session.
   the hover details. (2026-11-02, replaced 2026-11-12 by 0018)
 - **Show a badge only while the provider has an observed active session.** A retained ended or Unknown session did
   not establish active use. ^[inferred] (2026-11-02, replaced 2026-11-28 by 0036)
-- **0018. Use an immediate custom popover for hover details.** It matches the reference and gives the user the
+- **0018. Use an immediate custom popover for hover details.** The popup shows the
   provider's windows and reset times without the native tooltip delay. (2026-11-12)
 - **0036. Keep the last quota reading visible across quiet periods.** The user found a stale label after five
   minutes ambiguous and wanted the last reading to stay visible. [0041](../usage/claude-allowance.md#decisions)
@@ -73,3 +67,28 @@ badge only while it has a listed session.
   causing badges to vanish mid-session. Memory holds at most one entry per provider, so keeping the newest reading
   until quit is bounded and predictable; sign-out, unsupported accounts, account changes, and non-brief Claude
   failures still clear stale windows immediately. (2026-12-11)
+
+## Quota readings
+
+- The app owns `UsageStore` and every read. The notch only renders. No socket or other process can add a reading.
+- There are two sources: `codex-managed`, from the Codex App Server, and `claude-account`, from Claude Code's `get_usage`
+  request ([0041](../usage/claude-allowance.md#decisions)).
+- `UsageProcess` runs both programs. It bounds the time, the output (1 MB) and each line (256 KB), and the program never
+  outlives the exchange. Raw output is never kept or logged.
+- Each observation is a complete source snapshot. Absent windows are removed, not merged with earlier readings. Empty,
+  malformed or failed readings cannot refresh old percentages. The app stamps the receipt time, because neither source
+  gives a measurement time.
+- A failed or empty Codex reading keeps the last reading with windows and records the failure for the popup. For Claude,
+  only a timeout or a failed start does. The
+  [quota badge spec](#last-reading-and-hover-details) covers failed reads and resets.
+- The store keeps up to 128 readings in memory until Bunlet quits. Sign-out, an account change or an unsupported
+  account clears the previous reading. Older readings cannot replace newer ones.
+- Codex failures retry after 5, 15, 30, 60, then 120 seconds while Codex is active. A successful read restores 120
+  seconds. [Claude allowance](../usage/claude-allowance.md) lists Claude's times. Stop and pause cancel outstanding
+  work and retries.
+- Reads never start a turn, sign in, read credentials or alter installed configuration.
+- Codex uses complete read responses only. Sparse notifications cannot refresh or merge a partial reading. A changed
+  reported account replaces the whole snapshot, including absent windows. Without an account identity the reading stays
+  unverified. Active sessions share a connection for up to 120 seconds. Notifications trigger full reads, with at
+  most one outstanding request and one pending refresh. An account change invalidates the outstanding response.
+  [Codex allowance](../usage/codex-allowance.md#decisions) defines when Bunlet clears account data.

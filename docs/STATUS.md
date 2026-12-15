@@ -18,7 +18,7 @@ Run `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer bash scripts/run.s
    Send a prompt, return to the session and remove the connection.
 4. Install and connect [OpenCode](specs/sessions/opencode-setup.md#open-work).
    Send a prompt and check tool rows, Stop, return navigation and Remove.
-5. Review the [Telegram proposal for locked screens](specs/actions/locked-screen-replies.md).
+5. Review the [Telegram proposal for locked screens](ROADMAP.md#replies-while-locked).
 
 See the [roadmap](ROADMAP.md) for proposed features and the [spec index](specs/README.md) for current behavior.
 

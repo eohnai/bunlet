@@ -4,7 +4,7 @@ summary: Bunlet reads Codex's 5-hour and weekly limits from the read-only App Se
 
 # Codex allowance
 
-## How it works
+## Behavior
 
 `PetAppController` owns the shared `UsageStore`. When agent services start and Codex is on, `AgentUsageController`
 starts the Codex App Server once and asks for its rate limits through the read-only quota request. So the badge shows
@@ -40,12 +40,6 @@ durations keep their own labels.
 
 - Showing the badges: [allowance-strip](../notch/allowance-strip.md).
 - Private endpoints, credentials and token-based estimates ([0007](#decisions)).
-
-## Delivered
-
-- [x] Read limits from the Codex App Server at startup and refresh them while a Codex session is active.
-- [x] Clear the previous account's quota when a reading reports a different account or sign-out.
-- [x] Refresh from a full snapshot when the App Server announces a quota or account change.
 
 ## Open work
 

@@ -4,7 +4,7 @@ summary: Settings → Statistics shows daily Claude Code and Codex token totals 
 
 # Token statistics
 
-## How it works
+## Behavior
 
 **Count tokens from local sessions**, at the top of **Settings → Statistics**, is off by default. While it is off, Bunlet
 opens no session file. While it is on, Bunlet reads token counts from the files Claude Code and Codex keep on the Mac, and
@@ -70,11 +70,6 @@ into new and cached.
 
 Cursor, actual charges, totals per project or session, and compressed Codex files (`.jsonl.zst`).
 
-## Delivered
-
-- [x] Count Claude Code and Codex tokens from local session files when counting is enabled.
-- [x] Show per-agent totals in Statistics and today's combined count in the island.
-
 ## Open work
 
 - [ ] Enable local counting and check the Statistics page shows each agent's totals.
@@ -105,4 +100,4 @@ Cursor, actual charges, totals per project or session, and compressed Codex file
   version could keep 90 days of daily totals without reading transcripts (replaced 2026-12-03 by 0040). (2026-11-16)
 
 See [resource efficiency decisions](../notch/resource-efficiency.md#decisions) for event-driven reads and [skill
-history decisions](skill-history.md#decisions) for the separate collector direction.
+history decisions](../../ROADMAP.md#local-skill-history) for the separate collector direction.

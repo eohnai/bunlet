@@ -4,7 +4,7 @@ summary: Bunlet installs, repairs and removes its Claude Code lifecycle hooks, a
 
 # Connect Claude Code
 
-## How it works
+## Behavior
 
 Claude Code follows the same automatic setup as Codex: on by default, connected at launch when none of Bunlet's hooks
 are present, repaired when its owned entries drift, and picked up when the Claude desktop runtime appears later.
@@ -37,10 +37,6 @@ failure stays paused and says what already happened.
 - Setup never adopts an unowned entry that only looks like Bunlet's.
 - Any Claude Code version connects. Version 2.1.306 is recorded as tested.
 
-## Delivered
-
-- [x] Manage Bunlet's Claude lifecycle hooks and offer removal of an older Bunlet status-line wrapper.
-
 ## Open work
 
 - [ ] Connect twice in a disposable Claude Code setup and confirm only Bunlet's owned hooks change.
@@ -58,6 +54,6 @@ failure stays paused and says what already happened.
   compare device and inode. (2026-12-03)
 
 See [Codex setup decisions](codex-setup.md#decisions) for shared launch repair and launchers, [monitoring
-decisions](monitoring-controls.md#decisions) for setup triggers, and [Claude allowance
+decisions](integration-health.md#monitoring-controls-decisions) for setup triggers, and [Claude allowance
 decisions](../usage/claude-allowance.md#decisions) for the current quota source. The [provider setup
 contract](../../contracts/provider-setup.md) defines ownership checks.

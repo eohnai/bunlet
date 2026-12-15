@@ -4,7 +4,7 @@ summary: Bunlet installs, repairs and removes its owned Antigravity lifecycle ho
 
 # Connect Antigravity
 
-## How it works
+## Behavior
 
 Bunlet tracks Google Antigravity sessions across the Antigravity 2.0 Desktop App (`com.google.antigravity`), Antigravity IDE and Antigravity CLI (`agy`) through one global `~/.gemini/config/hooks.json` file. Connect inserts a single owned top-level named hook key (`"bunlet"`) pointing at Bunlet's fixed `NotchPetHook` launcher ([0043](codex-setup.md#decisions)), registering `SessionStart`, `PreInvocation`, `PostToolUse` (`*`) and `Stop`.
 
@@ -30,13 +30,6 @@ Bunlet tracks Google Antigravity sessions across the Antigravity 2.0 Desktop App
 - Interactive local actions (approvals, questions or `Stop`-hook follow-up replies) — Antigravity's `hooks.json` has no `PermissionRequest` or `AskUserQuestion` event.
 - Quota badges and local token statistics.
 - Workspace-level `.agents/hooks.json` edits.
-
-## Delivered
-
-- [x] Add `Agent.antigravity`, `AntigravityEventAdapter` and Antigravity protojson stdout handling in `EventBridge`.
-- [x] Add `AntigravityHookPlanner`, desktop-bundle/CLI discovery and version/config probing in `AgentSetup`.
-- [x] Wire Antigravity into Settings → Agents, Connection Settings, session row badges and focus-aware suppression/return navigation in `BunletApp`.
-- [x] End a turn that stops with `terminationReason == "ERROR"` and mark it **Failed**.
 
 ## Open work
 

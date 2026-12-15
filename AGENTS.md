@@ -7,7 +7,7 @@
 - Read `docs/SWIFT-PRACTICES.md` before writing or reviewing Swift code.
 - Record choices and their rationale in the owning feature spec's Decisions section. Link there from related specs and distinguish open proposals from accepted decisions.
 - VoiceOver/screen-reader testing is excluded from all feature acceptance at the user's request. Keep native labels, keyboard controls, Reduce Motion and focus behavior.
-- Document external UI references in `docs/notes/reference-adoption.md` and `docs/notes/reference-ui.md`. Describe layout, triggers, states, actions and limits so readers can implement the behavior without the app or chat.
+- Describe Bunlet directly. Keep layout, triggers, states, actions and limits in the owning spec.
 - Bunlet is a native macOS app. The `NotchPet` name that remains in targets, helpers and saved-data folders is deliberate. See **Names** in `docs/ARCHITECTURE.md` before renaming anything.
 - Do not start implementation until the user approves the task list.
 - Never commit, push, or open a pull request without the user's explicit instruction.
@@ -15,3 +15,14 @@
 - Do not read or print credentials when inspecting notification or usage integrations.
 - Keep runtime files, imported pet packs, and captured session data outside the repository.
 
+## Documentation
+
+Keep one spec per feature. Start with a short summary. Describe current behavior and list remaining tasks under **Open work**.
+A fix that restores documented behavior needs no rewrite. Check the code when it disagrees with a spec.
+Date each decision. When a decision changes, link to its replacement. Mark unresolved choices as open.
+
+- **0011. Keep one spec per feature, grouped by area.** The [index](docs/specs/README.md) lists each feature once.
+  This keeps the feature list in one place. (2026-10-29, revised 2026-12-15)
+- **0033. Keep docs current.** Record each decision in the spec that explains it.
+  Update other guides only when their subject changes. Repeating release details across guides caused merge conflicts.
+  Git retains earlier designs. (2026-11-25, revised 2026-12-03 and 2026-12-15)

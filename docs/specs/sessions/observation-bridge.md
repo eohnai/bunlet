@@ -4,7 +4,7 @@ summary: The bundled hook helper delivers allowed agent event fields to the runn
 
 # Observe local agent events
 
-## How it works
+## Behavior
 
 Codex, Claude Code, Cursor CLI and Antigravity run Bunlet's bundled helper, `NotchPetHook`, from their lifecycle hooks, and
 OpenCode runs it from Bunlet's plugin ([0048](opencode-setup.md#decisions)). Each runs it through a launcher that runs the helper of the copy that started last ([0043](codex-setup.md#decisions)). The helper
@@ -36,10 +36,6 @@ version-1 events, and Claude's `prompt_id` becomes the turn ID. Accepted events 
   [opencode-setup](opencode-setup.md).
 - Replies to agents: the [actions specs](../README.md#actions).
 - Persistent history, retries, acknowledgements and disk spooling.
-
-## Delivered
-
-- [x] Deliver supported Claude, Codex, Cursor, Antigravity and OpenCode hook events to the session store over the local socket.
 
 ## Open work
 
