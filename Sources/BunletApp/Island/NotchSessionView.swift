@@ -17,7 +17,6 @@ struct NotchSessionView: View {
     let isSleeping: Bool
     var navigation: TerminalNavigation? = nil
     var actions: LocalActionController? = nil
-    var replies: TerminalReplyController? = nil
     var tokens: TokenStatistics? = nil
     var beginInput: () -> Void = {}
     var endInput: () -> Void = {}
@@ -196,6 +195,12 @@ struct NotchSessionView: View {
         onExpand(!expanded)
     }
 
+    /// The same approval the panel's shortcuts answer, so its keycaps appear on exactly one row.
+    private var shortcutTarget: UUID? {
+        NotchPanelController.answerablePermission(actions?.store.snapshots ?? [], visible: list.rows,
+                                                  selected: windowState.selectedSession)?.id
+    }
+
     private func sessionCards(at nowMs: Int64) -> some View {
         LazyVStack(alignment: .leading, spacing: 16) {
             ForEach(list.sections) { section in
@@ -228,50 +233,12 @@ struct NotchSessionView: View {
                              onToggleDetails: {
                                  detailsKey = detailsKey == snapshot.key ? nil : snapshot.key
                                  windowState.selectedSession = snapshot.key
-                             })
-            sessionSubcards(snapshot)
-        }
-    }
-
-    @ViewBuilder
-    private func sessionSubcards(_ snapshot: SessionSnapshot) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
+                             }, actions: actions, settings: settings, shortcutTarget: shortcutTarget)
             if detailsKey == snapshot.key, let navigation {
                 TerminalNavigationView(controller: navigation, session: snapshot.key)
-            }
-            ForEach(snapshot.pendingRequests.filter { request in
-                actions?.store.snapshots.contains {
-                    $0.observedRequestID == request.eventID &&
-                        SessionKey(agent: $0.offer.provider, sessionID: $0.offer.sessionID) == snapshot.key &&
-                        $0.phase == .available
-                } != true
-            }, id: \.eventID) { request in
-                NotchRequestCard(request: request,
-                                 onJump: navigation.map { navigation in { jump(to: snapshot.key, using: navigation) } })
-            }
-            if windowState.selectedSession == snapshot.key, snapshot.status == .responseReady, snapshot.lastReply != nil {
-                CompletionCard(snapshot: snapshot,
-                               onJump: navigation.map { navigation in { jump(to: snapshot.key, using: navigation) } })
-            }
-            if let actions {
-                ForEach(actions.store.snapshots.filter {
-                    SessionKey(agent: $0.offer.provider, sessionID: $0.offer.sessionID) == snapshot.key
-                }) { action in
-                    LocalActionView(snapshot: action, controller: actions, settings: settings, beginInput: beginInput)
-                }
-            }
-            if let replies, windowState.selectedSession == snapshot.key, replies.canReply(snapshot), !hasOpenFollowUp(snapshot.key) {
-                TerminalReplyView(session: snapshot, controller: replies, beginInput: beginInput)
+                    .padding(.horizontal, 8)
             }
         }
-        .padding(.horizontal, 8)
-    }
-
-    private func hasOpenFollowUp(_ key: SessionKey) -> Bool {
-        actions?.store.snapshots.contains {
-            $0.offer.kind == .followUp && $0.phase == .available &&
-                SessionKey(agent: $0.offer.provider, sessionID: $0.offer.sessionID) == key
-        } == true
     }
 
     private func jump(to key: SessionKey, using navigation: TerminalNavigation) {

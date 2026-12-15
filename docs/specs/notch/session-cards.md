@@ -1,5 +1,5 @@
 ---
-summary: Each session row shows its agent, folder, prompt timer and previews. A request with no reply channel gets its own card.
+summary: Each session row shows its agent, folder, prompt timer and previews. A waiting approval shows its preview and buttons in the row.
 ---
 
 # Session rows
@@ -23,12 +23,18 @@ Clicking a row jumps to the session's terminal or app ([pane navigation](../sess
 the island. On hover or selection, buttons at the right toggle full path, session ID and update time (`ellipsis`) or remove the
 row from the list (`trash`).
 
-A request with no local reply channel shows an amber-accented card with the tool name, "Approval" or "Question",
-terminal guidance and **Return to session**. A request with a verified channel shows its [action card](../README.md#actions):
-approval cards summarize common tool inputs (command, file path, URL, search pattern) with raw JSON behind a
-"Show raw input" disclosure, visually separate **Allow once**, **Always allow**, and **Deny** with configured shortcut
-keycaps, and show concise plain-English status copy only when needed. Follow-up and terminal-reply triggers use native
-SF Symbols rather than emoji.
+A row with a waiting request gets an amber border, which outranks the selection border ([decisions](#decisions)).
+The island and the floating monitor use the same row. An approval with a verified [local channel](../actions/local-responses.md)
+adds one preview line below the prompt: the command (`$ git push origin main`), file path, URL or search, else the tool
+name. A long line is cut in the middle so its end stays visible, and a chevron expands it to selectable text. Below it
+are **Allow once**, **Always allow** (only when Claude sends suggestions, as a quiet outline button whose tooltip names
+the rule it saves) and **Deny**. Only the approval the shortcuts answer shows keycaps: the selected row's approval,
+else the first one in the island. A narrow host drops the keycaps before a label would truncate. Clicking a button
+never returns to the session. After a click, the row echoes the choice, for example `Allowed once. Sending…`. An
+approval that expired or was answered in the terminal leaves the row.
+
+A question, or an approval Bunlet cannot answer, adds one line instead: `Question · answer in the terminal` or
+`Bash · approve in the terminal`, with an open-arrow icon. Click the row to return to the session and answer there.
 
 **Workspace and activity.** Opening a row in a visible list, starting a turn or toggling details refreshes the
 local branch. Linked checkouts show **Worktree**. Detached HEAD shows a short commit ID. If Git metadata is
@@ -41,16 +47,32 @@ recent changes with times, tools and running child counts. Right-click for pin a
 - The timer starts at the turn's `UserPromptSubmit` and stops at its final duration on `Stop`. It is computed from
   millisecond timestamps and hidden for idle, ended and turnless sessions.
 - The island and full pet monitor update running timers once per second while open. Compact monitor rows omit the timer.
-- Rows show only the tool name from a request, never command or tool input.
+- A row shows at most one line of a request's tool input: the preview of an approval Bunlet can answer. Other requests
+  show only the tool name.
 
 ## Open work
 
 - [ ] Open two sessions in one folder and check the short IDs distinguish them.
 - [ ] Finish one turn while another runs and check only the active timer keeps advancing.
-- [ ] Open a waiting request and check the card offers the actions available through its channel.
+- [ ] Trigger a Claude approval and a Claude question. Check the approval shows one preview line and its buttons, the question
+  shows one terminal line, both rows have an amber border, and clicking a button does not leave the island.
 - [ ] Trigger a failed Claude turn and check the row shows the red rabbit mark and **Failed**.
 
 ## Decisions
+
+- **Show the reply preview once.** Selecting a completed session used to repeat its prompt and reply in a
+  **Response ready** card below the row. Keep the one-line preview in the row so selection does not resize the panel.
+  Click the row to return to the session. (2026-12-15)
+- **Keycaps only on the approval the shortcuts answer.** Every approval row used to show `⌃Y ⌃A ⌃N`, but the shortcuts
+  answered the first approval, so a user reading the second row could approve the first. The shortcuts now answer the
+  selected row's approval, and only that row shows keycaps. **Always allow** is quiet and names its rule, because it is
+  the only choice that saves a lasting rule. (2026-12-16)
+- **Answer approvals in the row, and questions in the terminal.** The separate request cards repeated the session's
+  identity and took several lines each. An approval now adds one preview line and its three buttons to its own row, so
+  the user still sees what they approve. A question form needs room for up to four questions and their options, which a
+  row cannot give, so questions return to the terminal ([local responses](../actions/local-responses.md#decisions)).
+  The full raw input and expanded commands are no longer shown in Bunlet. An amber border marks any row that waits.
+  (2026-12-15)
 
 - **Show the project once per group.** Keep the agent mark and name together without a tinted background.
   Plain timers and muted IDs leave more space for identity. Reserve button space so hover never moves the text.

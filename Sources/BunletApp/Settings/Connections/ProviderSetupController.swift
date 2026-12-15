@@ -28,17 +28,21 @@ final class ProviderSetupController {
     @ObservationIgnored private let onConnected: () -> Void
     @ObservationIgnored private let onPaused: () -> Void
     @ObservationIgnored private let onActionsConsent: (Bool) -> Void
+    /// Whether the user has ever chosen local responses for this agent. Without a choice, Claude Code gets them.
+    @ObservationIgnored private let hasActionsChoice: () -> Bool
     @ObservationIgnored private let onInspection: (IntegrationHealthEvidence) -> Void
 
     init(agent: Agent = .codex, service: ProviderSetupService = ProviderSetupService(),
          onConnected: @escaping () -> Void, onPaused: @escaping () -> Void = {},
          onActionsConsent: @escaping (Bool) -> Void = { _ in },
+         hasActionsChoice: @escaping () -> Bool = { true },
          onInspection: @escaping (IntegrationHealthEvidence) -> Void,
          desktopCheckInterval: Duration = .seconds(3),
          contextOverride: ((Bool, ProviderSetupScope) throws -> ProviderSetupContext)? = nil) {
         self.agent = agent
         self.onPaused = onPaused
         self.onActionsConsent = onActionsConsent
+        self.hasActionsChoice = hasActionsChoice
         self.service = service
         self.onConnected = onConnected
         self.onInspection = onInspection
@@ -82,9 +86,15 @@ final class ProviderSetupController {
             }
             guard inspection.installationUnavailable == nil,
                   Self.canConnectAutomatically(inspection.ownership) else { return }
+            // Only a new setup gets approvals by default. An existing one never changes on its own.
+            let isNewSetup: Bool = if case .notOwned = inspection.ownership { true } else { false }
             // Connecting an owned setup repairs drift and leaves matching entries alone.
             self.start(.connect, automatically: true) { [weak self] in
-                self?.start(.checkStatusLine, automatically: true)
+                guard let self else { return }
+                self.start(.checkStatusLine, automatically: true) { [weak self] in
+                    guard let self, isNewSetup, self.respondsByDefault else { return }
+                    self.start(.connectActions, automatically: true)
+                }
             }
         }
     }
@@ -110,6 +120,10 @@ final class ProviderSetupController {
         desktopDiscovery = nil
     }
 
+    /// Claude Code answers approvals in Bunlet by default, because Claude still shows its own prompt while Bunlet
+    /// waits. Codex stops asking in its terminal when Bunlet answers, so Codex stays opt-in.
+    var respondsByDefault: Bool { agent == .claude && !hasActionsChoice() }
+
     static func canConnectAutomatically(_ ownership: OwnedProviderHooks) -> Bool {
         switch ownership {
         case .notOwned, .owned: true
@@ -133,12 +147,17 @@ final class ProviderSetupController {
         if action != .checkStatusLine { message = action.isCheck ? "Checking \(providerName) \(targetName)…" : "Updating owned \(providerName) \(targetName)…" }
         task = Task { @MainActor [weak self] in
             guard let self else { return }
+            // A manual Connect of Claude Code also adds approvals unless the user chose otherwise before.
+            var addResponses = false
             defer {
                 if self.generation == current {
                     self.operation = nil
                     self.task = nil
                     self.automaticOperation = false
-                    if !Task.isCancelled { followUp?() }
+                    if !Task.isCancelled {
+                        followUp?()
+                        if addResponses { self.start(.connectActions) }
+                    }
                 }
             }
             var disconnectedScopes: [String] = []
@@ -183,6 +202,7 @@ final class ProviderSetupController {
                     if action.scope == .lifecycle, !removing {
                         self.stopDesktopDiscovery()
                         if !automatically { self.onConnected() }
+                        if action == .connect, !automatically, self.respondsByDefault { addResponses = true }
                     }
                     if action.scope == .lifecycle, !removing {
                         self.message = Self.summary(result.inspection)

@@ -148,7 +148,7 @@ Any `Stop` closes every open request, because the agent then waits for the user.
 
 `terminal` is an unverified navigation hint.
 It never proves activity, working state, account identity, or permission.
-Bunlet uses it only when the user clicks a session or sends a typed reply. If the pane is gone, it falls back as
+Bunlet uses it only when the user clicks a session. If the pane is gone, it falls back as
 [pane navigation](../specs/sessions/pane-navigation.md) describes. It never opens a replacement pane.
 
 ## Ordering and shared state: SessionObservationV1

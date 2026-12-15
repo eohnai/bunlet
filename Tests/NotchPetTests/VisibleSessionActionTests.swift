@@ -155,14 +155,12 @@ struct VisibleSessionActionTests {
         #expect(states.last == IslandVisibility.ListState([]))
     }
 
-    /// The completion card belongs to the selected row, so the panel grows only if selection moved to the row left.
-    @Test func selectionMovesToAVisibleRowWhenItsRowLeaves() async throws {
+    @Test func selectingACompletedRowDoesNotAddAnotherReplyPreview() async throws {
         let fixture = try Fixture()
         defer { fixture.cleanUp() }
-        // "a" sorts first, so it is selected while both rows are ready.
         for session in ["a", "b"] {
             try fixture.apply("UserPromptSubmit", to: session)
-            try fixture.apply("Stop", to: session, reply: "Done.")
+            try fixture.apply("Stop", to: session, reply: session == "a" ? "Done." : nil)
         }
         let state = NotchWindowState()
         state.setExpanded(true)
@@ -170,19 +168,20 @@ struct VisibleSessionActionTests {
         state.windowHeight = 900
         let host = fixture.host(state)
         try await settle(host)
+        let first = try #require(state.selectedSession)
+        #expect(first.sessionID == "a")
+        let height = state.panelContentHeight
+        #expect(height > 0)
 
+        state.selectedSession = try #require(fixture.visible.first { $0.key.sessionID == "b" }?.key)
+        try await settle(host)
+        #expect(state.panelContentHeight == height)
+
+        state.selectedSession = first
         try fixture.apply("SessionEnd", to: "a")
         try await settle(host)
-        let afterEnd = state.panelContentHeight
-
-        let fresh = NotchWindowState()
-        fresh.setExpanded(true)
-        fresh.panelMaxHeight = 800
-        fresh.windowHeight = 900
-        let freshHost = fixture.host(fresh)
-        try await settle(freshHost)
         #expect(fixture.visible.map(\.key.sessionID) == ["b"])
-        #expect(afterEnd == fresh.panelContentHeight)
+        #expect(state.selectedSession?.sessionID == "b")
     }
 
     @Test func agentGroupsRevealRequestsAndPinsNeverOutrankAttention() throws {

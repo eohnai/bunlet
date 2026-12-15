@@ -28,7 +28,7 @@ The [contributor guide](../../CONTRIBUTING.md) explains how to build Bunlet.
 - [Session island](notch/session-island.md) covers opening and hiding the island, project grouping and shortcut targets.
 - [Notifications](notch/attention.md) covers snoozing, alert rules and system Focus.
 - [Builds and reviews](notch/developer-status.md) describes developer status in Statistics.
-- [Session rows](notch/session-cards.md) describes agent badges and host details, prompt timers, previews and request cards.
+- [Session rows](notch/session-cards.md) describes agent badges and host details, prompt timers, previews and requests inside the row.
 - [Quota badges](notch/allowance-strip.md) covers the displayed limit, the last successful reading and elapsed-time markers.
 - [Desktop behavior and focus](notch/desktop-recovery.md) covers displays, Spaces, fullscreen and sleep.
 - [Resource efficiency](notch/resource-efficiency.md) lists proposed idle budgets for the M2 MacBook Air. Measurements are pending.
@@ -46,7 +46,7 @@ See the [token counting policy](telemetry/statistics.md#decisions).
 
 ## Actions
 
-- [Local responses](actions/local-responses.md) describes which agents support approvals, questions and follow-ups, and when a reply must go through the terminal.
+- [Local responses](actions/local-responses.md) describes which agents' approvals Bunlet can answer, and why questions and follow-ups stay in the agent.
 - [Replies while the screen is locked](../ROADMAP.md#replies-while-locked) is an open proposal.
 
 ## Pet

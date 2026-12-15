@@ -1,32 +1,6 @@
+import HookReplies
 import SessionState
 import SwiftUI
-
-/// Card container: warm hairline border, subtle obsidian fill, optional header strip.
-struct IslandCard<Header: View, Content: View>: View {
-    var cornerRadius: CGFloat = 8
-    var accentBorder: Color? = nil
-    @ViewBuilder let header: Header
-    @ViewBuilder let content: Content
-    @Environment(\.colorSchemeContrast) private var contrast
-
-    var body: some View {
-        let border = accentBorder ?? (contrast == .increased ? IslandPalette.warmIvory.opacity(0.32) : IslandPalette.cardBorder)
-        VStack(alignment: .leading, spacing: 0) {
-            header
-                .padding(.vertical, 6)
-                .padding(.horizontal, 10)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(IslandPalette.cardHeaderFill)
-                .overlay(alignment: .bottom) { Rectangle().fill(IslandPalette.cardDivider).frame(height: 1) }
-            content
-                .padding(10)
-                .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .background(IslandPalette.cardFill, in: RoundedRectangle(cornerRadius: cornerRadius))
-        .overlay { RoundedRectangle(cornerRadius: cornerRadius).strokeBorder(border, lineWidth: 1) }
-        .clipShape(RoundedRectangle(cornerRadius: cornerRadius))
-    }
-}
 
 /// Small keycap badge shown beside keyboard-accelerated island actions.
 struct IslandKeycap: View {
@@ -94,7 +68,8 @@ private struct IslandButtonBody<Label: View>: View {
         switch kind {
         case .deny: hovering ? IslandPalette.failed : IslandPalette.secondaryText
         case .allow, .submit: IslandPalette.primaryActionInk
-        case .allowAlways: IslandPalette.allowAlwaysAccent
+        // Always allow saves a rule, so it stays quiet until the pointer is on it.
+        case .allowAlways: hovering ? IslandPalette.allowAlwaysAccent : IslandPalette.primaryText
         case .jump: IslandPalette.primaryText
         case .cancel: hovering ? IslandPalette.secondaryText : IslandPalette.mutedText
         }
@@ -104,7 +79,7 @@ private struct IslandButtonBody<Label: View>: View {
         let base: Color = switch kind {
         case .deny: hovering ? IslandPalette.failed.opacity(0.14) : IslandPalette.warmIvory.opacity(0.08)
         case .allow, .submit: hovering ? .white : IslandPalette.primaryActionFill
-        case .allowAlways: IslandPalette.allowAlwaysAccent.opacity(hovering ? 0.22 : 0.14)
+        case .allowAlways: hovering ? IslandPalette.allowAlwaysAccent.opacity(0.14) : .clear
         case .jump: IslandPalette.warmIvory.opacity(hovering ? 0.18 : 0.12)
         case .cancel: hovering ? IslandPalette.warmIvory.opacity(0.06) : .clear
         }
@@ -114,87 +89,58 @@ private struct IslandButtonBody<Label: View>: View {
     private var borderColor: Color? {
         switch kind {
         case .cancel: IslandPalette.cardBorder
-        case .allowAlways: IslandPalette.allowAlwaysAccent.opacity(0.32)
+        case .allowAlways: hovering ? IslandPalette.allowAlwaysAccent.opacity(0.32) : IslandPalette.cardBorder
         case .deny where hovering: IslandPalette.failed.opacity(0.32)
         default: nil
         }
     }
 }
 
-/// An observed request without a local reply channel: answer it in the terminal.
-struct NotchRequestCard: View {
-    let request: SessionRequest
-    var onJump: (() -> Void)? = nil
+/// Splits a row's waiting requests into approvals Bunlet can answer and requests answered in the terminal.
+/// Only a verified offer for this session replaces its terminal line.
+struct SessionRowActions {
+    let terminal: [SessionRequest]
+    let approvals: [ActionSnapshot]
 
-    var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            IslandCard(accentBorder: IslandPalette.attention.opacity(0.35)) {
-                HStack(spacing: 8) {
-                    Text(request.toolName)
-                        .font(.system(size: 12, weight: .medium, design: .monospaced))
-                        .foregroundStyle(IslandPalette.primaryText)
-                        .lineLimit(1)
-                        .truncationMode(.middle)
-                    Spacer(minLength: 4)
-                    Text(request.kind == .questionNeeded ? "Question" : "Approval")
-                        .font(BunletFont.badge)
-                        .foregroundStyle(IslandPalette.attention)
-                }
-            } content: {
-                Text(request.kind == .questionNeeded
-                     ? "Answer this question in the terminal."
-                     : "Approve or deny this request in the terminal.")
-                    .font(BunletFont.label)
-                    .foregroundStyle(IslandPalette.mutedText)
-            }
-            if let onJump {
-                Button(action: onJump) {
-                    Label("Return to session", systemImage: "arrow.up.forward.app")
-                }
-                .buttonStyle(IslandButtonStyle(kind: .jump))
-            }
+    /// Phases worth showing. An offer that expired, was cancelled or became unavailable (for example after the
+    /// user answered in the terminal) leaves the row, which falls back to its terminal line or normal state.
+    static let shownPhases: Set<ActionPhase> = [.available, .sending, .helperAcknowledged, .uncertain]
+
+    init(session: SessionSnapshot, offers: [ActionSnapshot]) {
+        approvals = offers.filter {
+            $0.offer.kind == .permission && Self.shownPhases.contains($0.phase) &&
+                $0.offer.provider == session.key.agent && $0.offer.sessionID == session.key.sessionID
         }
-        .accessibilityElement(children: .contain)
+        let available = Set(approvals.filter { $0.phase == .available }.compactMap(\.observedRequestID))
+        terminal = session.pendingRequests.filter { !available.contains($0.eventID) }
     }
+
+    /// The row keeps its amber border while the user can still act on a request.
+    var waiting: Bool { !terminal.isEmpty || approvals.contains { $0.phase == .available } }
 }
 
-/// Completion card for the focused session: prompt, the reply preview, and a way back to the terminal.
-struct CompletionCard: View {
-    let snapshot: SessionSnapshot
-    var onJump: (() -> Void)? = nil
+/// A waiting request Bunlet cannot answer. Clicking the row returns to the session, where the user answers it.
+struct TerminalRequestLine: View {
+    let request: SessionRequest
+    var opensSession = true
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            IslandCard(cornerRadius: 8) {
-                HStack(spacing: 8) {
-                    Text("Response ready")
-                        .font(BunletFont.emphasis)
-                        .foregroundStyle(IslandPalette.completed)
-                    if let prompt = NotchPresentation.displayText(snapshot.latestPrompt, cwd: snapshot.projectPath) {
-                        Text(prompt)
-                            .font(BunletFont.label)
-                            .foregroundStyle(IslandPalette.mutedText)
-                            .lineLimit(1)
-                    }
-                }
-            } content: {
-                ScrollView {
-                    Text(NotchPresentation.displayText(snapshot.lastReply, cwd: snapshot.projectPath) ?? "")
-                        .font(BunletFont.label)
-                        .lineSpacing(4)
-                        .foregroundStyle(IslandPalette.primaryText)
-                        .textSelection(.enabled)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                }
-                .frame(maxHeight: 200)
-                .fixedSize(horizontal: false, vertical: true)
-            }
-            if let onJump {
-                Button(action: onJump) {
-                    Label("Return to session", systemImage: "arrow.up.forward.app")
-                }
-                .buttonStyle(IslandButtonStyle(kind: .jump, cornerRadius: 6))
+        let question = request.kind == .questionNeeded
+        HStack(spacing: 4) {
+            Text(question ? "Question" : request.toolName)
+                .foregroundStyle(IslandPalette.attention)
+            Text(question ? "· answer in the terminal" : "· approve in the terminal")
+                .foregroundStyle(IslandPalette.mutedText)
+            // The row itself is the control: this glyph says a click opens the session.
+            if opensSession {
+                Image(systemName: "arrow.up.forward.app")
+                    .font(.system(size: 10, weight: .medium))
+                    .foregroundStyle(IslandPalette.mutedText)
+                    .accessibilityHidden(true)
             }
         }
+        .font(BunletFont.label)
+        .lineLimit(1)
+        .truncationMode(.middle)
     }
 }

@@ -24,6 +24,23 @@ struct AllowAlwaysTests {
         #expect(!notArray.canAllowAlways)
     }
 
+    /// Questions go to the terminal: neither Claude callback for `AskUserQuestion` holds the hook for Bunlet.
+    @Test(arguments: ["PreToolUse", "PermissionRequest"])
+    func claudeQuestionsAreNotHeld(event: String) throws {
+        let raw = Data("""
+        {"session_id":"s1","prompt_id":"p1","hook_event_name":"\(event)","tool_name":"AskUserQuestion",
+         "tool_use_id":"t1","tool_input":{"questions":[{"question":"Pick","header":"h","options":[
+         {"label":"x","description":"d"},{"label":"y","description":"d"}]}]}}
+        """.utf8)
+        #expect(try ClaudeHookActionAdapter.offer(raw: raw, nowMs: now) == nil)
+    }
+
+    /// Follow-ups are answered in Claude Code, so a finished turn is never held open for Bunlet.
+    @Test func claudeStopIsNotHeld() throws {
+        let raw = Data(#"{"session_id":"s1","prompt_id":"p1","hook_event_name":"Stop","stop_hook_active":false}"#.utf8)
+        #expect(try ClaudeHookActionAdapter.offer(raw: raw, nowMs: now) == nil)
+    }
+
     @Test func allowAlwaysIsRefusedWithoutSuggestions() throws {
         let offer = try #require(try ClaudeHookActionAdapter.offer(raw: raw(suggestions: nil), nowMs: now))
         let decision = ActionDecision(requestID: offer.id, choice: .allowAlways)
