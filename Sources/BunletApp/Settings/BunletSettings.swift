@@ -50,6 +50,8 @@ final class BunletSettings {
             defaults.set(activity.output, forKey: Key.activityOutput)
         }
     }
+    let alerts: SessionAlerts
+    let media: CompanionMedia
     var soundEnabled: Bool { didSet { defaults.set(soundEnabled, forKey: Key.soundEnabled) } }
     var soundVolume: Double { didSet { defaults.set(soundVolume, forKey: Key.soundVolume) } }
     private(set) var soundEvents: Set<SoundEvent>
@@ -106,6 +108,8 @@ final class BunletSettings {
             memory: bool(Key.activityMemory, initial.memory),
             output: bool(Key.activityOutput, initial.output)
         )
+        alerts = SessionAlerts(defaults: defaults)
+        media = CompanionMedia(defaults: defaults)
         soundEnabled = bool(Key.soundEnabled, false)
         let volume = defaults.object(forKey: Key.soundVolume) as? Double ?? 0.7
         soundVolume = (0...1).contains(volume) ? volume : 0.7
@@ -225,9 +229,8 @@ final class BunletSettings {
 
     /// Plays the event's sound if sounds and that event are on.
     func play(_ event: SoundEvent) {
-        guard soundEnabled, soundEvents.contains(event), let sound = NSSound(named: NSSound.Name(event.systemSound)) else { return }
-        sound.volume = Float(soundVolume)
-        sound.play()
+        guard soundEnabled, soundEvents.contains(event) else { return }
+        media.play(event, volume: soundVolume)
     }
 
     // MARK: Launch at login

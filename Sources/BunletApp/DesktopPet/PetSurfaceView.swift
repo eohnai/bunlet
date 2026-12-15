@@ -33,6 +33,13 @@ struct PetSurfaceView: View {
     let visible: Bool
     let sleeping: Bool
     let onFrame: (NSImage?) -> Void
+    @AppStorage(PetReactionStyle.key) private var style = PetReactionStyle.standard
+    @State private var restingPose: PetPose = .idle
+
+    private var canRest: Bool {
+        visible && !sleeping && !state.dragging && !state.cue &&
+            (state.mood == .idle || state.mood == .ended || state.mood == .responseReady)
+    }
 
     /// The speech bubble sits above the pet; clicking it toggles the session panel.
     var body: some View {
@@ -51,9 +58,20 @@ struct PetSurfaceView: View {
                     .accessibilityHint("Shows sessions")
             } else { Color.clear.frame(height: 26) }
             if let presentation = state.presentation {
-                PetView(presentation: presentation, pose: state.pose, isVisible: visible,
+                PetView(presentation: presentation, pose: canRest ? restingPose : state.pose, isVisible: visible,
                         isSleeping: sleeping, onFrameImage: onFrame)
                     .frame(width: state.size, height: state.size)
+                    .task(id: canRest ? style : nil) {
+                        restingPose = .idle
+                        guard canRest, let delay = style.sleepDelay else { return }
+                        if style == .playful, state.mood == .idle {
+                            restingPose = .play
+                            do { try await Task.sleep(for: .seconds(2)) } catch { return }
+                            restingPose = .idle
+                        }
+                        do { try await Task.sleep(for: delay) } catch { return }
+                        restingPose = .sleep
+                    }
             } else {
                 Color.clear.frame(width: state.size, height: state.size)
             }
@@ -66,7 +84,7 @@ struct PetSurfaceView: View {
         case .responseReady: IslandPalette.completed
         case .failed: IslandPalette.failed
         case .ended: IslandPalette.mutedText
-        case .working, .idle: IslandPalette.primaryText.opacity(0.92)
+        case .working, .editing, .reading, .idle: IslandPalette.primaryText.opacity(0.92)
         }
     }
 }

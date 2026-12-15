@@ -89,6 +89,10 @@ final class PetAppController: NSObject, NSApplicationDelegate {
                 onOpenStatistics: { [weak self] in self?.settings?.show(page: .statistics) },
                 onPillDragOut: { [weak self] in self?.pet?.beginPointerDrag() ?? false })
             self.notch = panel
+            panel.onTogglePet = { [weak self] in
+                guard let pet = self?.pet, let detached = pet.desktopPetMode else { return }
+                if detached { pet.returnPet() } else { pet.reveal() }
+            }
             return panel
         },
         .agents: { [weak self] in

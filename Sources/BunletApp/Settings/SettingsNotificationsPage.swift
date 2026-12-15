@@ -1,13 +1,16 @@
 import AppKit
+import EventBridge
 import SwiftUI
 
 /// Alerts, auto-expand behavior, and sound preferences.
 struct NotificationsSettingsPage: View {
     @Bindable var settings: BunletSettings
+    @State private var agent: Agent = .codex
 
     var body: some View {
         VStack(alignment: .leading, spacing: 22) {
             behavior
+            agentRules
             sound
         }
     }
@@ -20,9 +23,10 @@ struct NotificationsSettingsPage: View {
             SettingsToggleRow(title: "Expand when action is needed",
                               subtitle: "Open the panel when an agent needs your response.",
                               isOn: $settings.expandOnActionNeeded)
-            SettingsToggleRow(title: "Focus-aware suppression",
-                              subtitle: "Stay quiet while the session's own app is in front.",
+            SettingsToggleRow(title: "Keep the panel closed in the active app",
+                              subtitle: "Skip automatic opening when you’re already in the session’s app.",
                               isOn: $settings.focusAwareSuppression)
+            followFocus
             SettingsToggleRow(title: "Haptic feedback",
                               subtitle: "Subtle trackpad feedback on island open and pet dock/detach.",
                               isOn: $settings.hapticFeedback)
@@ -31,6 +35,32 @@ struct NotificationsSettingsPage: View {
                             subtitle: "How long completion and attention reminders stay open. Esc closes early.",
                             last: true, width: 140, selection: $settings.reminderSeconds,
                             options: BunletSettings.reminderChoices.map { ("\($0) seconds", $0) })
+        }
+    }
+
+    private var followFocus: some View {
+        let focus = settings.alerts.focus
+        return SettingsToggleRow(title: "Follow macOS Focus",
+                                 subtitle: focus.message ?? "Silence session sounds and keep the panel closed during Focus.",
+                                 isOn: Binding(get: { focus.enabled }, set: focus.setEnabled))
+            .disabled(!FocusSharing.supported || focus.requesting)
+            .onAppear { focus.refresh() }
+            .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+                focus.refresh()
+            }
+    }
+
+    private var agentRules: some View {
+        let alerts = settings.alerts
+        return SettingsGroup(title: "Agent Alerts") {
+            SettingsMenuRow(title: "Agent", subtitle: "Choose which events can open the panel or play a sound.",
+                            width: 160, selection: $agent, options: Agent.allCases.map { ($0.displayName, $0) })
+            ForEach(SessionAlerts.Event.allCases, id: \.self) { event in
+                SettingsToggleRow(title: event.rawValue, subtitle: event == .started ? "Sound only." : nil,
+                                  last: event == SessionAlerts.Event.allCases.last,
+                                  isOn: Binding(get: { alerts.allows(event, for: agent) },
+                                                set: { alerts.setAllowed($0, event: event, agent: agent) }))
+            }
         }
     }
 
@@ -57,10 +87,9 @@ struct NotificationsSettingsPage: View {
     private func eventRow(_ event: BunletSettings.SoundEvent) -> some View {
         SettingsRow(title: event.title, last: event == BunletSettings.SoundEvent.allCases.last) {
             HStack(spacing: 10) {
+                CompanionMediaPicker(media: settings.media, asset: .sound(event), title: event.title)
                 Button {
-                    let sound = NSSound(named: NSSound.Name(event.systemSound))
-                    sound?.volume = Float(settings.soundVolume)
-                    sound?.play()
+                    settings.media.play(event, volume: settings.soundVolume)
                 } label: {
                     Image(systemName: "play.circle")
                         .font(.system(size: 15))

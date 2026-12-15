@@ -103,7 +103,8 @@ struct NotchSessionView: View {
     private var pillLayer: some View {
         Button(action: toggleExpansion) {
             IslandPillView(sessions: sessions, hasNotch: windowState.hasNotch, latestPrompt: latestRunningPrompt,
-                           animates: isVisible && !isSleeping && !expanded, pullProgress: windowState.pillPullProgress)
+                           animates: isVisible && !isSleeping && !expanded, pullProgress: windowState.pillPullProgress,
+                           media: settings?.media)
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Expand sessions")
