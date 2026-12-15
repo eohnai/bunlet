@@ -81,7 +81,7 @@ the existing resource names and preference keys, and the `NotchPet` folder in Ap
 ## Decisions
 
 - **Keep four activity presets visible.** Balanced is the default. Selecting Custom restores the saved layout or
-  copies the current preset on first use. Editing a built-in preset saves the edited layout as Custom. A separate
+  copies the current preset on first use. Only Custom shows the individual toggles and reordering controls. A separate
   reset would duplicate Balanced and risk erasing a saved layout. Sizing keeps its own Reset control.
 
 - **Keep custom media local and optional.** Bunlet validates files before replacing its own copies under

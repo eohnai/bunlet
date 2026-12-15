@@ -197,13 +197,13 @@ struct NotchSessionView: View {
     }
 
     private func sessionCards(at nowMs: Int64) -> some View {
-        LazyVStack(alignment: .leading, spacing: 20) {
+        LazyVStack(alignment: .leading, spacing: 16) {
             ForEach(list.sections) { section in
                 VStack(alignment: .leading, spacing: 8) {
                     SessionGroupHeader(section: section) { windowState.toggleProject(section.id) }
                     VStack(alignment: .leading, spacing: 10) {
                         ForEach(section.rows) { snapshot in
-                            sessionCard(snapshot, at: nowMs)
+                            sessionCard(snapshot, at: nowMs, section: section.id)
                         }
                     }
                 }
@@ -211,12 +211,13 @@ struct NotchSessionView: View {
         }
     }
 
-    private func sessionCard(_ snapshot: SessionSnapshot, at nowMs: Int64) -> some View {
+    private func sessionCard(_ snapshot: SessionSnapshot, at nowMs: Int64, section: IslandSessionList.SectionID) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             NotchSessionCard(snapshot: snapshot,
                              presentation: NotchPresentation.card(for: snapshot, among: sessions),
                              nowMs: nowMs, isActive: windowState.selectedSession == snapshot.key,
                              detailsOpen: detailsKey == snapshot.key,
+                             showsProject: section != .project(snapshot.projectPath ?? ""),
                              animates: expanded && isVisible && !isSleeping,
                              isPinned: settings?.pins.keys.contains(snapshot.key) == true,
                              onTogglePin: settings.map { settings in { settings.pins.toggle(snapshot.key) } },

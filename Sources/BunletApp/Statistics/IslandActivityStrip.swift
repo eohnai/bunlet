@@ -61,11 +61,27 @@ struct ActivityLine: View {
         .frame(height: IslandActivityStrip.height)
     }
 
+    // Separate contiguous groups without adding stripes to an interleaved custom layout.
+    private var dividerBefore: ActivityItem? {
+        guard let first = items.first else { return nil }
+        let limitsFirst = first.provider != nil
+        let tail = items.drop(while: { ($0.provider != nil) == limitsFirst })
+        return tail.allSatisfy { ($0.provider != nil) != limitsFirst } ? tail.first : nil
+    }
+
     private func row(compact: Bool, gap: CGFloat) -> some View {
-        HStack(spacing: 0) {
+        let boundary = dividerBefore
+        return HStack(spacing: 0) {
             Spacer(minLength: 0)
             ForEach(items) { item in
-                if item != items.first { Spacer(minLength: gap) }
+                if item != items.first {
+                    Spacer(minLength: gap)
+                        .overlay {
+                            if item == boundary {
+                                Rectangle().fill(IslandPalette.divider).frame(width: 1, height: 14)
+                            }
+                        }
+                }
                 if let provider = item.provider {
                     if let entry = entries.first(where: { $0.provider == provider }) {
                         ActivityQuotaCell(entry: entry, nowMs: nowMs, showsUsed: showsUsed, compact: compact,

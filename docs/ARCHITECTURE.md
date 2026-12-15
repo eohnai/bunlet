@@ -90,7 +90,7 @@ and reports startup failures so Settings can offer a retry. Controllers observe 
 [Runtime ownership](specs/pets/pet.md#decisions) · [Observation](specs/usage/codex-allowance.md#decisions)
 
 `IslandSessionList` arranges the listed sessions by project, by agent or as a flat list for the open island. The view
-and keyboard actions share its row order. The island and monitor share `NotchSessionCard`, which shows
+and keyboard actions share its row order. The island passes the section identity to the row builder so project groups can omit the duplicate folder. The island and monitor share `NotchSessionCard`, which shows
 the host in details and keeps the terminal metadata available for navigation. `BunletSettings` stores the layout preference. The switch-session shortcut
 follows whether the open island has at least two visible sessions.
 

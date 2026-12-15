@@ -20,6 +20,15 @@ struct IslandSurfaceTests {
                                       projectPath: "/fictional/Bunlet", paneSelector: nil, hasTerminalRestriction: false,
                                       latestPrompt: "Keep the session list in sync with the active branch",
                                       contextRemainingPercent: 48)
+        let project = IslandSessionList.SectionID.project("/fictional/Bunlet")
+        let group = IslandSessionList.Section(id: project, sessions: [session])
+        let grouped = VStack(alignment: .leading, spacing: 8) {
+            SessionGroupHeader(section: group, toggle: {})
+            NotchSessionCard(snapshot: session, presentation: NotchPresentation.card(for: session, among: [session]),
+                             nowMs: 45_000, isActive: false, detailsOpen: false, showsProject: false,
+                             animates: false, onRemove: {}, onToggleDetails: {})
+        }.padding(16)
+        try await render(grouped, width: 500, name: "project")
         let edit = Data(#"{"file_path":"Sources/Window.swift","old_string":"let width = 600","new_string":"let width = 724"}"#.utf8)
         let panel = VStack(alignment: .leading, spacing: 14) {
             IslandPanelActions(settings: settings, onOpenSettings: {}, clear: {})

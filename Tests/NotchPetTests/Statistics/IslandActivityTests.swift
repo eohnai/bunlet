@@ -6,6 +6,29 @@ import Testing
 
 @MainActor
 struct IslandActivityTests {
+    @Test func builtInPresetsKeepCostOptionalAndHideTheEditor() throws {
+        _ = NSApplication.shared
+        let suite = "PresetLayout-\(UUID())"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let settings = BunletSettings(defaults: defaults)
+        let limits: [ActivityItem] = [.claude, .codex, .antigravity]
+        func height(_ preset: ActivityPreset) -> CGFloat {
+            settings.activity.preset = preset
+            return NSHostingView(rootView: ActivityBarSettings(settings: settings).frame(width: 591)).fittingSize.height
+        }
+        let editor = height(.custom)
+        for (preset, extras) in [(ActivityPreset.minimal, [ActivityItem]()), (.balanced, [.memory, .output]),
+                                 (.developer, [.cpu, .gpu, .memory, .output])] {
+            let compact = height(preset)
+            #expect(compact < editor - 250)
+            #expect(settings.activity.items == limits + extras)
+        }
+        settings.activity.preset = .custom
+        settings.activity.selected.insert(.cost)
+        #expect(settings.activity.items.contains(.cost))
+    }
+
     @Test func independentChoicesPersistAndEmptyStripDisappears() throws {
         let suite = "Activity-\(UUID())"
         let defaults = try #require(UserDefaults(suiteName: suite))
@@ -65,7 +88,7 @@ struct IslandActivityTests {
         defer { defaults.removePersistentDomain(forName: suite) }
         let settings = BunletSettings(defaults: defaults)
         settings.activity.preset = .developer
-        settings.activity.selected.remove(.cost)
+        settings.activity.preset = .custom
         settings.usageValue = .used
         #expect(settings.activity.preset == .custom)
         let content = ActivityBarSettings(settings: settings).frame(width: 591)
