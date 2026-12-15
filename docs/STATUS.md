@@ -2,6 +2,9 @@
 
 ## Now
 
+[Agent connection health](specs/sessions/integration-health.md) shows recovery steps for all five agents.
+Bunlet detects pending Codex hook review, rechecks configuration changes and warns once when a working connection is blocked.
+
 [Statistics](specs/telemetry/statistics.md) shows local Claude Code and Codex totals by agent, model and day,
 recent output speed and an optional cost estimate. The optional [activity strip](specs/notch/session-island.md#decisions)
 shows CPU, GPU, memory and output speed below the expanded island header. Clicking it opens Statistics. The strip,

@@ -18,7 +18,8 @@ Connect adds seven command groups to `hooks.json` in the effective `CODEX_HOME`,
 Bunlet records exactly what it added in a private ownership file under Application Support. Writes go through a
 journal so an interrupted update can be recovered. **Check** is read-only. **Remove** deletes only entries that still
 match the ownership record, and works even if Codex is no longer installed. Codex still asks the user to trust the
-new hooks, and Bunlet never bypasses that review.
+new or changed hooks, and Bunlet never bypasses that review. [Connection health](integration-health.md#decisions)
+checks the seven commands through `hooks/list` and shows **Approval required** when review is pending.
 
 Any Codex version from 0.129.0 connects. Versions with recorded evidence (0.163.0, 0.164.0) show as tested, and others
 show as untested ([0026](#decisions)).

@@ -55,6 +55,7 @@ public struct IntegrationDeliveryReceipt: Equatable, Sendable {
 
 public struct IntegrationHealthEvidence: Equatable, Sendable {
     public let agent: Agent
+    public var trust: HookTrust = .unknown
     public var version: IntegrationVersionEvidence
     public var configuration: IntegrationConfigurationEvidence
     public var helper: IntegrationHelperAvailability
@@ -78,6 +79,7 @@ public struct IntegrationHealthEvidence: Equatable, Sendable {
 /// No aggregate connected/disconnected flag: each observation proves only its own field.
 public struct IntegrationHealthSnapshot: Equatable, Sendable {
     public let agent: Agent
+    public let trust: HookTrust
     public let version: IntegrationVersionSupport
     public let configuration: IntegrationConfigurationEvidence
     public let helper: IntegrationHelperAvailability
@@ -103,7 +105,7 @@ public enum IntegrationHealth {
                 version = .unverified(value)
             }
         }
-        return IntegrationHealthSnapshot(agent: evidence.agent, version: version,
+        return IntegrationHealthSnapshot(agent: evidence.agent, trust: evidence.trust, version: version,
                                          configuration: evidence.configuration, helper: evidence.helper,
                                          receiver: evidence.receiver, lastDelivery: evidence.lastDelivery)
     }

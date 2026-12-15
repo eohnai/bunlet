@@ -1,28 +1,7 @@
-import AppKit
-import CryptoKit
-import Darwin
 import EventBridge
 import Foundation
 import AgentSetup
 import Observation
-
-enum ProviderSetupAction: Equatable {
-    case connect, repair, check, remove, disconnect
-    /// The status-line wrapper from before decision 0041. Bunlet only finds and removes it.
-    case checkStatusLine, removeStatusLine
-    case connectActions, checkActions, removeActions
-
-    var scope: ProviderSetupScope {
-        switch self {
-        case .checkStatusLine, .removeStatusLine: .claudeQuota
-        case .connectActions, .checkActions, .removeActions: .claudeActions
-        default: .lifecycle
-        }
-    }
-
-    var isCheck: Bool { self == .check || self == .checkStatusLine || self == .checkActions }
-    var removes: Bool { self == .remove || self == .disconnect || self == .removeStatusLine || self == .removeActions }
-}
 
 /// View-owned action state, separate from configuration, delivery and live session truth.
 @MainActor
@@ -32,6 +11,7 @@ final class ProviderSetupController {
     var providerName: String { agent.displayName }
     private(set) var operation: ProviderSetupAction?
     private(set) var inspection: ProviderSetupInspection?
+    private(set) var deliveryCutoff: UInt64 = 0
     private(set) var statusLineInspection: ProviderSetupInspection?
     private(set) var actionInspection: ProviderSetupInspection?
     private(set) var confirmation: ProviderSetupAction?
@@ -40,9 +20,10 @@ final class ProviderSetupController {
     @ObservationIgnored private var generation = UUID()
     @ObservationIgnored private var automaticSetupEnabled = false
     @ObservationIgnored private var automaticOperation = false
+    @ObservationIgnored private let watch = ConnectionWatch()
     @ObservationIgnored private var desktopDiscovery: Task<Void, Never>?
     @ObservationIgnored private let desktopCheckInterval: Duration
-    @ObservationIgnored private let contextOverride: ((Bool, ProviderSetupScope) throws -> ProviderSetupContext)?
+    @ObservationIgnored let contextOverride: ((Bool, ProviderSetupScope) throws -> ProviderSetupContext)?
     @ObservationIgnored private let service: ProviderSetupService
     @ObservationIgnored private let onConnected: () -> Void
     @ObservationIgnored private let onPaused: () -> Void
@@ -72,6 +53,8 @@ final class ProviderSetupController {
         if enabled {
             connectAutomatically()
         } else {
+            deliveryCutoff = DispatchTime.now().uptimeNanoseconds
+            watch.stop()
             stopDesktopDiscovery()
             if automaticOperation { cancel() }
         }
@@ -83,6 +66,13 @@ final class ProviderSetupController {
     }
 
     private func connectAutomatically() {
+        if let context = try? context(needsExecutable: true) {
+            watch.start(context: context) { [weak self] in
+                guard let self, !Task.isCancelled, self.automaticSetupEnabled, self.task == nil else { return false }
+                self.start(.check, automatically: true)
+                return true
+            }
+        }
         start(.check, automatically: true) { [weak self] in
             guard let self, let inspection = self.inspection else { return }
             if inspection.installationUnavailable == .executableNotFound,
@@ -255,63 +245,14 @@ final class ProviderSetupController {
     }
 
     private func record(_ result: ProviderSetupInspection, scope: ProviderSetupScope) {
-        if scope == .lifecycle { inspection = result }
+        if scope == .lifecycle {
+            if result.ownership != .owned || result.installationUnavailable != nil ||
+                [.reviewRequired, .disabled, .incomplete].contains(result.health.trust) {
+                deliveryCutoff = DispatchTime.now().uptimeNanoseconds
+            }
+            inspection = result
+        }
         else if scope == .claudeQuota { statusLineInspection = result }
         else { actionInspection = result }
-    }
-
-    private func context(needsExecutable: Bool, scope: ProviderSetupScope = .lifecycle) throws -> ProviderSetupContext {
-        if let contextOverride { return try contextOverride(needsExecutable, scope) }
-        let manager = FileManager.default
-        let override = try agent.configurationOverrideVariable.flatMap { try environmentValue($0, limit: 4096) }
-        let executable: URL?
-        if needsExecutable {
-            let searchPath = try environmentValue("PATH", limit: 16_384)
-            switch AgentPathLocator.executable(agent: agent, policy: .health, searchPath: searchPath,
-                                              homeDirectory: manager.homeDirectoryForCurrentUser,
-                                              desktopApplication: NSWorkspace.shared.urlForApplication(withBundleIdentifier:)) {
-            case .found(let url): executable = url
-            case .notFound, .invalidSearchPath: executable = nil
-            }
-        } else {
-            executable = nil
-        }
-        guard let directory = AgentPathLocator.configurationDirectory(agent: agent, override: override,
-                  homeDirectory: manager.homeDirectoryForCurrentUser),
-              let executableDirectory = Bundle.main.executableURL?.deletingLastPathComponent(),
-              let support = manager.urls(for: .applicationSupportDirectory, in: .userDomainMask).first else {
-            throw ProviderSetupFailure.unsafePath
-        }
-        let identity = SHA256.hash(data: Data(directory.path.utf8)).map { String(format: "%02x", $0) }.joined()
-        // Hooks run a launcher, so they survive a move or another copy of Bunlet (decision 0043). The old status-line
-        // wrapper is only removed, and its record names the app's own helper.
-        let helper = scope == .claudeQuota
-            ? executableDirectory.appendingPathComponent("NotchPetStatusLine")
-            : support.appendingPathComponent(HookLaunchers.folder)
-                .appendingPathComponent(scope == .lifecycle ? "NotchPetHook" : "NotchPetActionHook")
-        return ProviderSetupContext(configurationDirectory: directory,
-            ownershipDirectory: support.appendingPathComponent(Self.ownershipFolder(agent)).appendingPathComponent(identity),
-            helperURL: helper, executableURL: executable, agent: agent, scope: scope)
-    }
-
-    private func environmentValue(_ key: String, limit: Int) throws -> String? {
-        guard let value = getenv(key) else { return nil }
-        guard strnlen(value, limit + 1) <= limit else { throw ProviderSetupFailure.resourceLimit }
-        return String(cString: value)
-    }
-
-    private static func summary(_ inspection: ProviderSetupInspection) -> String {
-        switch inspection.ownership {
-        case .recoveryRequired:
-            return "A saved operation needs recovery. Finish other configuration edits, then explicitly retry Connect or Remove hooks. Conflicting states require manual reconciliation."
-        case .conflict:
-            return "Hook ownership or configuration conflicts with the saved record. Leave the files in place for manual reconciliation."
-        case .replacedOutside:
-            return "Another app or an edit replaced Bunlet's old status-line wrapper."
-        case .owned:
-            return "Owned entries match. Trust, receiver readiness and actual delivery remain separate evidence."
-        case .notOwned:
-            return inspection.installationUnavailable.map { explanation($0, agent: inspection.health.agent) } ?? "No owned entries. Connect can install this app’s entries."
-        }
     }
 }
