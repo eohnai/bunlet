@@ -71,6 +71,19 @@ final class SessionRecord {
             if let existing = pending[requestKey], existing.name == name, existing.kind == kind {
                 return .mergedRequest
             }
+            // Claude opens one question twice: `PreToolUse` carries the tool-call ID and `PermissionRequest` does not.
+            // Match the copy without an ID to the identified request of the same turn, tool and kind.
+            func sameCall(_ other: Pending) -> Bool {
+                turn != nil && other.turn == turn && other.name == name && other.kind == kind
+            }
+            if requestKey.isUnidentified,
+               pending.contains(where: { !$0.key.isUnidentified && sameCall($0.value) }) {
+                return .mergedRequest
+            }
+            if !requestKey.isUnidentified,
+               let copy = pending.first(where: { $0.key.isUnidentified && sameCall($0.value) })?.key {
+                pending.removeValue(forKey: copy)
+            }
             guard pending[requestKey] != nil || pending.count < SessionStore.requestLimit else {
                 return .requestCapacity
             }
