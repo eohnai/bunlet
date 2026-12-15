@@ -59,6 +59,24 @@ struct TranscriptTokenCounterTests {
         TranscriptTokenCounter(storeURL: folder.store, calendar: calendar)
     }
 
+    @Test func saturatedInputDoesNotCreateAnEmptyModelAndZeroOutputExpires() async throws {
+        let folder = try Folder(), file = folder.file("cap"), counter = counter(folder)
+        await counter.start(nowMs: now)
+        let stamp = time(now)
+        let first = """
+        {"type":"assistant","timestamp":"\(stamp)","message":{"id":"a","model":"first","usage":{"input_tokens":\(TokenUsage.limit),"output_tokens":0}}}
+        """
+        let second = """
+        {"type":"assistant","timestamp":"\(stamp)","message":{"id":"b","model":"second","usage":{"input_tokens":1,"output_tokens":0}}}
+        """
+        try folder.append(first + "\n" + second + "\n", to: file)
+        let snapshot = await counter.read([file], agent: .claude, root: folder.root, nowMs: now)
+        #expect(snapshot.days.first?.models == ["first": TokenUsage.limit])
+        let date = Date(timeIntervalSince1970: Double(now) / 1000)
+        #expect(snapshot.outputRate(at: date) == 0)
+        #expect(snapshot.outputRate(at: date.addingTimeInterval(180)) == nil)
+    }
+
     @Test func nothingIsReadOrSavedBeforeCountingStarts() async throws {
         let folder = try Folder()
         try folder.append(claude("a", output: 5, at: now), to: folder.file("one"))
@@ -76,8 +94,9 @@ struct TranscriptTokenCounterTests {
         await first.read([one], agent: .claude, root: folder.root, nowMs: now)
         // A resumed session starts with a copy of the earlier response.
         try folder.append(claude("a", output: 7, at: now) + claude("b", output: 3, at: now), to: two)
-        let expected = [TokenDay(day: "2026-12-03", agent: .claude,
+        var expected = [TokenDay(day: "2026-12-03", agent: .claude,
                                  usage: TokenUsage(input: 2, cacheWrite: 20, cacheRead: 200, output: 10))]
+        expected[0].models = ["m": 232]
         #expect(await first.read([two], agent: .claude, root: folder.root, nowMs: now).days == expected)
         await first.save()
 

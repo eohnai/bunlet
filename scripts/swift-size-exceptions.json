@@ -4,7 +4,7 @@
   "Sources/AgentSetup/ProviderHookTransaction.swift": 304,
   "Sources/BunletApp/DesktopPet/PetPanelController.swift": 377,
   "Sources/BunletApp/Island/NotchPanelController.swift": 651,
-  "Sources/BunletApp/Island/NotchSessionView.swift": 347,
+  "Sources/BunletApp/Island/NotchSessionView.swift": 337,
   "Sources/BunletApp/Settings/Connections/ProviderSetupController.swift": 317,
   "Sources/EventBridge/HookEnvelopeV1.swift": 465,
   "Sources/SessionState/SessionStore.swift": 432,

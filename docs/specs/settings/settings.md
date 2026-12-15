@@ -35,6 +35,8 @@ resolve through `AppSettingsPage.fromSaved(_:)`, so Settings reopens the right p
   - Sizing (with a header **Reset** button): **Maximum panel height** (200 to 700 points), **Maximum panel width** (500
     to 800 points, default 724), and **Notch width** (0 to 30 points added to the closed pill, default 0). Saved values
     are kept.
+  - Activity controls the [expanded island strip](../notch/session-island.md#decisions). CPU, GPU, memory and
+    output speed start selected. Enabling the strip leaves token counting and the Statistics page gauges unchanged.
   - Top Info Items: Claude Code and Codex usage limits, today's tokens, and whether usage shows percent left or used.
 - **Alerts & Sound:**
   - Panel Alerts: expand when a session ends or when action is needed, focus-aware suppression, haptic feedback,
@@ -47,7 +49,7 @@ resolve through `AppSettingsPage.fromSaved(_:)`, so Settings reopens the right p
   describes the formats.
 - **Shortcuts:** seven rebindable shortcuts: toggle the island, collapse, approve, always allow, deny, jump and switch
   session. Switch session is available while the island is open with at least two visible sessions.
-- **Statistics:** [token statistics](../telemetry/statistics.md).
+- **Statistics** shows [token usage and Mac activity](../telemetry/statistics.md#decisions) with separate switches.
 - **About:** Bunlet mark, version and **Check for Updates** ([software updates](software-updates.md)).
 
 If part of Bunlet fails to start, Settings shows it with a Retry button. Preferences live in `UserDefaults`. The old

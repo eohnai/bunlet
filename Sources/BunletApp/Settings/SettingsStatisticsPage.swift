@@ -16,25 +16,29 @@ struct StatisticsSettingsPage: View {
     }
 
     let tokens: TokenStatistics?
-    @State private var period = Period.today
+    let defaults: UserDefaults
+    let isActive: Bool
+    let monitor: MacMetricsMonitor
+    @State private var period = Period.week
     @State private var confirmReset = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 24) {
             if let tokens {
                 VStack(alignment: .leading, spacing: 8) {
-                    SettingsGroup {
+                    SettingsGroup(title: "Token usage") {
                         SettingsToggleRow(title: "Count tokens from local sessions",
-                                          subtitle: "Reads only the token counts in the session files Claude Code and Codex keep on this Mac.",
+                                          subtitle: "Reads token counts and model names from local Claude Code and Codex sessions.",
                                           last: true, isOn: Binding(get: { tokens.isOn }, set: { tokens.setOn($0) }))
                     }
-                    SettingsFootnote("Bunlet keeps daily totals. It never keeps or sends your messages. Turning this off stops all reading and leaves the totals here until you reset them.")
+                    SettingsFootnote("Bunlet keeps daily totals on this Mac for 90 days. Turning this off stops reading and keeps your totals until you reset them.")
                 }
                 if tokens.isOn, !tokens.snapshot.unreadable.isEmpty { unreadable(tokens.snapshot.unreadable) }
                 if tokens.isOn || !tokens.snapshot.days.isEmpty { totals(tokens) }
             } else {
-                SettingsFootnote("Statistics are not available.")
+                SettingsFootnote("Token statistics are not available.")
             }
+            MacMetricsSettings(defaults: defaults, isActive: isActive, monitor: monitor)
         }
     }
 
@@ -52,7 +56,7 @@ struct StatisticsSettingsPage: View {
     @ViewBuilder private func totals(_ tokens: TokenStatistics) -> some View {
         let now = Date()
         let rows = tokens.rows(period.rawValue, endingAt: now)
-        SettingsGroup(title: "Tokens") {
+        SettingsGroup(title: "Activity") {
             SettingsBlock {
                 Picker("Period", selection: $period) {
                     ForEach(Period.allCases, id: \.self) { Text($0.title).tag($0) }
@@ -61,14 +65,14 @@ struct StatisticsSettingsPage: View {
                 .labelsHidden()
                 .fixedSize()
             }
+            SettingsBlock {
+                TokenBreakdown(tokens: tokens, days: period.rawValue, now: now, isActive: isActive)
+            }
             SettingsBlock(last: true) { table(rows) }
         }
-        SettingsGroup(title: "Last 14 days") {
-            SettingsBlock(last: true) { chart(tokens.recent(14, endingAt: now)) }
-        }
-        SettingsFootnote("New is input, cache writes and output. Cached is context an agent read again from its cache, which is usually most of the total. Counting starts on the day you turn it on. Cursor and compressed Codex files are not counted. Totals stay on this Mac for 90 days.")
-        Button("Reset statistics…") { confirmReset = true }
-            .alert("Reset token statistics?", isPresented: $confirmReset) {
+        SettingsFootnote("New includes input, cache writes and output. Cached counts reused context. Counting starts today when you first turn it on. Compressed Codex files are skipped.")
+        Button("Reset Bunlet totals…") { confirmReset = true }
+            .alert("Reset Bunlet totals?", isPresented: $confirmReset) {
                 Button("Cancel", role: .cancel) {}
                 Button("Reset", role: .destructive) { tokens.reset() }
             } message: {
@@ -107,43 +111,6 @@ struct StatisticsSettingsPage: View {
         Text(tokens > 0 ? Self.format(tokens) : "—")
             .font(.system(size: 13)).monospacedDigit().foregroundStyle(color)
             .frame(minWidth: 56, alignment: .trailing)
-    }
-
-    private func chart(_ days: [TokenStatistics.Day]) -> some View {
-        let peak = max(1, days.map(\.total).max() ?? 1)
-        return HStack(alignment: .bottom, spacing: 6) {
-            ForEach(days) { day in
-                VStack(spacing: 4) {
-                    bar(day, peak: peak)
-                    Text(String(day.day.suffix(2))).font(.system(size: 10)).foregroundStyle(SettingsStyle.subtitle)
-                }
-                .frame(maxWidth: .infinity)
-                .help(description(day))
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(description(day))
-            }
-        }
-        .frame(height: 120, alignment: .bottom)
-    }
-
-    @ViewBuilder private func bar(_ day: TokenStatistics.Day, peak: Int64) -> some View {
-        if day.total == 0 {
-            RoundedRectangle(cornerRadius: 1).fill(SettingsStyle.divider).frame(height: 2)
-        } else {
-            VStack(spacing: 1) {
-                ForEach(TokenStatistics.agents.filter { day.totals[$0, default: 0] > 0 }, id: \.self) { agent in
-                    Self.color(agent).frame(height: max(2, 96 * CGFloat(Double(day.totals[agent, default: 0]) / Double(peak))))
-                }
-            }
-            .clipShape(RoundedRectangle(cornerRadius: 3))
-        }
-    }
-
-    private func description(_ day: TokenStatistics.Day) -> String {
-        let parts = TokenStatistics.agents.compactMap { agent in
-            day.totals[agent].flatMap { $0 > 0 ? "\(agent.displayName) \(Self.format($0))" : nil }
-        }
-        return "\(day.day): " + (parts.isEmpty ? "no tokens counted" : parts.joined(separator: ", "))
     }
 
     private static func color(_ agent: Agent) -> Color {

@@ -174,7 +174,9 @@ struct AppSettingsView: View {
         case .notifications: NotificationsSettingsPage(settings: settings)
         case .pet: PetsAndIconsSettingsPage(defaults: defaults, actions: actions)
         case .shortcuts: ShortcutsSettingsPage(settings: settings)
-        case .statistics: StatisticsSettingsPage(tokens: actions.tokens())
+        case .statistics:
+            StatisticsSettingsPage(tokens: actions.tokens(), defaults: defaults, isActive: isVisible && !isSleeping,
+                                   monitor: settings.macMetrics)
         case .about: AboutSettingsPage(updater: actions.updater)
         }
     }

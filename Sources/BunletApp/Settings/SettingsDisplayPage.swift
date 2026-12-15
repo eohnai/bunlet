@@ -54,11 +54,22 @@ struct DisplaySettingsPage: View {
             SettingsGroup(title: "Top Info Items") {
                 SettingsToggleRow(title: "Claude Code usage limits", isOn: $settings.showClaudeLimits)
                 SettingsToggleRow(title: "Codex usage limits", isOn: $settings.showCodexLimits)
-                SettingsToggleRow(title: "Today's tokens", subtitle: "Shows while counting is on in Statistics.",
+                SettingsToggleRow(title: "Today's tokens", subtitle: "Shows today’s total when token counting is on in Statistics.",
                                   isOn: $settings.showTokenCount)
                 SettingsMenuRow(title: "Usage shown as", subtitle: "Colors always follow the percent left.",
                                 last: true, width: 160, selection: $settings.usageValue,
                                 options: BunletSettings.UsageValue.allCases.map { ($0.title, $0) })
+            }
+            SettingsGroup(title: "Activity") {
+                SettingsToggleRow(title: "Activity strip", subtitle: "Show Mac activity and recent output in the expanded island.",
+                                  last: !settings.activity.enabled, isOn: $settings.activity.enabled)
+                if settings.activity.enabled {
+                    SettingsToggleRow(title: "CPU", isOn: $settings.activity.cpu)
+                    SettingsToggleRow(title: "GPU", isOn: $settings.activity.gpu)
+                    SettingsToggleRow(title: "Memory", isOn: $settings.activity.memory)
+                    SettingsToggleRow(title: "Output speed", subtitle: "Requires token counting in Statistics.",
+                                      last: true, isOn: $settings.activity.output)
+                }
             }
         }
     }

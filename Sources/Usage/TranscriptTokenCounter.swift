@@ -9,6 +9,8 @@ public struct TokenDay: Codable, Equatable, Sendable {
     /// Tokens counted from the status line before decision 0040. They cannot be split into new and cached.
     public internal(set) var unsplit: Int64
 
+    public internal(set) var models: [String: Int64]?
+
     public var total: Int64 { usage.total + unsplit }
 
     public init(day: String, agent: Agent, usage: TokenUsage, unsplit: Int64 = 0) {
@@ -24,6 +26,14 @@ public struct TokenSnapshot: Equatable, Sendable {
     public let days: [TokenDay]
     /// Agents whose newest counts could not be read, so a missing total must not look like zero.
     public let unreadable: Set<Agent>
+    var recentOutput: [Int64: Int64] = [:]
+
+    public func outputRate(at date: Date) -> Double? {
+        let end = Int64(date.timeIntervalSince1970)
+        let samples = recentOutput.filter { $0.key > end - 180 && $0.key <= end }
+        guard !samples.isEmpty else { return nil }
+        return Double(samples.values.reduce(0, +)) / 180
+    }
 
     public init(days: [TokenDay] = [], unreadable: Set<Agent> = []) {
         self.days = days
@@ -57,6 +67,7 @@ public actor TranscriptTokenCounter {
     private let storeURL: URL
     private let calendar: Calendar
     private var stored: Stored
+    private var recentOutput: [Int64: Int64] = [:]
     private var needsSave = false
 
     public init(storeURL: URL, calendar: Calendar = .current) {
@@ -66,7 +77,9 @@ public actor TranscriptTokenCounter {
     }
 
     public var snapshot: TokenSnapshot {
-        TokenSnapshot(days: stored.days, unreadable: stored.unreadable)
+        var value = TokenSnapshot(days: stored.days, unreadable: stored.unreadable)
+        value.recentOutput = recentOutput
+        return value
     }
 
     public var isStarted: Bool { stored.startMs != nil }
@@ -84,6 +97,7 @@ public actor TranscriptTokenCounter {
 
     /// Forgets read positions and response IDs. Daily totals stay until `reset`.
     public func stop() {
+        recentOutput = [:]
         stored.startMs = nil
         stored.responses = [:]
         stored.files = [:]
@@ -93,6 +107,7 @@ public actor TranscriptTokenCounter {
 
     /// Clears the totals. Response IDs stay, so responses counted before the reset are not added again.
     public func reset() {
+        recentOutput = [:]
         stored.days = []
         write()
     }
@@ -121,6 +136,7 @@ public actor TranscriptTokenCounter {
     @discardableResult
     public func read(_ files: [URL], agent: Agent, root: URL, nowMs: Int64) -> TokenSnapshot {
         guard let startMs = stored.startMs else { return snapshot }
+        recentOutput = recentOutput.filter { $0.key > nowMs / 1000 - 180 }
         var changed = false
         for file in files {
             let key = TranscriptParser.hash("\(agent.rawValue):\(TranscriptFile.realPath(file.path) ?? file.path)")
@@ -155,7 +171,17 @@ public actor TranscriptTokenCounter {
         stored.responses[response.id] = Counted(usage: highest, timestampMs: timestampMs)
         let day = Self.dayString(Date(timeIntervalSince1970: Double(timestampMs) / 1000), calendar: calendar)
         update(day: day, agent: agent) { entry in
+            let before = entry.total
             entry.usage = entry.usage.merging(growth) { min(TokenUsage.limit, $0 + $1) }
+            let added = entry.total - before
+            if added > 0, let model = response.model, entry.models?[model] != nil || (entry.models?.count ?? 0) < 32 {
+                if entry.models == nil { entry.models = [:] }
+                entry.models?[model, default: 0] += added
+            }
+        }
+        let second = response.timestampMs / 1000
+        if second > nowMs / 1000 - 180, second <= nowMs / 1000 {
+            recentOutput[second, default: 0] += growth.output
         }
     }
 
@@ -195,9 +221,16 @@ public actor TranscriptTokenCounter {
 
     private static func load(_ url: URL) -> Stored? {
         guard let size = try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize, size <= storeLimit,
-              let data = try? Data(contentsOf: url), let stored = try? JSONDecoder().decode(Stored.self, from: data),
+              let data = try? Data(contentsOf: url), var stored = try? JSONDecoder().decode(Stored.self, from: data),
               stored.version == 1, stored.days.allSatisfy({ $0.usage.isValid && (0...TokenUsage.limit).contains($0.unsplit) }),
               stored.responses.values.allSatisfy({ $0.usage.isValid }) else { return nil }
+        for index in stored.days.indices {
+            guard let models = stored.days[index].models else { continue }
+            if models.count > 32 || !models.allSatisfy({ TranscriptParser.modelName($0.key) != nil &&
+                (0...stored.days[index].total).contains($0.value) }) || models.values.reduce(0, +) > stored.days[index].total {
+                stored.days[index].models = nil
+            }
+        }
         return stored
     }
 

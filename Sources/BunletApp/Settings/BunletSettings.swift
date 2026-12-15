@@ -24,6 +24,7 @@ final class BunletSettings {
     static let petBaseSize = 128.0
 
     @ObservationIgnored private let defaults: UserDefaults
+    @ObservationIgnored let macMetrics = MacMetricsMonitor()
 
     var groupSessionsByProject: Bool { didSet { defaults.set(groupSessionsByProject, forKey: Key.groupSessionsByProject) } }
     var expandOnSessionEnd: Bool { didSet { defaults.set(expandOnSessionEnd, forKey: Key.expandOnSessionEnd) } }
@@ -40,6 +41,15 @@ final class BunletSettings {
     var showCodexLimits: Bool { didSet { defaults.set(showCodexLimits, forKey: Key.showCodexLimits) } }
     /// Today's tokens in the island's top row, while token counting is on (decision 0040).
     var showTokenCount: Bool { didSet { defaults.set(showTokenCount, forKey: Key.showTokenCount) } }
+    var activity: IslandActivityOptions {
+        didSet {
+            defaults.set(activity.enabled, forKey: Key.activityEnabled)
+            defaults.set(activity.cpu, forKey: Key.activityCPU)
+            defaults.set(activity.gpu, forKey: Key.activityGPU)
+            defaults.set(activity.memory, forKey: Key.activityMemory)
+            defaults.set(activity.output, forKey: Key.activityOutput)
+        }
+    }
     var soundEnabled: Bool { didSet { defaults.set(soundEnabled, forKey: Key.soundEnabled) } }
     var soundVolume: Double { didSet { defaults.set(soundVolume, forKey: Key.soundVolume) } }
     private(set) var soundEvents: Set<SoundEvent>
@@ -88,6 +98,14 @@ final class BunletSettings {
         showClaudeLimits = bool(Key.showClaudeLimits, true)
         showCodexLimits = bool(Key.showCodexLimits, true)
         showTokenCount = bool(Key.showTokenCount, true)
+        let initial = IslandActivityOptions()
+        activity = IslandActivityOptions(
+            enabled: bool(Key.activityEnabled, initial.enabled),
+            cpu: bool(Key.activityCPU, initial.cpu),
+            gpu: bool(Key.activityGPU, initial.gpu),
+            memory: bool(Key.activityMemory, initial.memory),
+            output: bool(Key.activityOutput, initial.output)
+        )
         soundEnabled = bool(Key.soundEnabled, false)
         let volume = defaults.object(forKey: Key.soundVolume) as? Double ?? 0.7
         soundVolume = (0...1).contains(volume) ? volume : 0.7
@@ -249,6 +267,11 @@ final class BunletSettings {
         static let showClaudeLimits = "island.topRow.claudeLimits"
         static let showCodexLimits = "island.topRow.codexLimits"
         static let showTokenCount = "island.topRow.tokenCount"
+        static let activityEnabled = "island.activity.enabled"
+        static let activityCPU = "island.activity.cpu"
+        static let activityGPU = "island.activity.gpu"
+        static let activityMemory = "island.activity.memory"
+        static let activityOutput = "island.activity.output"
         static let soundEnabled = "sound.enabled"
         static let soundVolume = "sound.volume"
         static let soundEvents = "sound.events"

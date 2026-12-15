@@ -32,6 +32,7 @@ final class TokenStatistics {
         case changed(Agent, TranscriptWatcher.Change)
     }
 
+    var price: String { didSet { defaults.set(price, forKey: "statistics.pricePerMillion") } }
     private(set) var isOn: Bool
     private(set) var snapshot: TokenSnapshot
     @ObservationIgnored private let defaults: UserDefaults
@@ -48,6 +49,7 @@ final class TokenStatistics {
          folders: [Agent: URL] = TokenStatistics.standardFolders, calendar: Calendar = .current,
          readDelay: TimeInterval = 3, saveDelay: Duration = .seconds(60), snapshot: TokenSnapshot = TokenSnapshot()) {
         self.defaults = defaults
+        price = defaults.string(forKey: "statistics.pricePerMillion") ?? ""
         self.snapshot = snapshot
         self.storeURL = storeURL
         self.folders = folders

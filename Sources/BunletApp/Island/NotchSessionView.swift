@@ -113,6 +113,10 @@ struct NotchSessionView: View {
     private var panelLayer: some View {
         VStack(spacing: 0) {
             usageRow
+            if let settings, settings.activity.visible {
+                IslandActivityStrip(settings: settings, tokens: tokens, active: expanded && isVisible && !isSleeping,
+                                    width: windowState.panelWidth, action: onOpenStatistics)
+            }
             Rectangle().fill(IslandPalette.divider).frame(height: 1).padding(.horizontal, 18)
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
@@ -129,18 +133,19 @@ struct NotchSessionView: View {
                 .padding(.horizontal, 12)
                 .padding(.vertical, 14)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
-                    listContentHeight = height
-                    windowState.panelContentHeight = headerHeight + 1 + min(height, listMaxHeight)
-                }
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { listContentHeight = $0 }
             }
             .scrollBounceBehavior(.basedOnSize)
             .scrollIndicators(.automatic)
             .frame(height: min(listContentHeight, listMaxHeight))
         }
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { windowState.panelContentHeight = $0 }
     }
 
-    private var listMaxHeight: CGFloat { max(0, windowState.panelMaxHeight - headerHeight - 1) }
+    private var listMaxHeight: CGFloat {
+        let strip = settings?.activity.visible == true ? IslandActivityStrip.height : 0
+        return max(0, windowState.panelMaxHeight - headerHeight - 1 - strip)
+    }
 
     /// Sits beside the physical notch: limits on the left; today's tokens and panel actions on the right.
     private var usageRow: some View {
@@ -155,16 +160,8 @@ struct NotchSessionView: View {
                     .padding(.trailing, windowState.hasNotch ? 6 : 0)
             }
         } trailing: {
-            // At a narrow panel width the token count gives way, so it never slides under the notch.
-            ViewThatFits(in: .horizontal) {
-                if expanded && isVisible && !isSleeping, let today = todayTokenLabel {
-                    HStack(spacing: 12) {
-                        TodayTokensButton(today: today, action: onOpenStatistics)
-                        panelActions
-                    }
-                }
-                panelActions
-            }
+            IslandTokenActions(tokens: tokens, active: expanded && isVisible && !isSleeping,
+                               settings: settings, action: onOpenStatistics) { panelActions }
         }
         .padding(.horizontal, inset)
         .frame(height: headerHeight)
@@ -191,13 +188,6 @@ struct NotchSessionView: View {
             }
             IslandIconButton(systemImage: "gearshape", label: "Settings", action: onOpenSettings)
         }
-    }
-
-    private var todayTokenLabel: String? {
-        guard settings?.showTokenCount ?? true, let tokens, tokens.isOn else { return nil }
-        let today = tokens.total(on: .now)
-        guard today > 0 else { return nil }
-        return StatisticsSettingsPage.format(today)
     }
 
     @ViewBuilder private var notices: some View {
