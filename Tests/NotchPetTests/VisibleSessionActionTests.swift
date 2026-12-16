@@ -1,6 +1,4 @@
-import AppKit
 import EventBridge
-import Foundation
 import SessionState
 import SwiftUI
 import Testing
@@ -9,7 +7,6 @@ import Usage
 @testable import NotchPet
 
 /// Shortcuts, selection and hiding follow the rows the island lists, not every session in the store.
-/// Fictional data only.
 @MainActor
 struct VisibleSessionActionTests {
     @Test func projectsUseTheWholePathAndFlatModeKeepsTheOriginalOrder() throws {
@@ -209,6 +206,24 @@ struct VisibleSessionActionTests {
         #expect(saved.pins.keys.isEmpty)
     }
 
+    @Test func returningFromShortQuestionStatusRestoresTheWholeSessionList() async throws {
+        let fixture = try Fixture()
+        defer { fixture.cleanUp() }
+        for id in ["a", "b", "c", "d"] { try fixture.apply("UserPromptSubmit", to: id) }
+        let state = NotchWindowState()
+        state.setExpanded(true)
+        let host = fixture.host(state, actions: LocalActionController(store: fixture.actions, sessions: fixture.sessions))
+        try await settle(host)
+        let full = state.shape(sessions: fixture.visible)
+        #expect(full.bottom == state.panelMaxHeight)
+        state.destination = .question(UUID())
+        try await settle(host)
+        #expect(state.shape(sessions: fixture.visible).bottom < full.bottom)
+        state.destination = .sessions
+        try await settle(host)
+        #expect(state.shape(sessions: fixture.visible) == full)
+    }
+
     private func settle(_ host: NSView? = nil) async throws {
         for _ in 0..<10 {
             host?.layoutSubtreeIfNeeded()
@@ -269,12 +284,12 @@ struct VisibleSessionActionTests {
             settings.removeFromList([row], current: sessions.sessions)
         }
 
-        func host(_ state: NotchWindowState) -> NSView {
+        func host(_ state: NotchWindowState, actions: LocalActionController? = nil) -> NSView {
             _ = NSApplication.shared
             let view = NotchSessionView(sessionStore: sessions, usageStore: UsageStore(),
                                         features: FeatureSettingsModel { _, _ in [] }, onOpenFeatures: {},
                                         windowState: state, onExpand: { _ in }, isVisible: true, isSleeping: false,
-                                        settings: settings)
+                                        actions: actions, settings: settings)
             let host = NSHostingView(rootView: view)
             host.sizingOptions = []
             host.frame = CGRect(x: 0, y: 0, width: state.windowWidth, height: state.windowHeight)

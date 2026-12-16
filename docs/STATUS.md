@@ -5,6 +5,8 @@
 The activity bar, floating session monitor and animated White Holland Lop need an on-screen check.
 OpenCode still needs a test with a real installation.
 
+Claude Code [questions](specs/actions/local-responses.md) open in the expanded island when enabled under Local Responses. Question previews align the pet and action with the full card. The editor keeps the session list width and returns to sessions after one second of inline confirmation beside the selected answer. Number hints appear when the island has keyboard focus. The default remains Claude Code. The updated response hook allows 30 minutes per question request, with one quiet island reminder after five minutes.
+
 ## Next
 
 Run `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer bash scripts/run.sh`.

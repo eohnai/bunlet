@@ -65,7 +65,10 @@ struct SessionRowTests {
         let (store, offer) = try Self.approvalStore(for: snapshot, tool: tool, question: question)
         let matched = SessionRowActions(session: snapshot, offers: store.snapshots)
         #expect(matched.waiting)
-        // A question offer is never shown, so the question stays a terminal line.
+        // A monitor without a question destination keeps its fallback.
+        let island = SessionRowActions(session: snapshot, offers: store.snapshots, canAnswerQuestions: true)
+        #expect(island.questions.map(\.id) == (question ? [offer.id] : []))
+        #expect(island.terminal.isEmpty)
         #expect(matched.terminal == (question ? [request] : []))
         #expect(matched.approvals.map(\.id) == (question ? [] : [offer.id]))
         let other = SessionRowActions(session: Self.session("b", kind: kind, pending: [request]), offers: store.snapshots)

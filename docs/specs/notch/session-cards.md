@@ -33,7 +33,7 @@ else the first one in the island. A narrow host drops the keycaps before a label
 never returns to the session. After a click, the row echoes the choice, for example `Allowed once. Sending…`. An
 approval that expired or was answered in the terminal leaves the row.
 
-A question, or an approval Bunlet cannot answer, adds one line instead: `Question · answer in the terminal` or
+A verified Claude question shows a preview and **Answer** in the island. A question without a local channel, or an approval Bunlet cannot answer, adds one line instead: `Question · answer in the terminal` or
 `Bash · approve in the terminal`, with an open-arrow icon. Click the row to return to the session and answer there.
 
 **Workspace and activity.** Opening a row in a visible list, starting a turn or toggling details refreshes the
@@ -55,7 +55,7 @@ recent changes with times, tools and running child counts. Right-click for pin a
 - [ ] Open two sessions in one folder and check the short IDs distinguish them.
 - [ ] Finish one turn while another runs and check only the active timer keeps advancing.
 - [ ] Trigger a Claude approval and a Claude question. Check the approval shows one preview line and its buttons, the question
-  shows one terminal line, both rows have an amber border, and clicking a button does not leave the island.
+  shows one terminal line by default, both rows have an amber border, and clicking a button does not leave the island.
 - [ ] Trigger a failed Claude turn and check the row shows the red rabbit mark and **Failed**.
 
 ## Decisions
@@ -67,10 +67,11 @@ recent changes with times, tools and running child counts. Right-click for pin a
   answered the first approval, so a user reading the second row could approve the first. The shortcuts now answer the
   selected row's approval, and only that row shows keycaps. **Always allow** is quiet and names its rule, because it is
   the only choice that saves a lasting rule. (2026-12-16)
-- **Answer approvals in the row, and questions in the terminal.** The separate request cards repeated the session's
+- **Align the question row as one card.** Center the pet across the entire card and use an 8-point outer inset so Answer aligns with the header controls. Keep the prompt muted and the question prominent. Only the header navigates.
+- **Keep the question form out of the row.** The separate request cards repeated the session's
   identity and took several lines each. An approval now adds one preview line and its three buttons to its own row, so
   the user still sees what they approve. A question form needs room for up to four questions and their options, which a
-  row cannot give, so questions return to the terminal ([local responses](../actions/local-responses.md#decisions)).
+  row cannot give. Opted-in users open a dedicated island page ([local responses](../actions/local-responses.md#decisions)).
   The full raw input and expanded commands are no longer shown in Bunlet. An amber border marks any row that waits.
   (2026-12-15)
 

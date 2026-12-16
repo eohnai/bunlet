@@ -9,7 +9,23 @@ import SwiftUI
 final class NotchWindowState {
     private(set) var expanded = false
 
-    func setExpanded(_ value: Bool) { expanded = value }
+    enum Destination: Equatable {
+        case sessions
+        case question(UUID)
+    }
+
+    var reminderID: UUID?
+    var destination: Destination = .sessions
+    var answering: Bool { destination != .sessions }
+
+    func setExpanded(_ value: Bool) {
+        expanded = value
+        if !value { destination = .sessions; reminderID = nil }
+    }
+
+    func hostingHeight(_ listHeight: CGFloat) -> CGFloat {
+        answering ? max(listHeight, 500) : listHeight
+    }
 
     var headerHeight: CGFloat = IslandMetrics.fallbackHeaderHeight
     var notchWidth: CGFloat = 0
