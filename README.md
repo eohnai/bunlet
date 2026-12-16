@@ -34,9 +34,9 @@ bring Claude Desktop forward or select a terminal pane when the agent reports on
 When sessions are grouped by project, click a project name to collapse its rows. Use the list button to see all
 sessions in one list. A new approval or question expands its project. Permission shortcuts act on visible rows only.
 
-With local responses enabled, you can approve Claude Code requests and answer its questions in the island.
-Choose Bunlet under **Codex approval location** to respond to Codex requests in the island too. If a request
-needs a terminal reply, its card lets you jump there.
+You can approve Claude Code requests in the island. Claude still shows its own prompt, so you can answer in either
+place. Choose Bunlet under **Codex approval location** to approve Codex requests in the island too. Questions, and
+requests from other agents, are answered in the agent: click the row to jump there.
 
 Use the list menu to group sessions by project or agent. Right-click a session to pin, mute or snooze it.
 Open **…** for recent tool activity. Configure per-agent rules under **Settings → Alerts & Sound**.

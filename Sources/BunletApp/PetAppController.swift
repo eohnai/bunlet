@@ -35,7 +35,6 @@ final class PetAppController: NSObject, NSApplicationDelegate {
         self.updateAutomaticSetup(enabled)
     }
     @ObservationIgnored private lazy var navigation = TerminalNavigation(defaults: defaults, sessions: sessions)
-    @ObservationIgnored private lazy var replies = TerminalReplyController(sessions: sessions)
     /// Token totals from local transcripts, read only while the user's switch is on (decision 0040).
     @ObservationIgnored private lazy var tokens = TokenStatistics(defaults: defaults)
     @ObservationIgnored private lazy var petLibrary = PetLibraryModel(defaults: defaults) { [weak self] presentation in
@@ -86,7 +85,7 @@ final class PetAppController: NSObject, NSApplicationDelegate {
             guard let self else { return nil }
             let panel = NotchPanelController(sessionStore: self.sessions, usageStore: self.usage,
                 features: self.features, onOpenFeatures: { [weak self] in self?.showFeatures() }, actions: self.localActions, navigation: self.navigation,
-                replies: self.replies, tokens: self.tokens, settings: self.preferences, onOpenSettings: { [weak self] in self?.showSettings() },
+                tokens: self.tokens, settings: self.preferences, onOpenSettings: { [weak self] in self?.showSettings() },
                 onOpenStatistics: { [weak self] in self?.settings?.show(page: .statistics) },
                 onPillDragOut: { [weak self] in self?.pet?.beginPointerDrag() ?? false })
             self.notch = panel
@@ -243,6 +242,8 @@ final class PetAppController: NSObject, NSApplicationDelegate {
             self?.providerMonitoring.setEnabled(false, for: agent)
         }, onActionsConsent: { [weak self] enabled in
             self?.providerMonitoring.setActionsEnabled(enabled, for: agent)
+        }, hasActionsChoice: { [weak self] in
+            self?.providerMonitoring.hasActionsChoice(for: agent) ?? true
         }, onInspection: { [weak self] evidence in
             self?.agents?.recordInspection(evidence)
         })
@@ -265,7 +266,6 @@ final class PetAppController: NSObject, NSApplicationDelegate {
         for setup in allSetups { setup.cancel() }
         let pet = self.pet
         navigation.stop()
-        replies.stop()
         petLibrary.cancel()
         petReactions.stop()
         quietSessions.stop()

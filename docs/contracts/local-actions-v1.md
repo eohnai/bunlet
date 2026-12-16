@@ -13,9 +13,12 @@ Claude Code answers through three hooks:
   changes the permission mode. Provider deny/ask policy still applies.
 - PreToolUse for AskUserQuestion: return the original questions/input plus user answers in updatedInput,
   paired with allow. That allow answers this tool invocation. It is not a persistent permission grant.
+  Bunlet currently makes no question offer, so this hook exits without output and Claude asks in the terminal
+  ([local responses](../specs/actions/local-responses.md#decisions)).
 - Stop: an explicitly submitted follow-up is returned as the blocking reason for this waiting Stop
   invocation. It continues the exact existing prompt as hook feedback, not as a new user-role turn.
-  It is available only during the bounded Stop reply window. After that, return manually to the session.
+  Bunlet currently makes no follow-up offer, so this hook exits without output and the turn ends normally
+  ([local responses](../specs/actions/local-responses.md#decisions)).
   stop_hook_active=true never opens another window, preventing an automatic continuation loop.
 
 Codex answers through PermissionRequest only, when **Codex approval location** is Bunlet
@@ -52,7 +55,7 @@ Only main-session callbacks are accepted. Subagent callbacks remain unsupported.
 At most 32 connections/offers at once. Initial connect/write/read waits are bounded. The user decision
 window is at most 60 seconds, within a 75-second provider hook timeout. New channels after pause have
 new generations. Pending old sockets are cancelled. Incoming offers never activate a window or take focus.
-Only explicit composer interaction may acquire keyboard focus.
+Answering never takes keyboard focus.
 
 Response identity includes offer UUID and a fresh decision UUID. A record dispatches at most once.
 The helper validates the response against its original offer and encodes provider JSON itself. It writes
@@ -85,11 +88,10 @@ actions-pending-v1.json under the agent's private records directory/writer lock.
 groups have a 75-second command timeout. PreToolUse matches only AskUserQuestion. Any known pending
 scope recovers before another Claude settings write. Unknown/edited entries remain conflicts.
 
-Connect actions is explicit and separate from lifecycle Connect. Its confirmation explains
-that Stop can wait up to 60 seconds for follow-up feedback, including while the user opens Settings.
-Settings offers the same pending response controls as the island. Installation never opens a
-composer or sends an action. A separate consent per agent defaults off and persists
-only after explicit Connect/Resume, or after Codex approvals are set to Bunlet. The receiver runs while at least one
+Claude Code's response hooks are added with a new setup or a manual lifecycle Connect, unless the user has chosen
+before, and its confirmation says so. Connect actions also adds them on its own. Settings offers the same pending
+approval controls as the island. Installation never sends an action. Consent per agent persists after Connect, Resume,
+Pause or Remove. Codex consent defaults off until Codex approvals are set to Bunlet. The receiver runs while at least one
 agent has both consent and monitoring on. Pause responses closes pending callbacks while retaining normal monitoring/hooks.
 Remove actions disables consent before owned removal. Claude Disconnect disables it and removes actions,
 any old status-line wrapper and lifecycle hooks in separate guarded operations. Partial removal remains paused.

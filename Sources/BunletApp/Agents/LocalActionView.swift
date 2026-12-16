@@ -2,76 +2,132 @@ import HookReplies
 import Foundation
 import SwiftUI
 
-/// Approval, question and follow-up cards for a verified local channel.
-/// All drafts are keyed by the offer UUID in ActionStore, not by the currently selected card.
+/// Approval controls for a verified local channel. Questions and follow-ups are answered in the agent's own app or
+/// terminal, so only permission offers render here.
 struct LocalActionView: View {
     let snapshot: ActionSnapshot
     let controller: LocalActionController
     var settings: BunletSettings? = nil
-    let beginInput: () -> Void
-    @State private var editing = false
-    private enum Field: Hashable { case reply, question(String) }
-    @FocusState private var focused: Field?
+    /// Only the approval the shortcuts answer shows keycaps, so a keycap never promises the wrong row.
+    var isShortcutTarget = false
+    @State private var expanded = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            switch snapshot.offer.kind {
-            case .permission: permission
-            case .question: question
-            case .followUp: followUp
+        if snapshot.offer.kind == .permission {
+            VStack(alignment: .leading, spacing: 6) {
+                preview
+                if snapshot.phase == .available {
+                    // Narrow hosts such as the floating monitor drop the keycaps before they truncate a label.
+                    // The buttons stretch, so measure the keycap version at its natural width.
+                    ViewThatFits(in: .horizontal) {
+                        approvalButtons(keycaps: isShortcutTarget).fixedSize(horizontal: true, vertical: false)
+                        approvalButtons(keycaps: false)
+                    }
+                } else if let status = Self.status(choice: snapshot.choice, phase: snapshot.phase) {
+                    Text(status)
+                        .font(BunletFont.caption)
+                        .foregroundStyle(snapshot.phase == .uncertain ? IslandPalette.attention : IslandPalette.mutedText)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
-            footer
+            .onExitCommand { controller.cancel(snapshot.id) }
         }
-        .onExitCommand { controller.cancel(snapshot.id) }
     }
 
-    // MARK: Approval
+    // MARK: Preview
 
-    private var permission: some View {
+    /// One line by default, cut in the middle so the end of a command stays visible. When it does not fit, a chevron
+    /// expands it in place. The text is selectable, and nothing here returns to the session.
+    @ViewBuilder private var preview: some View {
         let summary = ActionPayloadSummary.parse(toolName: snapshot.offer.toolName, input: snapshot.offer.input)
-        return VStack(alignment: .leading, spacing: 10) {
-            IslandCard(accentBorder: snapshot.phase == .available ? IslandPalette.attention.opacity(0.35) : nil) {
-                HStack(spacing: 8) {
-                    Text(snapshot.offer.toolName ?? "Tool request")
-                        .font(.system(size: 12, weight: .medium, design: .monospaced))
-                        .foregroundStyle(IslandPalette.primaryText)
+        let line = Self.previewLine(summary, toolName: snapshot.offer.toolName)
+        if expanded {
+            HStack(alignment: .top, spacing: 6) {
+                ScrollView {
+                    previewText(Self.previewFull(summary, toolName: snapshot.offer.toolName))
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .frame(maxHeight: 64)
+                .fixedSize(horizontal: false, vertical: true)
+                chevron(expanded: true)
+            }
+        } else {
+            ViewThatFits(in: .horizontal) {
+                previewText(line).lineLimit(1).fixedSize(horizontal: true, vertical: false)
+                HStack(spacing: 6) {
+                    previewText(line)
                         .lineLimit(1)
-                    Spacer(minLength: 4)
-                    if snapshot.phase == .available {
-                        Text("Approval needed")
-                            .font(.system(size: 11, weight: .medium))
-                            .foregroundStyle(IslandPalette.attention)
-                    }
-                }
-            } content: {
-                PermissionPreview(summary: summary)
-            }
-            if snapshot.phase == .available {
-                HStack(spacing: 8) {
-                    Button { controller.send(snapshot.id, choice: .deny) } label: {
-                        actionLabel("Deny", shortcut: .deny)
-                    }
-                    .buttonStyle(IslandButtonStyle(kind: .deny))
-                    if snapshot.offer.canAllowAlways {
-                        Button { controller.send(snapshot.id, choice: .allowAlways) } label: {
-                            actionLabel("Always allow", shortcut: .allowAlways)
-                        }
-                        .buttonStyle(IslandButtonStyle(kind: .allowAlways))
-                    }
-                    Button { controller.send(snapshot.id, choice: .approveOnce) } label: {
-                        actionLabel("Allow once", shortcut: .approve, inverted: true)
-                    }
-                    .buttonStyle(IslandButtonStyle(kind: .allow))
+                        .truncationMode(.middle)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    chevron(expanded: false)
                 }
             }
+        }
+    }
+
+    private func previewText(_ text: String) -> some View {
+        Text(verbatim: text)
+            .font(BunletFont.caption.monospaced())
+            .foregroundStyle(IslandPalette.secondaryText)
+            .textSelection(.enabled)
+    }
+
+    private func chevron(expanded: Bool) -> some View {
+        Button { self.expanded.toggle() } label: {
+            Image(systemName: expanded ? "chevron.up" : "chevron.down")
+                .font(.system(size: 9, weight: .semibold))
+                .foregroundStyle(IslandPalette.mutedText)
+                .frame(width: 16, height: 14)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help(expanded ? "Show one line" : "Show the full request")
+        .accessibilityLabel(expanded ? "Show one line" : "Show the full request")
+    }
+
+    /// One line: the command, path, URL or search, else the tool name. Newlines collapse so the row height stays fixed.
+    static func previewLine(_ summary: ActionPayloadSummary, toolName: String?) -> String {
+        let text = summary.headline ?? toolName ?? "Tool request"
+        let words = text.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        let prefix = summary.label == "Command" ? "$ " : ""
+        return prefix + (words.isEmpty ? (toolName ?? "Tool request") : words)
+    }
+
+    /// The expanded preview keeps the original line breaks.
+    static func previewFull(_ summary: ActionPayloadSummary, toolName: String?) -> String {
+        guard let headline = summary.headline?.trimmingCharacters(in: .whitespacesAndNewlines), !headline.isEmpty else {
+            return toolName ?? "Tool request"
+        }
+        return (summary.label == "Command" ? "$ " : "") + headline
+    }
+
+    // MARK: Buttons
+
+    private func approvalButtons(keycaps: Bool) -> some View {
+        HStack(spacing: 6) {
+            Button { controller.send(snapshot.id, choice: .approveOnce) } label: {
+                actionLabel("Allow once", shortcut: keycaps ? .approve : nil, inverted: true)
+            }
+            .buttonStyle(IslandButtonStyle(kind: .allow))
+            if snapshot.offer.canAllowAlways {
+                Button { controller.send(snapshot.id, choice: .allowAlways) } label: {
+                    actionLabel("Always allow", shortcut: keycaps ? .allowAlways : nil)
+                }
+                .buttonStyle(IslandButtonStyle(kind: .allowAlways))
+                .help(Self.ruleDescription(snapshot.offer.permissionSuggestions))
+            }
+            Button { controller.send(snapshot.id, choice: .deny) } label: {
+                actionLabel("Deny", shortcut: keycaps ? .deny : nil)
+            }
+            .buttonStyle(IslandButtonStyle(kind: .deny))
         }
     }
 
     @ViewBuilder
-    private func actionLabel(_ title: String, shortcut: BunletSettings.Shortcut, inverted: Bool = false) -> some View {
+    private func actionLabel(_ title: String, shortcut: BunletSettings.Shortcut?, inverted: Bool = false) -> some View {
         HStack(spacing: 6) {
             Text(title)
-            if let keycap = shortcutKeycap(shortcut) {
+            if let shortcut, let keycap = shortcutKeycap(shortcut) {
                 IslandKeycap(text: keycap, inverted: inverted)
             }
         }
@@ -82,169 +138,46 @@ struct LocalActionView: View {
         return settings.label(for: shortcut)
     }
 
-    // MARK: Question
-
-    private var question: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            IslandCard(accentBorder: snapshot.phase == .available ? IslandPalette.attention.opacity(0.35) : nil) {
-                HStack {
-                    Text(snapshot.offer.questions.count == 1 ? "Question" : "\(snapshot.offer.questions.count) questions")
-                        .font(.system(size: 12, weight: .medium))
-                        .foregroundStyle(IslandPalette.primaryText)
-                    Spacer()
-                }
-            } content: {
-                VStack(alignment: .leading, spacing: 12) {
-                    ForEach(Array(snapshot.offer.questions.enumerated()), id: \.element.question) { index, item in
-                        VStack(alignment: .leading, spacing: 6) {
-                            Text(snapshot.offer.questions.count > 1 ? "\(index + 1). \(item.question)" : item.question)
-                                .font(.system(size: 12, weight: .medium))
-                                .foregroundStyle(IslandPalette.primaryText)
-                                .fixedSize(horizontal: false, vertical: true)
-                            ForEach(item.options, id: \.label) { option in
-                                optionRow(option, question: item)
-                            }
-                            if editing {
-                                TextField("Answer or custom text", text: Binding(get: {
-                                    snapshot.answers.first { $0.question == item.question }?.answer ?? ""
-                                }, set: { controller.store.setAnswer($0, question: item.question, for: snapshot.id) }))
-                                .textFieldStyle(.plain)
-                                .font(.system(size: 12))
-                                .padding(7)
-                                .background(IslandPalette.warmIvory.opacity(0.07), in: RoundedRectangle(cornerRadius: 6))
-                                .focused($focused, equals: .question(item.question))
-                                .accessibilityLabel(item.question)
-                            }
-                        }
-                    }
+    /// Names the rule Always allow saves, from Claude's own `permission_suggestions`, for example
+    /// `Bash(git push:*)`. Bunlet returns the suggestions unchanged and only reads them for this text.
+    static func ruleDescription(_ suggestions: Data?) -> String {
+        let fallback = "Saves a rule in Claude Code"
+        guard let suggestions,
+              let entries = try? JSONSerialization.jsonObject(with: suggestions) as? [[String: Any]] else { return fallback }
+        var parts: [String] = []
+        for entry in entries {
+            for rule in entry["rules"] as? [[String: Any]] ?? [] {
+                guard let tool = rule["toolName"] as? String else { continue }
+                if let content = rule["ruleContent"] as? String, !content.isEmpty {
+                    parts.append("\(tool)(\(content))")
+                } else {
+                    parts.append(tool)
                 }
             }
-            if snapshot.phase == .available {
-                HStack(spacing: 8) {
-                    Button("Submit") {
-                        controller.send(snapshot.id, choice: .answer)
-                        focused = nil
-                    }
-                    .buttonStyle(IslandButtonStyle(kind: .submit, cornerRadius: 6))
-                    .disabled(snapshot.draftWasClipped || snapshot.answers.count != snapshot.offer.questions.count ||
-                              snapshot.answers.contains { $0.answer.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty })
-                    if !editing {
-                        Button("Type answer") {
-                            beginInput()
-                            editing = true
-                            focused = snapshot.offer.questions.first.map { .question($0.question) }
-                        }
-                        .buttonStyle(IslandButtonStyle(kind: .cancel, cornerRadius: 6))
-                    }
-                    Button("Cancel") {
-                        controller.cancel(snapshot.id)
-                        focused = nil
-                    }
-                    .buttonStyle(IslandButtonStyle(kind: .cancel, cornerRadius: 6))
-                }
-            }
+            for directory in entry["directories"] as? [String] ?? [] { parts.append("access to \(directory)") }
+            if let mode = entry["mode"] as? String { parts.append("\(mode) mode") }
         }
-    }
-
-    private func optionRow(_ option: ActionOption, question: ActionQuestion) -> some View {
-        let selected = snapshot.selections[question.question]?.contains(option.label) == true
-        return Button {
-            controller.store.toggleOption(option.label, question: question.question, for: snapshot.id)
-        } label: {
-            HStack(spacing: 6) {
-                Image(systemName: question.multiSelect
-                      ? (selected ? "checkmark.square.fill" : "square")
-                      : (selected ? "largecircle.fill.circle" : "circle"))
-                    .font(.system(size: 11))
-                    .foregroundStyle(selected ? IslandPalette.primaryText : IslandPalette.mutedText)
-                Text(option.label).font(.system(size: 12))
-            }
-            .foregroundStyle(selected ? IslandPalette.primaryText : IslandPalette.secondaryText)
-            .frame(minHeight: 20)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .disabled(snapshot.phase != .available)
-        .help(option.description)
-        .accessibilityAddTraits(selected ? .isSelected : [])
-    }
-
-    // MARK: Follow-up
-
-    private var followUp: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            if snapshot.phase == .available, !editing {
-                Button {
-                    beginInput()
-                    editing = true
-                    focused = .reply
-                } label: {
-                    Label("Follow up", systemImage: "bubble.left")
-                }
-                .buttonStyle(IslandButtonStyle(kind: .jump, cornerRadius: 6))
-            } else if snapshot.phase == .available {
-                VStack(alignment: .leading, spacing: 6) {
-                    TextEditor(text: Binding(get: { snapshot.text }, set: { controller.store.setText($0, for: snapshot.id) }))
-                        .font(.system(size: 12))
-                        .foregroundStyle(IslandPalette.primaryText)
-                        .scrollContentBackground(.hidden)
-                        .padding(6)
-                        .background(IslandPalette.warmIvory.opacity(0.06), in: RoundedRectangle(cornerRadius: 6))
-                        .frame(minHeight: 44, maxHeight: 80)
-                        .focused($focused, equals: .reply)
-                        .accessibilityLabel("Follow-up for this session")
-                    HStack {
-                        Text("Sent to this waiting turn before it closes.")
-                            .font(.system(size: 11))
-                            .foregroundStyle(IslandPalette.mutedText)
-                        Spacer()
-                        Button("Cancel") {
-                            controller.cancel(snapshot.id)
-                            focused = nil
-                        }
-                        .buttonStyle(.plain)
-                        .font(.system(size: 12))
-                        .foregroundStyle(IslandPalette.mutedText)
-                        Button("Send") {
-                            controller.send(snapshot.id, choice: .followUp)
-                            focused = nil
-                        }
-                        .buttonStyle(IslandButtonStyle(kind: .submit, cornerRadius: 6))
-                        .frame(width: 68)
-                        .keyboardShortcut(.return, modifiers: .command)
-                        .disabled(snapshot.draftWasClipped
-                                  || snapshot.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                    }
-                }
-            }
-        }
+        guard !parts.isEmpty else { return fallback }
+        return "Saves in Claude Code: " + parts.prefix(3).joined(separator: ", ") + (parts.count > 3 ? ", …" : "")
     }
 
     // MARK: Status
 
-    @ViewBuilder private var footer: some View {
-        if snapshot.draftWasClipped {
-            Text("Draft exceeded the supported length and was trimmed. Edit it before sending.")
-                .font(.system(size: 11)).foregroundStyle(IslandPalette.attention)
+    /// After a click the buttons go, and the row echoes the choice so the user can confirm what was sent.
+    static func status(choice: ActionChoice?, phase: ActionPhase) -> String? {
+        let chosen = switch choice {
+        case .approveOnce: "Allowed once."
+        case .allowAlways: "Always allowed."
+        case .deny: "Denied."
+        default: ""
         }
-        if let status {
-            Text(status)
-                .font(.system(size: 11))
-                .foregroundStyle(snapshot.phase == .uncertain ? IslandPalette.attention : IslandPalette.mutedText)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-    }
-
-    private var status: String? {
-        switch snapshot.phase {
-        case .awaitingEvidence: "Matching session…"
-        case .available: nil
-        case .sending: "Sending reply…"
-        case .helperAcknowledged: "Reply sent. Waiting for the agent to continue."
-        case .cancelled: "Cancelled. Answer in the terminal if still pending."
-        case .expired: "Reply window closed. Continue in the terminal."
+        let detail: String? = switch phase {
+        case .sending: "Sending…"
+        case .helperAcknowledged: "Sent. Waiting for the agent to continue."
         case .uncertain: "Delivery uncertain. Check the terminal before trying again."
-        case .unavailable: "Session changed. Answer in the terminal."
+        default: nil
         }
+        guard let detail else { return chosen.isEmpty ? nil : chosen }
+        return chosen.isEmpty ? detail : "\(chosen) \(detail)"
     }
 }

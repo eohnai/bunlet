@@ -10,7 +10,9 @@ OpenCode still needs a test with a real installation.
 Run `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer bash scripts/run.sh`.
 
 1. Check [island](specs/notch/session-island.md#open-work) opening, closing, row selection and hover.
-   Check approval cards, custom activity layouts and quota pace markers. Confirm that an alert closes only an island it opened.
+   Check an approval's preview line and buttons, and a question's terminal line (amber border, no jump when clicking a button), custom activity layouts and quota pace markers. Confirm that an alert closes only an island it opened.
+   With two approvals waiting, select the second row and check that only it shows keycaps and `⌃Y` answers it.
+   On a fresh Claude Code setup, check that [local responses](specs/actions/local-responses.md#open-work) are on after Connect and that a finished turn returns at once.
 2. Drag the [pet](specs/pets/pet.md) out of the island. Check the dock highlight on return.
    Preview all seven poses in Settings. Check Settings in Light and Dark appearances.
 3. Check the [connection warnings](specs/sessions/integration-health.md) and [hook launchers](specs/sessions/codex-setup.md#open-work).

@@ -56,6 +56,12 @@ final class ProviderMonitoringModel {
         onChange(enabledProviders)
     }
 
+    /// True once the user turned responses on or off for this agent. Until then, Claude Code's approvals default to on
+    /// for a new setup or a manual Connect.
+    func hasActionsChoice(for agent: Agent) -> Bool {
+        defaults.object(forKey: Self.actionsKey(agent)) != nil
+    }
+
     /// Claude keeps its original key so existing consent carries over.
     private static func actionsKey(_ agent: Agent) -> String {
         agent == .claude ? "agents.claude.localResponsesEnabled" : "agents.\(agent.rawValue).approveInBunlet"

@@ -19,7 +19,7 @@ identify one, an editor, or otherwise the nearest parent app bundle, found by wa
 For tmux, Bunlet selects the pane, then activates the app of the most recently active client showing that session.
 iTerm2 panes are selected by session unique ID through AppleScript, WezTerm through `wezterm cli activate-pane`, kitty
 through `kitten @ focus-window` (which needs kitty's remote control), and Otty through `otty-cli pane focus`. Apple
-Terminal tabs are selected through AppleScript too. Both need macOS Automation approval. Typed follow-ups work only for Otty and tmux panes at a finished turn.
+Terminal tabs are selected through AppleScript too. Both need macOS Automation approval. Bunlet never types into a pane.
 
 ## Requirements
 

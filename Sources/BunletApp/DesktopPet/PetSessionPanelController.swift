@@ -31,7 +31,7 @@ final class PetSessionPanelController {
         panel.contentView = NSHostingView(rootView: PetSessionPanelView(
             sessions: sessions, settings: settings, features: features, actions: actions, navigation: navigation, model: model,
             onOpenFeatures: onOpenFeatures, onResize: { [weak self] height in self?.resize(contentHeight: height) },
-            onJumped: { [weak self] in self?.closeIfAttached() }, beginInput: { [weak self] in self?.beginInput() },
+            onJumped: { [weak self] in self?.closeIfAttached() },
             onClose: { [weak self] in self?.close() }, onAttach: { [weak self] in self?.place() })
             .environment(settings.alerts))
     }
@@ -71,11 +71,6 @@ final class PetSessionPanelController {
             guard let self, !Task.isCancelled, !self.model.presented else { return }
             self.panel.orderOut(nil)
         }
-    }
-
-    private func beginInput() {
-        NSApplication.shared.activate(ignoringOtherApps: true)
-        panel.makeKeyAndOrderFront(nil)
     }
 
     private func resize(contentHeight: CGFloat) {
@@ -137,7 +132,6 @@ private struct PetSessionPanelView: View {
     let onOpenFeatures: () -> Void
     let onResize: (CGFloat) -> Void
     let onJumped: () -> Void
-    let beginInput: () -> Void
     let onClose: () -> Void
     let onAttach: () -> Void
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -200,27 +194,14 @@ private struct PetSessionPanelView: View {
         let listed = settings.visibleSessions(sessions.sessions, nowMs: nowMs)
         return VStack(alignment: .leading, spacing: 16) {
             ForEach(ordered(listed)) { snapshot in
-                VStack(alignment: .leading, spacing: 10) {
-                    NotchSessionCard(snapshot: snapshot,
-                                     presentation: NotchPresentation.card(for: snapshot, among: listed),
-                                     nowMs: nowMs, isActive: false, detailsOpen: model.details == snapshot.key,
-                                     animates: model.isOpen, isPinned: settings.pins.keys.contains(snapshot.key),
-                                     onTogglePin: { settings.pins.toggle(snapshot.key) },
-                                     onJump: navigation.map { navigation in { jump(snapshot.key, navigation) } },
-                                     onToggleDetails: { model.details = model.details == snapshot.key ? nil : snapshot.key })
-                    ForEach(snapshot.pendingRequests.filter { request in
-                        actions?.store.snapshots.contains { $0.observedRequestID == request.eventID && $0.phase == .available } != true
-                    }, id: \.eventID) { request in
-                        NotchRequestCard(request: request)
-                    }
-                    if let actions {
-                        ForEach(actions.store.snapshots.filter {
-                            SessionKey(agent: $0.offer.provider, sessionID: $0.offer.sessionID) == snapshot.key
-                        }) { action in
-                            LocalActionView(snapshot: action, controller: actions, settings: settings, beginInput: beginInput)
-                        }
-                    }
-                }
+                NotchSessionCard(snapshot: snapshot,
+                                 presentation: NotchPresentation.card(for: snapshot, among: listed),
+                                 nowMs: nowMs, isActive: false, detailsOpen: model.details == snapshot.key,
+                                 animates: model.isOpen, isPinned: settings.pins.keys.contains(snapshot.key),
+                                 onTogglePin: { settings.pins.toggle(snapshot.key) },
+                                 onJump: navigation.map { navigation in { jump(snapshot.key, navigation) } },
+                                 onToggleDetails: { model.details = model.details == snapshot.key ? nil : snapshot.key },
+                                 actions: actions, settings: settings)
             }
         }
     }

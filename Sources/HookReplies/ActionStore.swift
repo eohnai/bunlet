@@ -17,6 +17,8 @@ public struct ActionSnapshot: Equatable, Sendable, Identifiable {
     public let answers: [ActionAnswer]
     public let selections: [String: [String]]
     public let draftWasClipped: Bool
+    /// The choice the user sent, so the row can echo it after the buttons go.
+    public let choice: ActionChoice?
 }
 
 /// Transient action state only. Session truth is supplied for validation and never written here.
@@ -161,6 +163,7 @@ public final class ActionStore {
         guard ActionProtocol.valid(decision, for: record.offer) else { return nil }
         record.phase = .sending
         record.decisionID = decision.decisionID
+        record.choice = choice
         records[id] = record
         publish()
         return (record.link, decision)
@@ -238,7 +241,7 @@ public final class ActionStore {
         snapshots = records.values.map {
             ActionSnapshot(offer: $0.offer, phase: $0.phase, observedRequestID: $0.observedRequestID,
                            expiresAtNs: $0.expiresAtNs, text: $0.text, answers: $0.answers,
-                           selections: $0.selections, draftWasClipped: $0.draftWasClipped)
+                           selections: $0.selections, draftWasClipped: $0.draftWasClipped, choice: $0.choice)
         }.sorted { $0.offer.capturedAtMs == $1.offer.capturedAtMs
             ? $0.id.uuidString < $1.id.uuidString : $0.offer.capturedAtMs < $1.offer.capturedAtMs }
     }
@@ -267,6 +270,7 @@ private struct Record {
     var phase: ActionPhase = .awaitingEvidence
     var observedRequestID: String?
     var decisionID: UUID?
+    var choice: ActionChoice?
     var text = ""
     var answers: [ActionAnswer] = []
     var selections: [String: [String]] = [:]

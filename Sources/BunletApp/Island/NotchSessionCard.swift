@@ -18,6 +18,10 @@ struct NotchSessionCard: View {
     /// Hides the row until the session reports new activity (decision 0030).
     var onRemove: (() -> Void)? = nil
     let onToggleDetails: () -> Void
+    var actions: LocalActionController? = nil
+    var settings: BunletSettings? = nil
+    /// The approval the island's shortcuts answer. Only that approval shows keycaps.
+    var shortcutTarget: UUID? = nil
     @State private var hovering = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -41,61 +45,86 @@ struct NotchSessionCard: View {
     }
 
     var body: some View {
+        let requests = SessionRowActions(session: snapshot, offers: actions?.store.snapshots ?? [])
         VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .center, spacing: 10) {
-                IslandPhaseIcon(status: snapshot.status, failed: snapshot.turnFailed,
-                                size: 30, animates: animates)
-                VStack(alignment: .leading, spacing: 3) {
-                    headline
-                    SessionMetadata(snapshot: snapshot, active: animates, pinned: isPinned, detailsOpen: detailsOpen)
-                    if let prompt = NotchPresentation.displayText(snapshot.latestPrompt, cwd: snapshot.projectPath) {
-                        Text("You: \(prompt)")
-                            .font(BunletFont.label)
-                            .foregroundStyle(isActive ? IslandPalette.secondaryText : IslandPalette.mutedText)
-                            .lineLimit(1)
-                            .truncationMode(.tail)
+            VStack(alignment: .leading, spacing: 0) {
+                header(terminal: requests.terminal)
+                if let actions, !requests.approvals.isEmpty {
+                    // Aligned with the text column. Outside the header so a button never returns to the session.
+                    VStack(alignment: .leading, spacing: 6) {
+                        ForEach(requests.approvals) { action in
+                            LocalActionView(snapshot: action, controller: actions, settings: settings,
+                                            isShortcutTarget: action.id == shortcutTarget)
+                        }
                     }
-                    if snapshot.status == .responseReady,
-                       let activity = NotchPresentation.displayText(snapshot.lastReply, cwd: snapshot.projectPath) {
-                        Text(activity)
-                            .font(BunletFont.label)
-                            .foregroundStyle(isActive ? IslandPalette.secondaryText : IslandPalette.dimText)
-                            .lineLimit(1)
-                            .truncationMode(.tail)
-                    }
+                    .padding(.leading, 48)
+                    .padding(.trailing, 8)
+                    .padding(.bottom, 8)
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .padding(.horizontal, 8)
-            .padding(.vertical, 6)
             .background(rowFill, in: RoundedRectangle(cornerRadius: 10))
             .overlay {
-                if isActive {
+                // A request the user can still act on outranks selection.
+                if requests.waiting || isActive {
                     RoundedRectangle(cornerRadius: 10)
-                        .strokeBorder(IslandPalette.rowSelectedBorder, lineWidth: 1)
+                        .strokeBorder(requests.waiting ? IslandPalette.attention.opacity(0.35) : IslandPalette.rowSelectedBorder,
+                                      lineWidth: 1)
+                        .allowsHitTesting(false)
                 }
             }
             .animation(reduceMotion ? nil : .easeOut(duration: 0.12), value: hovering)
-            .contentShape(RoundedRectangle(cornerRadius: 10))
-            .onTapGesture { (onJump ?? onToggleDetails)() }
-            .onHover { hovering = $0 }
-            .contextMenu {
-                if let onTogglePin {
-                    Button(isPinned ? "Unpin session" : "Pin session",
-                           systemImage: isPinned ? "pin.slash" : "pin", action: onTogglePin)
-                    AttentionSessionMenu(key: snapshot.key)
-                }
-                Button(detailsOpen ? "Hide details" : "Show details", action: onToggleDetails)
-            }
-            .accessibilityElement(children: .combine)
-            .accessibilityLabel(accessibilityLabel)
-            .accessibilityAddTraits(.isButton)
-            .accessibilityHint(onJump == nil ? "Shows session details" : "Returns to the session")
-            .accessibilityAction(named: detailsOpen ? "Hide details" : "Show details", onToggleDetails)
-            .accessibilityAction(named: "Remove from list") { onRemove?() }
-
             if detailsOpen { details }
         }
+    }
+
+    // Only the header navigates. Approval buttons and inputs keep their own gestures and focus.
+    private func header(terminal: [SessionRequest]) -> some View {
+        HStack(alignment: .center, spacing: 10) {
+            IslandPhaseIcon(status: snapshot.status, failed: snapshot.turnFailed,
+                            size: 30, animates: animates)
+            VStack(alignment: .leading, spacing: 3) {
+                headline
+                SessionMetadata(snapshot: snapshot, active: animates, pinned: isPinned, detailsOpen: detailsOpen)
+                if let prompt = NotchPresentation.displayText(snapshot.latestPrompt, cwd: snapshot.projectPath) {
+                    Text("You: \(prompt)")
+                        .font(BunletFont.label)
+                        .foregroundStyle(isActive ? IslandPalette.secondaryText : IslandPalette.mutedText)
+                        .lineLimit(1)
+                        .truncationMode(.tail)
+                }
+                if snapshot.status == .responseReady,
+                   let activity = NotchPresentation.displayText(snapshot.lastReply, cwd: snapshot.projectPath) {
+                    Text(activity)
+                        .font(BunletFont.label)
+                        .foregroundStyle(isActive ? IslandPalette.secondaryText : IslandPalette.dimText)
+                        .lineLimit(1)
+                        .truncationMode(.tail)
+                }
+                ForEach(terminal, id: \.eventID) { request in
+                    TerminalRequestLine(request: request, opensSession: onJump != nil)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(.horizontal, 8)
+        .padding(.vertical, 6)
+        .contentShape(RoundedRectangle(cornerRadius: 10))
+        .onTapGesture { (onJump ?? onToggleDetails)() }
+        .onHover { hovering = $0 }
+        .contextMenu {
+            if let onTogglePin {
+                Button(isPinned ? "Unpin session" : "Pin session",
+                       systemImage: isPinned ? "pin.slash" : "pin", action: onTogglePin)
+                AttentionSessionMenu(key: snapshot.key)
+            }
+            Button(detailsOpen ? "Hide details" : "Show details", action: onToggleDetails)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(accessibilityLabel)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityHint(onJump == nil ? "Shows session details" : "Returns to the session")
+        .accessibilityAction(named: detailsOpen ? "Hide details" : "Show details", onToggleDetails)
+        .accessibilityAction(named: "Remove from list") { onRemove?() }
     }
 
     private var rowFill: Color {

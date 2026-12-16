@@ -5,7 +5,7 @@ import Testing
 @testable import HookReplies
 @testable import NotchPet
 
-/// Decision 0025 app behavior: Codex approvals, consent per agent and typed follow-ups. Fictional data only.
+/// Decision 0025 app behavior: Codex approvals and consent per agent. Fictional data only.
 @MainActor
 struct ReferenceAdoptionAppTests {
     private let now: Int64 = 1_000_000
@@ -52,86 +52,6 @@ struct ReferenceAdoptionAppTests {
         #expect(ProviderMonitoringModel(defaults: defaults) { _ in }.actionAgents == [.codex])
         #expect(model.isEnabled(.cursor))
     }
-
-    // MARK: Follow-ups typed into a pane
-
-    private func store(at status: String, kind: String = "otty") throws -> SessionStore {
-        let store = SessionStore()
-        let selector = kind == "otty" ? "fictional-pane" : "/dev/ttys003"
-        let hooks = status == "ready" ? ["UserPromptSubmit", "Stop"] : ["UserPromptSubmit"]
-        for (index, hook) in hooks.enumerated() {
-            let observed = 1_000_000 + Int64(index)
-            let fields: [String: Any] = ["version": 1, "event_id": String(format: "00000000-0000-0000-0000-%012x", index + 1),
-                "agent": "claude", "session_id": "fictional", "hook_event_name": hook, "observed_at_ms": observed,
-                "turn_id": "a", "terminal": ["kind": kind, "pane_selector": selector]]
-            let frame = try JSONSerialization.data(withJSONObject: fields, options: [.sortedKeys]) + Data([10])
-            store.apply(SessionObservationV1(envelope: try HookEnvelopeV1.decode(frame: frame), receiptWallMs: observed,
-                                             receiptMonotonicNs: UInt64(observed) * 1_000_000))
-        }
-        return store
-    }
-
-    private let key = SessionKey(agent: .claude, sessionID: "fictional")
-
-    @Test func aReplyIsTypedOnceAsOneLine() async throws {
-        let sent = SentLines()
-        let replies = TerminalReplyController(sessions: try store(at: "ready")) { text, _ in
-            await sent.append(text)
-            return true
-        }
-        replies.setDraft("run the\ntests", for: key)
-        #expect(replies.canSend(key))
-        replies.send(key)
-        replies.send(key)
-        while replies.phases[key] == .sending { await Task.yield() }
-        #expect(replies.phases[key] == .sent && replies.draft(for: key).isEmpty)
-        #expect(await sent.lines == ["run the tests"])
-    }
-
-    @Test func aFailedSendKeepsTheDraftAndIsNotRetried() async throws {
-        let sent = SentLines()
-        let replies = TerminalReplyController(sessions: try store(at: "ready")) { text, _ in
-            await sent.append(text)
-            return false
-        }
-        replies.setDraft("continue", for: key)
-        replies.send(key)
-        while replies.phases[key] == .sending { await Task.yield() }
-        #expect(replies.phases[key] == .failed && replies.draft(for: key) == "continue")
-        #expect(await sent.lines.count == 1)
-    }
-
-    /// The terminal command cannot be recalled, so Cancel must not open the way for a second, overlapping reply.
-    @Test func cancelDoesNotFreeTheSendSlotWhileTyping() async throws {
-        let sent = SentLines()
-        let (gate, release) = AsyncStream<Void>.makeStream()
-        let replies = TerminalReplyController(sessions: try store(at: "ready")) { text, _ in
-            await sent.append(text)
-            for await _ in gate { break }
-            return true
-        }
-        replies.setDraft("one", for: key)
-        replies.send(key)
-        replies.discard(key)
-        replies.setDraft("two", for: key)
-        #expect(replies.phases[key] == .sending && !replies.canSend(key))
-        replies.send(key)
-        release.yield()
-        while replies.phases[key] == .sending { await Task.yield() }
-        #expect(replies.phases[key] == .sent)
-        #expect(await sent.lines == ["one"])
-        replies.discard(key)
-        #expect(replies.phases[key] == nil)
-    }
-
-    @Test func nothingIsTypedWhileWorkingOrIntoAnUnaddressableTab() throws {
-        let working = TerminalReplyController(sessions: try store(at: "working")) { _, _ in true }
-        working.setDraft("hello", for: key)
-        #expect(!working.canSend(key))
-        let tab = TerminalReplyController(sessions: try store(at: "ready", kind: "apple_terminal")) { _, _ in true }
-        tab.setDraft("hello", for: key)
-        #expect(!tab.canSend(key))
-    }
 }
 
 /// Decision 0026: jump helpers that need no running terminal. Fictional data only.
@@ -159,9 +79,4 @@ struct AnyTerminalAppTests {
         #expect(TerminalTargets.appleTerminalSelect(tty: "/dev/ttys004") != nil)
         #expect(TerminalTargets.appleTerminalSelect(tty: "/dev/ttys004\"") == nil)
     }
-}
-
-private actor SentLines {
-    private(set) var lines: [String] = []
-    func append(_ line: String) { lines.append(line) }
 }

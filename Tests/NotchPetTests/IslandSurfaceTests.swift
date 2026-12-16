@@ -1,5 +1,6 @@
 import AppKit
 import EventBridge
+import HookReplies
 import SwiftUI
 import Testing
 import Usage
@@ -29,17 +30,33 @@ struct IslandSurfaceTests {
                              animates: false, onRemove: {}, onToggleDetails: {})
         }.padding(16)
         try await render(grouped, width: 500, name: "project")
-        let edit = Data(#"{"file_path":"Sources/Window.swift","old_string":"let width = 600","new_string":"let width = 724"}"#.utf8)
+        let approvalRequest = SessionRequest(eventID: "event", turnID: "turn", toolUseID: "call", toolName: "Bash",
+                                             kind: .approvalNeeded)
+        let approval = SessionRowTests.session("approval", kind: .approvalNeeded, pending: [approvalRequest])
+        let (store, offer) = try SessionRowTests.approvalStore(for: approval)
+        let controller = LocalActionController(store: store, sessions: SessionStore())
+        let questionRow = SessionRowTests.session("question", kind: .questionNeeded, pending: [
+            SessionRequest(eventID: "ask", turnID: "turn", toolUseID: "ask", toolName: "AskUserQuestion", kind: .questionNeeded)
+        ])
         let panel = VStack(alignment: .leading, spacing: 14) {
             IslandPanelActions(settings: settings, onOpenSettings: {}, clear: {})
                 .frame(maxWidth: .infinity, alignment: .trailing)
             NotchSessionCard(snapshot: session, presentation: NotchPresentation.card(for: session, among: [session]),
                              nowMs: 45_000, isActive: true, detailsOpen: false, animates: false, isPinned: true,
                              onTogglePin: {}, onRemove: {}, onToggleDetails: {})
-            PermissionPreview(summary: .parse(toolName: "Edit", input: edit))
+            NotchSessionCard(snapshot: approval, presentation: NotchPresentation.card(for: approval, among: [approval]),
+                             nowMs: 45_000, isActive: false, detailsOpen: false, animates: false,
+                             onToggleDetails: {}, actions: controller, settings: settings, shortcutTarget: offer.id)
+            NotchSessionCard(snapshot: questionRow, presentation: NotchPresentation.card(for: questionRow, among: [questionRow]),
+                             nowMs: 45_000, isActive: false, detailsOpen: false, animates: false, onToggleDetails: {})
         }
         .padding(16).defaultAppStorage(defaults)
         try await render(panel, width: 500, name: "island")
+        // The floating monitor is the narrowest host of an approval row.
+        try await render(NotchSessionCard(snapshot: approval, presentation: NotchPresentation.card(for: approval, among: [approval]),
+                                          nowMs: 45_000, isActive: false, detailsOpen: false, animates: false,
+                                          onToggleDetails: {}, actions: controller, settings: settings)
+            .padding(14).defaultAppStorage(defaults), width: PetSessionPanelController.width, name: "monitor-approval")
         try await render(VStack {
             MonitorToolbar(model: PetSessionPanelModel(), onClose: {}, onAttach: {})
             MonitorRow(snapshot: session, pins: settings.pins, jump: {})

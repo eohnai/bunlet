@@ -49,7 +49,7 @@ final class NotchPanelController: NSObject, AppFeatureService, NSWindowDelegate 
     init(sessionStore: SessionStore, usageStore: UsageStore,
          features: FeatureSettingsModel, onOpenFeatures: @escaping () -> Void,
          actions: LocalActionController? = nil, navigation: TerminalNavigation? = nil,
-         replies: TerminalReplyController? = nil, tokens: TokenStatistics? = nil, settings: BunletSettings,
+         tokens: TokenStatistics? = nil, settings: BunletSettings,
          onOpenSettings: @escaping () -> Void = {}, onOpenStatistics: @escaping () -> Void = {},
          onPillDragOut: @escaping () -> Bool = { false }) {
         self.sessionStore = sessionStore
@@ -75,7 +75,7 @@ final class NotchPanelController: NSObject, AppFeatureService, NSWindowDelegate 
             NotchSessionView(sessionStore: sessionStore, usageStore: usageStore, features: features,
                 onOpenFeatures: onOpenFeatures, windowState: state,
                 onExpand: { [weak self] expanded in self?.setExpanded(expanded) },
-                isVisible: visible, isSleeping: asleep, navigation: navigation, actions: actions, replies: replies, tokens: tokens,
+                isVisible: visible, isSleeping: asleep, navigation: navigation, actions: actions, tokens: tokens,
                 beginInput: { [weak self] in self?.beginInput() }, endInput: { [weak self] in self?.endInput() },
                 onOpenSettings: onOpenSettings, onOpenStatistics: onOpenStatistics, settings: settings)
                 .environment(settings.alerts)
@@ -452,7 +452,8 @@ final class NotchPanelController: NSObject, AppFeatureService, NSWindowDelegate 
             let modifier: [String] = [settings.shortcutModifier.rawValue]
             let keys: [String] = BunletSettings.Shortcut.allCases.map { settings.key(for: $0)?.rawValue ?? "" }
             let visible = windowState.sessionList(settings.visibleSessions(sessions.sessions), settings: settings).rows
-            let permission = answerablePermission(actions?.store.snapshots ?? [], visible: visible)
+            let permission = answerablePermission(actions?.store.snapshots ?? [], visible: visible,
+                                                  selected: windowState.selectedSession)
             let configuration = enabled + modifier + keys + [permission?.id.uuidString ?? ""]
             let canSwitch = windowState.expanded && visible.count > 1
             return configuration + [String(canSwitch), String(visible.isEmpty)]
@@ -497,19 +498,18 @@ final class NotchPanelController: NSObject, AppFeatureService, NSWindowDelegate 
     }
 
     private var availablePermission: ActionSnapshot? {
-        Self.answerablePermission(actions?.store.snapshots ?? [], visible: panelRows)
+        Self.answerablePermission(actions?.store.snapshots ?? [], visible: panelRows, selected: state.selectedSession)
     }
 
-    /// The first permission card on the island. A removed row keeps its request open, but a shortcut must never
-    /// answer a request the user cannot see.
-    static func answerablePermission(_ actions: [ActionSnapshot], visible: [SessionSnapshot]) -> ActionSnapshot? {
+    /// The approval the shortcuts answer: the selected row's, else the first on the island. Only that row shows
+    /// keycaps. A removed row keeps its request open, but a shortcut must never answer a request the user cannot see.
+    static func answerablePermission(_ actions: [ActionSnapshot], visible: [SessionSnapshot],
+                                     selected: SessionKey? = nil) -> ActionSnapshot? {
         let available = actions.filter { $0.phase == .available && $0.offer.kind == .permission }
-        for session in visible {
-            if let match = available.first(where: {
-                SessionKey(agent: $0.offer.provider, sessionID: $0.offer.sessionID) == session.key
-            }) { return match }
-        }
-        return nil
+        let order = visible.filter { $0.key == selected } + visible
+        return order.lazy.compactMap { row in
+            available.first { SessionKey(agent: $0.offer.provider, sessionID: $0.offer.sessionID) == row.key }
+        }.first
     }
 
     private func answerPermission(_ choice: ActionChoice) {

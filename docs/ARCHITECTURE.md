@@ -80,10 +80,10 @@ An event sequence that needs deterministic tests can use a plain Swift state mac
 | [Connection health](specs/sessions/integration-health.md#decisions) | `ConnectionStatus` combines setup, policy and trust with live receiver and delivery evidence. Missing runtimes are neutral. Only Codex reports per-hook trust. | Each setup controller owns a cancellable metadata watch. The watch checks cancellation again on the main actor. `PetAppController` observes status changes through `ConnectionWarnings` and stops it with monitoring. |
 | [Hook intake](specs/sessions/observation-bridge.md#decisions) | An adapter boundary. `EventBridge` validates and normalizes hook messages before delivery. | `AgentServices` owns the receiver and inbox. A generation identifies each start so queued callbacks from older runs can be dropped. The receiver sleeps on its socket and a stop pipe, and reports a failed socket to integration health. |
 | [Sessions](specs/sessions/session-state.md#decisions) | A shared observable store. `SessionStore` owns ordering and lifecycle transitions and publishes one snapshot after applying a batch. The island and pet read that state. | `AgentServices` owns the sleep, wake and clock observers. |
-| [Approvals, questions and follow-ups](specs/actions/local-responses.md#decisions) | A shared request store. `ActionStore` owns phases and drafts. The island and Settings read the same request state. | `LocalActionController` owns reply channels and checks current session evidence on Send. `HookReplies` defines transport and per-agent formats. |
+| [Approvals](specs/actions/local-responses.md#decisions) | A shared request store. `ActionStore` owns phases and the choice sent. The island and Settings read the same request state. | `LocalActionController` owns reply channels and checks current session evidence on each click. `HookReplies` defines transport and per-agent formats. |
 | [Quota](specs/usage/codex-allowance.md#decisions) | A shared observation store. `UsageStore` owns quota readings, which views format for display. | `AgentUsageController` starts and stops provider polling. |
 | [Token statistics](specs/telemetry/statistics.md#decisions) | An opt-in counting service. `TokenStatistics` owns the preference, and `TranscriptTokenCounter` serializes transcript processing. | Transcript watches and reads run while counting is enabled. |
-| [Terminal navigation and replies](specs/sessions/pane-navigation.md#decisions) | Explicit target policy and terminal adapters. `TerminalNavigation` owns links and navigation in progress. `TerminalPolicy` chooses addressable targets. `TerminalReplyController` owns drafts and send state. | Terminal adapters and `TerminalTargets` focus an app or pane. Replies go to a supported pane when the user chooses Send. |
+| [Terminal navigation](specs/sessions/pane-navigation.md#decisions) | Explicit target policy and terminal adapters. `TerminalNavigation` owns links and navigation in progress. `TerminalPolicy` chooses addressable targets. | Terminal adapters and `TerminalTargets` focus an app or pane. Bunlet never types into one. |
 
 `PetAppController` creates the shared stores and app services at launch. `FeatureSettingsModel` starts every runtime
 and reports startup failures so Settings can offer a retry. Controllers observe stores through `ObservationLoop`.
@@ -91,7 +91,8 @@ and reports startup failures so Settings can offer a retry. Controllers observe 
 
 `IslandSessionList` arranges the listed sessions by project, by agent or as a flat list for the open island. The view
 and keyboard actions share its row order. The island passes the section identity to the row builder so project groups can omit the duplicate folder. The island and monitor share `NotchSessionCard`, which shows
-the host in details and keeps the terminal metadata available for navigation. `BunletSettings` stores the layout preference. The switch-session shortcut
+the host in details and keeps the terminal metadata available for navigation. `SessionRowActions` splits each row's
+pending requests into approvals, which the row shows with `LocalActionView`, and `TerminalRequestLine`s for the rest. `BunletSettings` stores the layout preference. The switch-session shortcut
 follows whether the open island has at least two visible sessions.
 
 `SessionPins` holds the in-memory keys shared by the island and the movable pet session panel. Session snapshots

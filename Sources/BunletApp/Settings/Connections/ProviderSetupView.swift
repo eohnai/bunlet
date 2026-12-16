@@ -166,13 +166,15 @@ struct ProviderSetupView: View {
         } else if controller.confirmation?.scope == .claudeActions {
             Text(removing
                  ? "Disable local responses and remove only unchanged owned interactive hooks. Lifecycle monitoring stays configured. Pending responses fall back to the terminal."
-                 : "Add three owned interactive hooks and enable local responses. Each finished response can wait up to 60 seconds for follow-up feedback in the same prompt, including while you open Settings. Nothing is sent without your explicit decision. Normal trust/policy applies; runtime support is unverified.")
+                 : "Add Bunlet's owned response hooks so you can answer Claude Code's approvals in the island. Claude still shows its own prompt, and the first answer wins. Questions and follow-ups stay in Claude Code. Nothing is sent without your explicit click. Normal trust review applies.")
         } else if controller.confirmation?.scope == .claudeQuota {
             Text("Restore the exact original status line if the wrapper is unchanged. If another app replaced it, clear only Bunlet's record. Lifecycle hooks and usage limits are not affected.")
         } else if removing {
             Text("Only unchanged, uniquely owned entries can be removed. Finish other configuration edits first. Disconnect pauses this provider before removal, and its sessions leave the list.")
         } else {
-            Text("This installs or checks Bunlet's owned lifecycle hooks and resumes monitoring after success. Repair recovers only known saved states and preserves conflicting edits. Finish other configuration edits first. Runtime support is unverified and normal trust review still applies.")
+            Text(controller.respondsByDefault && controller.confirmation == .connect
+                 ? "This installs Bunlet's owned lifecycle hooks and response hooks, so you can see Claude Code's sessions and answer its approvals in the island. Claude still shows its own prompt. Turn responses off under Local Responses. Finish other configuration edits first. Normal trust review applies."
+                 : "This installs or checks Bunlet's owned lifecycle hooks and resumes monitoring after success. Repair recovers only known saved states and preserves conflicting edits. Finish other configuration edits first. Runtime support is unverified and normal trust review still applies.")
         }
     }
 
@@ -184,7 +186,7 @@ struct ProviderSetupView: View {
                 Button("Remove actions…") { controller.requestConfirmation(.removeActions) }
             }
             .disabled(controller.operation != nil)
-            Text("Approve once, answer structured questions, or send feedback through a waiting Stop hook. Reply windows last at most 60 seconds and can delay returning to the terminal prompt.")
+            Text("Answer Claude Code's approvals in the island with Allow once, Always allow or Deny. Claude still shows its own prompt, and the first answer wins. Questions and follow-ups stay in Claude Code.")
                 .font(.caption).foregroundStyle(.secondary)
             Button(monitoring.actionsEnabled ? "Pause local responses" : "Resume local responses") {
                 monitoring.setActionsEnabled(!monitoring.actionsEnabled)
@@ -208,7 +210,7 @@ struct ProviderSetupView: View {
                 ForEach(localActions.store.snapshots) { action in
                     VStack(alignment: .leading, spacing: 4) {
                         Text("Session: \(action.offer.sessionID)").font(.caption).textSelection(.enabled)
-                        LocalActionView(snapshot: action, controller: localActions, beginInput: {})
+                        LocalActionView(snapshot: action, controller: localActions)
                     }
                 }
             }
