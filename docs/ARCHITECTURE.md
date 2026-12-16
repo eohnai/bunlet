@@ -7,7 +7,7 @@ Apple silicon. The only package dependency is Sparkle, linked only in update-ena
 ([0028](specs/settings/software-updates.md#decisions)). Coding rules are in [SWIFT-PRACTICES.md](SWIFT-PRACTICES.md),
 and feature behavior is in the [specs](specs/README.md).
 
-Cursor error stops and OpenCode execution failures go through the same failed-turn state as Claude Code and Antigravity. Adapters discard error details.
+Grok Build uses the existing Cursor identity and accepts desktop and terminal event shapes. OpenCode pairs pending forms and permissions by session and request ID. OpenCode and Antigravity route child events to the parent’s subagent counter. These adapters discard error details and never send decisions.
 
 ## Processes
 

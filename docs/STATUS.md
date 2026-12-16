@@ -2,12 +2,12 @@
 
 ## Now
 
-Cursor and OpenCode show explicit execution errors as failed turns. Existing OpenCode installations need the updated plugin.
+Grok Build shares Cursor’s existing connection. OpenCode 2 shows pending forms and permissions, reply previews and child activity. Connect upgrades exact owned plugin copies. Antigravity groups child activity on the root session when the hook supplies its identity.
 
 Connection warnings for all five agents respect Follow macOS Focus when authorized.
 
 The activity bar, floating session monitor and animated White Holland Lop need an on-screen check.
-OpenCode still needs a test with a real installation.
+OpenCode interactive responses stay in OpenCode.
 
 Claude Code [questions](specs/actions/local-responses.md) open in the expanded island when enabled under Local Responses. Question previews align the pet and action with the full card. The editor keeps the session list width and returns to sessions after one second of inline confirmation beside the selected answer. Number hints appear when the island has keyboard focus. The default remains Claude Code. The updated response hook allows 30 minutes per question request, with one quiet island reminder after five minutes.
 

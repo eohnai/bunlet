@@ -147,8 +147,8 @@ public enum IntegrationHealthProbe {
     private static func readVersion(agent: Agent, executableURL: URL?) -> IntegrationVersionEvidence {
         guard let executableURL else { return .unavailable(.executableNotFound) }
         guard executableURL.isFileURL else { return .unavailable(.launchFailed) }
-        if agent == .antigravity, executableURL.pathExtension == "app" {
-            return AntigravityHookPlanner.readBundleVersion(executableURL)
+        if (agent == .cursor || agent == .antigravity), executableURL.pathExtension == "app" {
+            return readBundleVersion(executableURL, agent: agent)
         }
         let process = Process()
         let output = Pipe()
@@ -216,6 +216,11 @@ public enum IntegrationHealthProbe {
                 return .unavailable(.invalidOutput)
             }
             version = String(words[0])
+        case .cursor where words.first == "grok":
+            guard words.count >= 2 else { return .unavailable(.invalidOutput) }
+            version = "grok-" + words[1]
+        case .opencode where words.count == 2 && words.first == "opencode" && words[1].first == "v":
+            version = String(words[1].dropFirst())
         case .cursor, .opencode:
             guard words.count == 1 else { return .unavailable(.invalidOutput) }
             version = String(words[0])

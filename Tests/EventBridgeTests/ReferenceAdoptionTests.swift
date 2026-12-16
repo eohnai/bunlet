@@ -82,7 +82,7 @@ struct ReferenceAdoptionTests {
 
     /// Cursor's Agents window reports sessions too, so the shown name must not claim the CLI.
     @Test func cursorNameCoversItsAppAndCLI() {
-        #expect(Agent.cursor.displayName == "Cursor")
+        #expect(Agent.cursor.displayName == "Grok Build")
     }
 
     @Test func cursorPromptBecomesASubmitWithItsGenerationAsTheTurn() throws {

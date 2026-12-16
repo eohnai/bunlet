@@ -18,6 +18,13 @@ version-1 events, and Claude's `prompt_id` becomes the turn ID. Accepted events 
 
 ## Cursor CLI
 
+Grok Build is the display name for the existing Cursor connection. Bunlet checks for `cursor-agent`, then
+`grok`, then the desktop bundle. It preserves the `cursor` identifier, history, preferences and owned entries.
+The [terminal hook contract](https://docs.grok.com/build/features/hooks) also reads Cursor-compatible files.
+Its payload uses `hookEventName` and `sessionId`. Bunlet maps supported lifecycle events, tool names and
+identifiers and drops tool inputs. The [Agents Window](https://cursor.com/docs/hooks) retains its original
+conversation and generation fields. Bunlet does not register an additional hook file under `.grok`.
+
 Connect adds a command for each of ten events in `~/.cursor/hooks.json`.
 The [setup contract](../../contracts/provider-setup.md) covers ownership and removal.
 The helper reports session start and end, prompt submission, tool activity and completion.
@@ -52,6 +59,10 @@ Cursor handles permissions and replies. Its stop event supplies no reply preview
 - [ ] Launch Cursor from a terminal, submit a prompt and confirm its session appears.
 
 ## Decisions
+
+- **Share the Grok Build connection with Cursor.** Keep one identity so older installs remain removable and
+  sessions do not split after a rename. Keep provider permission handling intact. Do not add desktop
+  subagent permission hooks just to count work. The documented stop example lacks a matching child ID.
 
 - **Map only explicit Cursor errors to failed turns.** The [stop hook](https://cursor.com/docs/hooks) reports error, aborted or completed. A cancellation or missing status stays a normal stop. Keep the generation ID when available and discard error text.
 

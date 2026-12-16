@@ -46,9 +46,12 @@ public enum AgentPathLocator {
         // An app opened from Finder gets launchd's minimal PATH, not the user's shell PATH.
         // Search the usual per-user install locations after PATH so Connect and quota find the same agent the terminal runs.
         directories.append(contentsOf: userInstallDirectories(home: homeDirectory, listDirectory: listDirectory))
-        for directory in directories where directory.hasPrefix("/") {
-            let candidate = URL(fileURLWithPath: directory).appendingPathComponent(agent.executableName)
-            if isExecutable(candidate.path) { return .found(candidate) }
+        let names = agent == .cursor ? [agent.executableName, "grok"] : [agent.executableName]
+        for name in names {
+            for directory in directories where directory.hasPrefix("/") {
+                let candidate = URL(fileURLWithPath: directory).appendingPathComponent(name)
+                if isExecutable(candidate.path) { return .found(candidate) }
+            }
         }
         guard let identifier = agent.desktopBundleIdentifier, let application = desktopApplication(identifier),
               application.isFileURL else { return .notFound }
@@ -82,7 +85,9 @@ public enum AgentPathLocator {
                 }
             }
             return nil
-        case .cursor, .opencode:
+        case .cursor:
+            return FileManager.default.fileExists(atPath: application.appendingPathComponent("Contents/Info.plist").path) ? application : nil
+        case .opencode:
             return nil
         case .antigravity:
             let plist = application.appendingPathComponent("Contents/Info.plist")

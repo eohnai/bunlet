@@ -14,7 +14,7 @@ events.
 
 Each snapshot lists the last eight changes to status, tool name, failure or running subagent count in acceptance order.
 A matching tool completion clears the current tool. A timeline entry contains its event ID, capture time and those four values. Reopening an ended session starts a new
-timeline. Claude's running subagents stay on their parent row. Their IDs never appear in the timeline.
+timeline. Claude, OpenCode and Antigravity subagents stay on their parent row. Their IDs never appear in the timeline.
 
 A [context reading](observation-bridge.md#decisions) belongs to the current turn. A new prompt or session end
 clears the previous percentage. Within a turn, the store keeps the last reported value.
@@ -62,6 +62,9 @@ event and turn IDs instead of refusing events. Turning tracking off for a provid
 - [ ] Check on screen that a session interrupted with an open approval returns to working at its next prompt.
 
 ## Decisions
+
+- **Pair OpenCode requests by session and typed ID.** No turn ID is supplied. Namespaced form and permission
+  IDs prevent an out-of-order response from clearing a different request for the same tool.
 
 - **Use the same identity for a failed stop as a normal stop** for Cursor, Antigravity and OpenCode. Their adapters translate terminal events directly. Claude still requires a prompt ID to avoid attributing a child failure to the parent.
 

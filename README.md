@@ -1,6 +1,6 @@
 # Bunlet
 
-Bunlet shows your local Codex, Claude Code and Cursor sessions in the MacBook notch. Open the island to see each
+Bunlet shows your local Codex, Claude Code, Grok Build (Cursor), OpenCode and Antigravity sessions in the MacBook notch. Open the island to see each
 session's project, whether it's still working, and whether it needs an answer. The rabbit reacts to your sessions.
 You can keep it in the notch or move it to your desktop.
 
@@ -19,7 +19,7 @@ Look for the island at the top of the screen. The rabbit in the menu bar has a m
 
 ## Connect your agents
 
-Start a coding session in ChatGPT, Claude's Code tab, the Cursor Agents window or a terminal. Bunlet connects to
+Start a coding session in ChatGPT, Claude's Code tab, the Grok Build Agents window or a terminal. Bunlet connects to
 installed agents automatically. For Claude Desktop, open the Code tab once to download its runtime. For Codex, accept
 the hook review in ChatGPT or your terminal, then start a new session.
 

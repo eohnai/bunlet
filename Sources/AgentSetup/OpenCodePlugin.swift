@@ -1,3 +1,4 @@
+import CryptoKit
 import Foundation
 
 /// The plugin file Bunlet owns in `~/.config/opencode/plugins/` (decision 0048). OpenCode loads every script in that
@@ -11,7 +12,7 @@ enum OpenCodePlugin {
     /// How long an event may wait for a resumed session's folder before it is sent without one.
     static let lookupLimitMs = 500
     /// The hooks the plugin sends, for the connection check.
-    static let eventCount = 7
+    static let eventCount = 10
     /// Events waiting for the helper beyond this are dropped, like any other missed delivery.
     static let queueLimit = 64
     /// The helper stops itself after 250 ms; a helper that hangs longer no longer holds up the queue.
@@ -22,6 +23,21 @@ enum OpenCodePlugin {
         encoder.outputFormatting = [.withoutEscapingSlashes]
         let literal = String(decoding: try encoder.encode(helper), as: UTF8.self)
         return Data((header + "const helper = \(literal);\n" + body).utf8)
+    }
+
+    // Only recognize exact previous releases after checking the recorded helper literal.
+    static func legacyCount(_ script: Data, helper: String) throws -> Int? {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.withoutEscapingSlashes]
+        let literal = String(decoding: try encoder.encode(helper), as: UTF8.self)
+        let prefix = Data((header + "const helper = " + literal + ";\n").utf8)
+        guard script.starts(with: prefix) else { return nil }
+        let normalized = Data((header + "const helper = \"\";\n").utf8) + script.dropFirst(prefix.count)
+        switch SHA256.hash(data: normalized).map({ String(format: "%02x", $0) }).joined() {
+        case "56122bee7af36af6863dd4db66f120715ed66ab5b6bd602d9f74e83e39af11a2": return 6
+        case "e4205baeaf139776359a39a8c8c9c7670adf47102a1d7dc7060148bb8c35b960": return 7
+        default: return nil
+        }
     }
 
     private static let header = """
@@ -77,7 +93,16 @@ enum OpenCodePlugin {
       async setup(ctx) {
         const folders = new Map();
         const lookups = new Map();
-        const children = new Set();
+        const children = new Map();
+        const root = (id) => {
+          const seen = new Set();
+          while (children.has(id) && !seen.has(id)) {
+            seen.add(id);
+            id = children.get(id);
+          }
+          return id;
+        };
+        const replies = new Map();
         const stopped = new Set();
         const cleanups = [];
         // A session resumed after OpenCode restarts sent no session.created, so ask once for its folder.
@@ -86,7 +111,7 @@ enum OpenCodePlugin {
             const lookup = (async () => {
               try {
                 const session = await ctx.session.get({ sessionID: id });
-                if (text(session?.parentID)) children.add(id);
+                if (text(session?.parentID)) children.set(id, session.parentID);
                 const folder = text(session?.location?.directory);
                 if (folder?.startsWith("/") && !folders.has(id)) folders.set(id, folder);
               } catch {}
@@ -100,7 +125,15 @@ enum OpenCodePlugin {
           const id = text(sessionID);
           if (!id) return;
           await locate(id);
-          if (children.has(id)) return;
+          const parent = root(id);
+          if (parent !== id) {
+            if (name === "SessionStart" || name === "UserPromptSubmit") {
+              send({ hook_event_name: "SubagentStart", session_id: parent, agent_id: id });
+            } else if (["Stop", "StopFailure", "SessionEnd"].includes(name)) {
+              send({ hook_event_name: "SubagentStop", session_id: parent, agent_id: id });
+            }
+            return;
+          }
           const payload = { hook_event_name: name, session_id: id, ...extra };
           const folder = folders.get(id);
           if (folder) payload.cwd = folder;
@@ -110,12 +143,14 @@ enum OpenCodePlugin {
         const stop = (id, failed = false) => {
           if (stopped.has(id)) return;
           stopped.add(id);
-          emit(failed ? "StopFailure" : "Stop", id);
+          const reply = replies.get(id);
+          replies.delete(id);
+          emit(failed ? "StopFailure" : "Stop", id, !failed && reply ? { reply } : {});
         };
         const tool = (e) => {
           const name = text(e.tool);
           if (!name) return undefined;
-          const call = text(e.callID);
+          const call = text(e.id) ?? text(e.callID);
           return call ? { tool_name: name, tool_use_id: call } : { tool_name: name };
         };
         const hook = async (owner, name, handler) => {
@@ -124,10 +159,12 @@ enum OpenCodePlugin {
               try { handler(e ?? {}); } catch {}
             });
             if (typeof cleanup === "function") cleanups.push(cleanup);
+            else if (typeof cleanup?.dispose === "function") cleanups.push(() => cleanup.dispose());
           } catch {}
         };
         await hook(ctx.session, "prompt", (e) => {
           stopped.delete(e.sessionID);
+          replies.delete(e.sessionID);
           const prompt = text(typeof e.prompt === "object" ? e.prompt?.text : e.prompt) ?? text(e.text);
           emit("UserPromptSubmit", e.sessionID, prompt ? { prompt: prompt.slice(0, promptLimit) } : {});
         });
@@ -141,27 +178,47 @@ enum OpenCodePlugin {
         });
         const handle = (event) => {
           const data = event?.data ?? {};
-          const id = text(data.sessionID);
+          const id = text(event.type === "form.created" ? data.form?.sessionID : data.sessionID);
           if (!id) return;
           switch (event.type) {
             case "session.created": {
               if (text(data.parentID)) {
-                children.add(id);
-                return;
+                children.set(id, data.parentID);
               }
               const folder = text(data.location?.directory);
               if (folder?.startsWith("/")) folders.set(id, folder);
               emit("SessionStart", id);
               return;
             }
+            case "permission.asked":
+            case "permission.replied":
+            case "form.created":
+            case "form.replied":
+            case "form.cancelled": {
+              const form = event.type.startsWith("form.");
+              const opening = event.type === "form.created" || event.type === "permission.asked";
+              const key = text(form ? (opening ? data.form?.id : data.id) : (opening ? data.id : data.requestID));
+              if (key && !stopped.has(id)) emit(opening ? "PermissionRequest" : "PostToolUse", id, {
+                tool_name: form ? "AskUserQuestion" : "Permission",
+                tool_use_id: (form ? "form:" : "permission:") + key,
+              });
+              return;
+            }
+            case "session.text.ended":
+              if (!children.has(id) && !stopped.has(id) && text(data.text)) replies.set(id, data.text.slice(0, promptLimit));
+              return;
             case "session.execution.started":
+              replies.delete(id);
               stopped.delete(id);
               return;
             case "session.execution.failed":
               stop(id, true);
               return;
-            case "session.execution.succeeded":
             case "session.execution.interrupted":
+              replies.delete(id);
+              stop(id);
+              return;
+            case "session.execution.succeeded":
             case "session.idle":
               stop(id);
               return;
@@ -173,6 +230,7 @@ enum OpenCodePlugin {
                 folders.delete(id);
                 lookups.delete(id);
                 children.delete(id);
+                replies.delete(id);
                 stopped.delete(id);
               });
               return;

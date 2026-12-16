@@ -63,7 +63,15 @@ struct OpenCodeEventAdapterTests {
         #expect(try project(["hook_event_name": "SessionEnd", "session_id": "ses_fictional"]).hookEventName == .sessionEnd)
     }
 
-    @Test(arguments: ["PermissionRequest", "SubagentStart", "session.idle", ""])
+    @Test(arguments: ["form:", "permission:abc", ""])
+    func rejectsUnpairedFormIdentities(id: String) {
+        #expect(throws: BridgeError.invalidMessage) {
+            try project(["hook_event_name": "PermissionRequest", "session_id": "s",
+                         "tool_name": "AskUserQuestion", "tool_use_id": id])
+        }
+    }
+
+    @Test(arguments: ["PermissionRequest", "SubagentEnded", "session.idle", ""])
     func rejectsEventsThePluginDoesNotSend(name: String) {
         #expect(throws: BridgeError.invalidMessage) {
             try project(["hook_event_name": name, "session_id": "ses_fictional", "tool_name": "bash", "agent_id": "a"])

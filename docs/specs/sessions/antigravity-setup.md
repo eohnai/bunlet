@@ -15,7 +15,9 @@ Bunlet tracks Google Antigravity sessions across the Antigravity 2.0 Desktop App
 - `SessionStart` → `.sessionStart` (using `conversationId` and `cwd` or `workspacePaths[0]`).
 - `PreInvocation` with `invocationNum == 0` → `.userPromptSubmit` with a bounded `lastUserInput` preview; later invocations in the same turn are ignored so the turn timer does not reset.
 - `PostToolUse` → `.postToolUse` with `toolCall.name` and `toolCall.id`. Bunlet never forwards tool arguments.
-- `Stop` → `.stopFailure` when `terminationReason == "ERROR"`, else `.stop`. The store applies either event to the current turn because Antigravity sends no turn ID.
+- When `rootConversationId` differs from `conversationId`, session start or the first invocation records the
+  child on the root row. Child stop clears it. Child prompts, tools and failures never replace parent activity.
+- `Stop` → `.stopFailure` on errors, maximum invocation counts or exhausted token budgets. User cancellations remain ordinary stops. The store applies either event to the current turn because Antigravity sends no turn ID.
 - When no terminal or ancestor app is reported, `transcriptPath` / `artifactDirectoryPath` under `antigravity/` falls back to `com.google.antigravity`.
 
 `HookHelper` emits `{}\n` on stdout for Antigravity so strict protojson parsing succeeds without altering any tool or continuation decision.
@@ -29,7 +31,7 @@ Bunlet tracks Google Antigravity sessions across the Antigravity 2.0 Desktop App
 ## Out of scope
 
 - Interactive local actions (approvals, questions or `Stop`-hook follow-up replies) — Antigravity's `hooks.json` has no `PermissionRequest` or `AskUserQuestion` event.
-- Quota badges and local token statistics.
+- Local token statistics. [Quota](../usage/antigravity-allowance.md) uses the separate CLI reader.
 - Workspace-level `.agents/hooks.json` edits.
 
 ## Open work
@@ -37,6 +39,9 @@ Bunlet tracks Google Antigravity sessions across the Antigravity 2.0 Desktop App
 - [ ] Verify end-to-end on this Mac against `/Applications/Antigravity.app` (Connect, prompt preview, turn timer, completion, click-to-return and Remove).
 
 ## Decisions
+
+- **Use the [root conversation ID](https://antigravity.google/docs/hooks/) for child activity.** App 2.38.0+
+  and CLI 1.5.22+ report it. Earlier payloads retain their own identity. Never infer a parent from a folder.
 
 - **0047. Start with observation and return navigation only.** Antigravity's `hooks.json` covers App, IDE and CLI from one global file but has no `PermissionRequest` or `AskUserQuestion` hook. Matching Cursor's observation-only model delivers multi-surface tracking first; `Stop`-hook follow-ups stay out of scope for now. (2026-12-09)
 - **Fail the current turn on an Antigravity `ERROR` stop.** Antigravity sends no turn ID, so `SessionStore` used to ignore its `StopFailure` and the row stayed working. The store now accepts `StopFailure` without a turn ID from Antigravity and applies it to the current turn, as it already does Antigravity's `Stop`, so the failure is no less attributable than a normal stop. A failed turn then shows **Failed** and plays the failure sound. Sending the error as a plain `Stop` was tried first and rejected by the user, because it showed a failed turn as a normal response. Claude still needs a turn ID, because it sends one and has subagents whose failures could otherwise end the parent's turn. (2026-12-11)

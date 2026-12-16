@@ -175,8 +175,11 @@ struct QuestionIslandTests {
         let endpoint = BridgeEndpoint(directory: "/private/tmp/notch-pet-test-\(UUID().uuidString)")
         let sessions = SessionStore()
         let store = ActionStore()
+        // Parallel UI tests can occupy the main actor past the offer freshness window.
+        // Freeze only controller validation time. The socket still checks real arrival time.
+        let now = Int64(Date().timeIntervalSince1970 * 1000)
         let controller = LocalActionController(store: store, sessions: sessions, endpoint: endpoint,
-                                               consented: [.claude], answerQuestions: true)
+                                               consented: [.claude], answerQuestions: true, wallMs: { now })
         controller.setEnabledProviders([.claude])
         controller.setIslandAvailable(true)
         controller.start()
@@ -184,7 +187,6 @@ struct QuestionIslandTests {
             controller.stop()
             try? FileManager.default.removeItem(atPath: endpoint.directory)
         }
-        let now = Int64(Date().timeIntervalSince1970 * 1000)
         let raw = Data("""
         {"session_id":"fictional","prompt_id":"turn","tool_use_id":"call","hook_event_name":"PreToolUse",
         "tool_name":"AskUserQuestion","tool_input":{"questions":[{"header":"Build","question":"Which build?",

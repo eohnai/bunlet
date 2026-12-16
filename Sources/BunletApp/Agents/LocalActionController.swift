@@ -25,8 +25,11 @@ final class LocalActionController: AppFeatureService {
 
     @ObservationIgnored private var answerQuestions: Bool
 
+    private let wallMs: () -> Int64
+
     init(store: ActionStore, sessions: SessionStore, endpoint: BridgeEndpoint = .standard, consented: Set<Agent> = [],
-         answerQuestions: Bool = false) {
+         answerQuestions: Bool = false, wallMs: @escaping () -> Int64 = { Int64(Date().timeIntervalSince1970 * 1000) }) {
+        self.wallMs = wallMs
         self.store = store
         self.sessions = sessions
         transport = ActionTransport(endpoint: endpoint)
@@ -184,5 +187,4 @@ final class LocalActionController: AppFeatureService {
     }
 
     private func nowNs() -> UInt64 { DispatchTime.now().uptimeNanoseconds }
-    private func wallMs() -> Int64 { Int64(Date().timeIntervalSince1970 * 1000) }
 }

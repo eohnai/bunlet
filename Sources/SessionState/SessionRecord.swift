@@ -4,6 +4,7 @@ import Foundation
 enum RequestKey: Hashable {
     /// Turn and tool-call IDs from the source.
     case identified(SourceIdentity, SourceIdentity)
+    case sessionRequest(SourceIdentity)
     /// No tool-call ID, so the request is keyed by its own event ID.
     case unidentified(String)
 
@@ -64,6 +65,7 @@ final class SessionRecord {
         let name = SourceIdentity(value: toolName)
         let requestKey: RequestKey
         if let turn, let toolID { requestKey = .identified(turn, toolID) }
+        else if event.agent == .opencode, let toolID { requestKey = .sessionRequest(toolID) }
         else { requestKey = .unidentified(event.eventID) }
 
         switch observation.kind {
