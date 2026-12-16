@@ -11,25 +11,28 @@ OpenCode has no hooks file. It loads every script in `~/.config/opencode/plugins
 launcher ([0043](codex-setup.md#decisions)) and runs it with `--agent opencode` for each event, passing a small JSON
 object on stdin. The helper then applies the same field limits and silent failure as for every other agent.
 
-The plugin uses OpenCode's `export default { id, setup(ctx) }` plugin form:
+The plugin uses [OpenCode 2](https://opencode.ai/docs/build/plugins) and its [event API](https://opencode.ai/docs/build/api). It uses OpenCode's `export default { id, setup(ctx) }` plugin form:
 
 | OpenCode source | Sent as |
 |---|---|
 | `session.created` event | `SessionStart`, with `location.directory` as the folder |
 | `ctx.session.hook("prompt")` | `UserPromptSubmit`, with the prompt text cut to 4,000 characters |
-| `ctx.tool.hook("execute.before")` / `("execute.after")` | `PreToolUse` / `PostToolUse`, with the tool name and `callID` |
+| `ctx.tool.hook("execute.before")` / `("execute.after")` | `PreToolUse` / `PostToolUse`, with the tool name and `id` (older `callID` also works) |
 | `session.execution.succeeded`, `.interrupted`, `session.idle`, `session.status` idle | One `Stop` per turn |
 | `session.execution.failed` | `StopFailure` if it is the first terminal event of the turn |
+| `permission.asked` / `permission.replied` | Approval needed / resolved, matched by request ID |
+| `form.created` / `form.replied` / `form.cancelled` | Question needed / resolved, matched by form ID |
+| `session.text.ended` | Last bounded text preview on successful completion |
 | `session.deleted` event | `SessionEnd` |
 
-- A session with a `parentID` is a subagent's and is skipped.
+- Child sessions update the parent’s subagent count without showing a separate row.
 - For a session resumed after OpenCode restarts, the plugin asks `ctx.session.get` once for its folder and waits at most
   500 ms.
 - It runs one helper at a time, so a fast tool's end cannot reach Bunlet before its start. At most 64 events wait. Any
   beyond that are dropped, like any other missed delivery.
 - It catches its own errors and never returns a value to OpenCode, so it cannot change a permission or a reply.
 
-`OpenCodeEventAdapter` accepts only those seven hook names and keeps the contract's fields. It shows OpenCode's lowercase
+`OpenCodeEventAdapter` accepts only the ten shared hook names and keeps the contract's fields. It shows OpenCode's lowercase
 tool names capitalized (`bash` → `Bash`). A failure ends the current turn without forwarding error content.
 
 `AgentPathLocator` finds `opencode` on `PATH`, in `~/.opencode/bin` or in the usual Homebrew and Node folders. The
@@ -40,31 +43,31 @@ running or parsing the script.
 
 - Connect creates `bunlet.js` only when no file of that name exists. Any other file of that name is a conflict, and
   Bunlet leaves it untouched.
-- Repeating Connect on the owned file changes nothing. A file that names a helper inside an older Bunlet app moves to
+- Repeating Connect on the current owned file changes nothing. Connect upgrades either exact earlier plugin after checking its launcher and ownership record. A file that names a helper inside an older Bunlet app moves to
   the launcher.
 - Remove deletes the file only when it holds the exact bytes in the ownership record. An edited copy is a conflict
   and stays in place. Remove leaves the `plugins` folder.
 - The deletion goes through the same locked, journaled transaction as every other agent. A removal interrupted after
   the file was deleted finishes on the next Check, Connect or Remove.
-- The plugin never forwards tool input or output, replies, transcripts or credentials.
+- The plugin never forwards tool input or output, form answers, permission details, transcripts or credentials.
 
 ## Out of scope
 
-- Approvals and questions. OpenCode's `permission.asked` and `form.created` events are not observed, so rows never
-  wait on them.
+- Sending local answers or approval decisions. Open the session in OpenCode to respond.
 - Quota badges and local token statistics.
 - `XDG_CONFIG_HOME`, project `.opencode/plugins/` folders and the system plugin folder.
 - OpenCode's older plugin form, which exported functions returning `event` and `tool.execute.*` handlers.
 
 ## Open work
 
-- [ ] Install OpenCode and verify end to end: Connect, a prompt preview, tool rows, Stop, return to the terminal and
-  Remove. The plugin API above comes from a third-party plugin, because OpenCode's plugin reference was unavailable.
+- [ ] Check return navigation from a real terminal session.
 - [ ] Find the OpenCode desktop app's bundle identifier and decide whether to return to it on click.
-- [ ] Decide whether to show OpenCode's permission prompts as waiting rows. That would need `permission.asked`, without
-  answering it.
 
 ## Decisions
+
+- **Surface pending requests while OpenCode handles replies.** The plugin can observe stable IDs without
+  collecting form fields, answers or permission resources. Calling the provider reply API would need a
+  separately consented response channel and validation of the live request. A notification alone cannot do that.
 
 - **Use the first terminal event per turn.** An explicit failure uses the same session identity as success. Suppress duplicate idle events so the user receives one alert. Interruptions remain ordinary stops.
 

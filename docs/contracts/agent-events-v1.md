@@ -82,16 +82,17 @@ The contract allows only `terminal` as a nested object. It rejects arrays.
 There is no free-form payload field.
 
 For Claude, project `prompt_id` into `turn_id`. For Codex, project `turn_id` unchanged.
+Grok Build Terminal UI uses `hookEventName`, `sessionId`, `toolName` and `workspaceRoot` under the stable `cursor` agent key.
 For Cursor, project `conversation_id` into `session_id` and `generation_id` into `turn_id`. Translate its event names into
 the hooks below, with `Shell`, `MCP`, `Read` or `Edit` as the tool name. A Cursor `stop` with `status: error` becomes `StopFailure`. Cursor sends no `PermissionRequest` and no reply
 preview.
 For Antigravity, project `conversationId` into `session_id`, `toolCall.name` into `tool_name` and `toolCall.id` into
 `tool_use_id`. `PreInvocation` with `invocationNum` 0 becomes `UserPromptSubmit`, with `lastUserInput` as the prompt
-preview. Later invocations in the same turn are dropped. A `Stop` whose `terminationReason` is `ERROR` becomes
+preview. Later invocations in the same turn are dropped. Child IDs under a distinct `rootConversationId` update the root subagent count. Errors and invocation or token limits become
 `StopFailure`. Antigravity sends no turn ID, `PermissionRequest` or reply preview.
-For OpenCode, Bunlet's plugin already sends the shared hook names with `session_id`, `cwd`, `prompt`, `tool_name` and
-`tool_use_id`. Only `SessionStart`, `UserPromptSubmit`, `PreToolUse`, `PostToolUse`, `Stop`, `StopFailure` and `SessionEnd` are accepted.
-Tool names are capitalized. OpenCode sends no turn ID, `PermissionRequest` or reply preview.
+OpenCode emits the shared events, including subagent IDs and a bounded reply preview on Stop.
+Its `PermissionRequest` and corresponding `PostToolUse` use `permission:` or `form:` plus the provider request ID
+with the names `Permission` and `AskUserQuestion` respectively. Match these IDs within the session without a turn ID.
 Project `tool_use_id` only when the source supplies it.
 Do not invent missing source identities or a source sequence number.
 `tool_name` is required for `PreToolUse`, `PermissionRequest`, and `PostToolUse`.
@@ -121,7 +122,7 @@ It never logs or saves them, or uses them as lifecycle or health evidence.
 | `StopFailure` | Response ready, marked as failed | Claude requires a turn ID. Cursor, Antigravity and OpenCode can fail the current turn without one |
 | `SubagentStart`, `SubagentStop` | A subagent started or stopped | Updates the running count and activity timeline on a live session |
 
-Codex `request_user_input` and Claude `AskUserQuestion` identify structured questions.
+Codex `request_user_input` and Claude or OpenCode `AskUserQuestion` identify structured questions.
 A `PreToolUse` or `PermissionRequest` for either provider's matching tool means question needed.
 Other `PermissionRequest` events mean approval needed.
 Repeated question openings for the same tool call produce one request.
@@ -135,7 +136,7 @@ Equal session IDs from different agents remain separate.
 Two source session IDs in the same folder also remain separate.
 
 The request key is `(current turn, tool_use_id)` when both identities are available.
-Otherwise, retain an unidentified request keyed by `event_id`.
+OpenCode uses its session-scoped request ID without a turn. Otherwise, retain an unidentified request keyed by `event_id`.
 Different requests must not overwrite each other.
 A repeated opening with the same request key merges into the existing request.
 If its request kind or tool name changes, the latest opening replaces the request.

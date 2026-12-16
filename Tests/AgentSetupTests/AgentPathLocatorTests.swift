@@ -14,6 +14,13 @@ struct AgentPathLocatorTests {
                                     listDirectory: { $0 == "/fictional/home/.nvm/versions/node" ? nvm : [] })
     }
 
+    @Test func grokIsDiscoveredWithoutChangingAnExistingCursorInstall() {
+        let grok = "/fictional/home/.local/bin/grok"
+        let cursor = "/fictional/home/.local/bin/cursor-agent"
+        #expect(lookup(.cursor, executables: [grok]) == .found(URL(fileURLWithPath: grok)))
+        #expect(lookup(.cursor, executables: [grok, cursor]) == .found(URL(fileURLWithPath: cursor)))
+    }
+
     @Test(arguments: [AgentPathLocator.ExecutablePolicy.health, .usage])
     func findsNativeInstallOutsideMinimalPath(policy: AgentPathLocator.ExecutablePolicy) {
         let claude = "/fictional/home/.local/bin/claude"

@@ -23,6 +23,20 @@ public enum AntigravityEventAdapter {
             throw BridgeError.invalidMessage
         }
 
+        // A child belongs to the root row. Its prompt and tools must never replace the parent's.
+        if let root = source["rootConversationId"]?.string, !root.isEmpty,
+           let child = source["conversationId"]?.string, !root.utf8.elementsEqual(child.utf8) {
+            let event: HookEvent
+            switch name {
+            case "SessionStart": event = .subagentStart
+            case "PreInvocation" where source["invocationNum"]?.integer == 0: event = .subagentStart
+            case "Stop": event = .subagentStop
+            default: throw BridgeError.ignoredEvent
+            }
+            return try HookEnvelopeV1.projected(["session_id": .string(root), "agent_id": .string(child),
+                "hook_event_name": .string(event.rawValue)], agent: .antigravity, observedAtMs: observed, terminal: nil)
+        }
+
         let event: HookEvent
         var fields: [String: JSONValue] = [:]
         switch name {
@@ -45,7 +59,8 @@ public enum AntigravityEventAdapter {
         case "Stop":
             // Antigravity sends no turn ID; SessionStore applies its failure to the current turn, as it does Stop.
             let reason = source["terminationReason"]?.string
-            event = reason == "ERROR" ? .stopFailure : .stop
+            let failures = ["ERROR", "MAX_INVOCATIONS", "MAX_FORCED_INVOCATIONS", "MAX_TOKEN_BUDGET_EXCEEDED"]
+            event = failures.contains(reason ?? "") ? .stopFailure : .stop
         default:
             throw BridgeError.invalidMessage
         }

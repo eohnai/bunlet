@@ -6,7 +6,7 @@ public enum HookEvent: String, Codable, CaseIterable, Sendable {
     case postToolUse = "PostToolUse"
     case stop = "Stop"
     case sessionEnd = "SessionEnd"
-    /// Claude only (decision 0025). Carries `agent_id` so the count can pair starts with stops.
+    /// Carries `agent_id` so the count can pair starts with stops.
     case subagentStart = "SubagentStart"
     case subagentStop = "SubagentStop"
     /// A provider-reported error ending the current turn.

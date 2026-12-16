@@ -6,7 +6,7 @@ summary: Settings shows connection status, recovery guidance and the evidence be
 
 ## Behavior
 
-Settings → Agents shows the same status for Codex, Claude Code, Cursor, Antigravity and OpenCode.
+Settings → Agents shows the same status for Codex, Claude Code, Grok Build (Cursor), Antigravity and OpenCode.
 Selecting a row shows recovery steps, the last event time and separate diagnostics for setup and delivery.
 
 | Status | What it means |
@@ -52,6 +52,9 @@ recovery enables a future warning. Pausing disarms it. The warning clears when t
 - Whether replies to the agent are possible: lifecycle hooks do not prove it.
 
 ## Decisions
+
+- **Recognize the shipping CLI banners.** Normalize `opencode vX.Y.Z` and retain the Grok name on its version
+  to distinguish it from dated Cursor builds. Ignore build comments. A version match alone never proves delivery.
 
 - **Respect quiet time across agents.** Connection warnings use the same inactivity and Focus checks as session alerts. A suppressed warning is consumed so it cannot interrupt later. Settings still shows the issue.
 

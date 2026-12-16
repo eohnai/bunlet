@@ -133,18 +133,6 @@ public enum AntigravityHookPlanner {
         try rejectCollisions(document, helperName: helperName, ownedKey: hookKey)
     }
 
-    static func readBundleVersion(_ bundleURL: URL) -> IntegrationVersionEvidence {
-        let plistURL = bundleURL.appendingPathComponent("Contents/Info.plist")
-        guard let values = try? plistURL.resourceValues(forKeys: [.fileSizeKey]),
-              let size = values.fileSize, size <= 1_048_576,
-              let data = try? Data(contentsOf: plistURL),
-              let plist = try? PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any],
-              let version = plist["CFBundleShortVersionString"] as? String else {
-            return .unavailable(.unreadable)
-        }
-        return Agent.antigravity.isVersion(version) ? .reported(version) : .unavailable(.invalidOutput)
-    }
-
     static func readConfiguration(_ root: [String: Any]) -> IntegrationConfigurationEvidence {
         var seenEvents: Set<String> = []
         var commands = 0

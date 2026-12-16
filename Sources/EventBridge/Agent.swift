@@ -1,7 +1,7 @@
 import Foundation
 
 public enum Agent: String, Codable, CaseIterable, Sendable {
-    /// Cursor, Antigravity and OpenCode are observation only: no local actions or subagent events.
+    /// Cursor, Antigravity and OpenCode are observation only: no local actions.
     case codex, claude, cursor, antigravity, opencode
 
     /// Cursor's app and its CLI both report sessions here, so one name covers both.
@@ -9,7 +9,7 @@ public enum Agent: String, Codable, CaseIterable, Sendable {
         switch self {
         case .codex: "Codex"
         case .claude: "Claude Code"
-        case .cursor: "Cursor"
+        case .cursor: "Grok Build"
         case .antigravity: "Antigravity"
         case .opencode: "OpenCode"
         }
@@ -30,7 +30,8 @@ public enum Agent: String, Codable, CaseIterable, Sendable {
         switch self {
         case .codex: "com.openai.codex"
         case .claude: "com.anthropic.claudefordesktop"
-        case .cursor, .opencode: nil
+        case .cursor: "com.todesktop.230313mzl4w4u92"
+        case .opencode: nil
         case .antigravity: "com.google.antigravity"
         }
     }
@@ -102,6 +103,7 @@ public enum Agent: String, Codable, CaseIterable, Sendable {
                 !part.isEmpty && part.utf8.allSatisfy { (48...57).contains($0) }
             }
         case .cursor:
+            if value.hasPrefix("grok-") { return Agent.opencode.isVersion(String(value.dropFirst(5))) }
             let pieces = value.split(separator: "-", maxSplits: 1, omittingEmptySubsequences: false)
             guard value.utf8.count <= 64, pieces.count == 2 else { return false }
             let date = pieces[0].split(separator: ".", omittingEmptySubsequences: false)

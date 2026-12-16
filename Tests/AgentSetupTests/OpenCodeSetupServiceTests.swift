@@ -36,7 +36,7 @@ struct OpenCodeSetupServiceTests {
         let connected = try await fixture.service.executeAndInspect(.connect, context: fixture.context)
         #expect(connected.change == .installed)
         #expect(connected.inspection.ownership == .owned)
-        #expect(connected.inspection.health.configuration == .recognizedShape(eventCount: 7, commandCount: 1))
+        #expect(connected.inspection.health.configuration == .recognizedShape(eventCount: 10, commandCount: 1))
         let script = try Data(contentsOf: fixture.plugin)
         #expect(String(decoding: script, as: UTF8.self).contains(fixture.context.helperURL.path))
         #expect(try await fixture.service.execute(.connect, context: fixture.context) == .unchanged)

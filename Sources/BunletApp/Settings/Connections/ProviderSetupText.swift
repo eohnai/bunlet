@@ -39,7 +39,7 @@ extension ProviderSetupController {
             switch agent {
             case .codex: return "Install ChatGPT or Codex CLI, then check again."
             case .claude: return "Open Claude’s Code tab once to install its local runtime, then check again. Claude Code CLI also works."
-            case .cursor: return "Install Cursor CLI, then check again."
+            case .cursor: return "Install Grok Build or Cursor, then check again."
             case .antigravity: return "Install Antigravity or its CLI, then check again."
             case .opencode: return "Install OpenCode, then check again."
             }

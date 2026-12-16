@@ -94,6 +94,22 @@ struct IntegrationHealthModelTests {
 // Keep fresh fictional executable launches from competing for the process deadline.
 @Suite(.serialized)
 struct IntegrationHealthProbeTests {
+    @Test func recognizesOpenCodeTwoVersion() async throws {
+        let fixture = try IntegrationHealthFixture()
+        let executable = try fixture.executable("echo 'opencode v2.5.1'")
+        let health = await IntegrationHealthProbe.inspect(agent: .opencode, executableURL: executable,
+                                                          configurationURL: nil, helperURL: nil)
+        #expect(health.version == .reported("2.5.1"))
+    }
+
+    @Test func recognizesGrokVersionWithoutRecordingBuildDetails() async throws {
+        let fixture = try IntegrationHealthFixture()
+        let executable = try fixture.executable("echo 'grok 2.0.21 (fictional, public 2.0.21)'")
+        let health = await IntegrationHealthProbe.inspect(agent: .cursor, executableURL: executable,
+                                                          configurationURL: nil, helperURL: nil)
+        #expect(health.version == .reported("grok-2.0.21"))
+    }
+
     @Test(arguments: Agent.hookShaped)
     func versionProbeBoundsItsProcessAndOutput(agent: Agent) async throws {
         let fixture = try IntegrationHealthFixture()

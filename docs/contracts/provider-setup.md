@@ -15,13 +15,13 @@ trust or changes permissions.
   installation, with clear guidance that hooks may not run. No settings are enabled automatically.
 - Codex writes only hooks.json. Claude lifecycle writes only the hooks subtree in settings.json.
   Both use separately owned command groups, shell-quoted absolute launcher paths and timeout 3s.
-  Cursor writes only `~/.cursor/hooks.json`, with one plain command entry for each of ten events and no timeout. Cursor has
+  Grok Build (Cursor) writes only `~/.cursor/hooks.json`, with one plain command entry for each of ten events and no timeout. Cursor has
   no hook policy that Bunlet can read, so its policy always shows as unverified.
   Antigravity writes only the top-level `"bunlet"` key of `~/.gemini/config/hooks.json`, with four events and a 5s
   timeout. Its other named hooks are preserved byte for byte, and the named hook’s disabled flag blocks setup
   ([0047](../specs/sessions/antigravity-setup.md#decisions)).
   OpenCode writes only `~/.config/opencode/plugins/bunlet.js`, a whole file Bunlet owns, and never `opencode.json`.
-  Connect refuses an existing file of that name. Remove deletes the file only when its bytes match the record, through
+  Connect refuses unowned or edited files. Exact owned predecessors can upgrade. Remove deletes the file only when its bytes match the record, through
   the same journal, so an interrupted deletion finishes on the next run. Its policy also shows as unverified
   ([0048](../specs/sessions/opencode-setup.md#decisions)).
   Each launcher runs the helper of the same name in the copy of Bunlet that started last ([0043](../specs/sessions/codex-setup.md#decisions)).

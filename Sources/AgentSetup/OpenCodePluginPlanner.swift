@@ -22,7 +22,7 @@ public enum OpenCodePluginPlanner {
                     throw HookPlanningFailure.ownershipConflict
                 }
                 try verifyInstalled(current, ownership: record, target: recorded)
-                if recorded.helperPath == input.target.helperPath { return .unchanged }
+                if current == script { return .unchanged }
                 return .update(configuration: script, ownership: try ownership(script, input: input))
             }
             // A file of this name that Bunlet has no record of belongs to someone else.
@@ -58,8 +58,10 @@ public enum OpenCodePluginPlanner {
         let document = try HookConfigurationJSON(data: data)
         let owner = try JSONDecoder().decode(HookSetupOwnership.self, from: data)
         let script = try OpenCodePlugin.source(helper: target.helperPath)
+        guard let saved = owner.groups[pluginKey], owner.groups.count == 1 else { throw HookPlanningFailure.ownershipConflict }
+        let legacy = try OpenCodePlugin.legacyCount(saved, helper: target.helperPath)
         guard document.rawValue(at: [.key("version")]) == Data("1".utf8), owner.version == 1,
-              owner.agent == .opencode, owner.target.sameLocation(as: target), owner.groups == [pluginKey: script],
+              owner.agent == .opencode, owner.target.sameLocation(as: target), saved == script || legacy != nil,
               owner.createdConfiguration, !owner.createdHooksContainer, owner.createdEvents.isEmpty else {
             throw HookPlanningFailure.ownershipConflict
         }
