@@ -37,6 +37,7 @@ enum OpenCodePlugin {
         case "56122bee7af36af6863dd4db66f120715ed66ab5b6bd602d9f74e83e39af11a2": return 6
         case "e4205baeaf139776359a39a8c8c9c7670adf47102a1d7dc7060148bb8c35b960": return 7
         case "70256e4b93bf07ee9af0912d4457ddced0e4f88b8d7d6040fceeee08e726c853": return 10
+        case "0627b01a894402244ea336c10693056a9ee7b7183e4cb378029ee4d8023e7c1d": return 10
         default: return nil
         }
     }
@@ -113,7 +114,7 @@ enum OpenCodePlugin {
             const lookup = (async () => {
               const seen = new Set();
               let current = id;
-              while (current && !seen.has(current) && seen.size < 32) {
+              while (!expired && current && !seen.has(current) && seen.size < 32) {
                 seen.add(current);
                 try {
                   const session = await ctx.session.get({ sessionID: current });

@@ -27,11 +27,23 @@ struct OpenCodePluginEventTests {
         emit("again", "session.execution.failed");
         emit("leaf", "session.execution.succeeded");
         emit("cycle", "session.execution.succeeded");
+        emit("slow", "session.created", {parentID: "known"});
+        const calls = [];
+        let rejectSlow;
         const cleanup = await plugin.setup({
-          session: {get: async ({sessionID}) => ({parentID: parents[sessionID]})},
+          session: {get: async ({sessionID}) => {
+            calls.push(sessionID);
+            if (sessionID === "slow") return new Promise((_, reject) => { rejectSlow = reject; });
+            return {parentID: parents[sessionID]};
+          }},
           event: {subscribe: () => inputs}
         });
-        await new Promise(resolve => setTimeout(resolve, 400));
+        await new Promise(resolve => setTimeout(resolve, lookupLimitMs + 100));
+        rejectSlow(new Error("late rejection"));
+        await new Promise(resolve => setImmediate(resolve));
+        assert.ok(!calls.includes("known"), "expired lookup requested another ancestor");
+        assert.deepEqual(events.filter(e => e.session_id === "known"),
+          [{session_id: "known", hook_event_name: "SubagentStart", agent_id: "slow"}]);
         await cleanup();
         const rows = id => events.filter(e => e.session_id === id);
         for (const id of ["first", "second"]) {
@@ -41,7 +53,7 @@ struct OpenCodePluginEventTests {
         assert.deepEqual(rows("again").map(e => e.hook_event_name), ["Stop", "StopFailure"]);
         assert.deepEqual(rows("root"), [{session_id: "root", hook_event_name: "SubagentStop", agent_id: "leaf"}]);
         assert.equal(rows("cycle").length, 1);
-        assert.equal(events.length, 7);
+        assert.equal(events.length, 8);
         """#
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/usr/bin/env")
