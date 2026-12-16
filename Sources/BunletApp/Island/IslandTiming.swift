@@ -8,12 +8,13 @@ struct IslandTiming {
         var pointerInside: Bool
         var expanded = false
         var editingText = false
+        var answering = false
         var collapseOnLeave = true
         /// Nil when opening requires a click.
         var hoverDelay: Duration?
 
         var closesOnLeave: Bool {
-            IslandDismissal.closesOnLeave(expanded: expanded, pointerInside: pointerInside,
+            !answering && IslandDismissal.closesOnLeave(expanded: expanded, pointerInside: pointerInside,
                                           editingText: editingText, collapseOnLeave: collapseOnLeave)
         }
     }
@@ -76,7 +77,7 @@ struct IslandTiming {
         case .closeAfterLeave:
             input.closesOnLeave ? [.close(restoreFocus: true)] : []
         case .closeAfterAlert:
-            input.expanded && !input.pointerInside && !input.editingText ? [.close(restoreFocus: true)] : []
+            input.expanded && !input.pointerInside && !input.editingText && !input.answering ? [.close(restoreFocus: true)] : []
         }
     }
 

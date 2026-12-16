@@ -24,15 +24,21 @@ struct AllowAlwaysTests {
         #expect(!notArray.canAllowAlways)
     }
 
-    /// Questions go to the terminal: neither Claude callback for `AskUserQuestion` holds the hook for Bunlet.
+    /// Only the tool hook can carry a question. Consent is enforced at intake.
     @Test(arguments: ["PreToolUse", "PermissionRequest"])
-    func claudeQuestionsAreNotHeld(event: String) throws {
+    func claudeQuestionsUseOnlyTheToolHook(event: String) throws {
         let raw = Data("""
         {"session_id":"s1","prompt_id":"p1","hook_event_name":"\(event)","tool_name":"AskUserQuestion",
          "tool_use_id":"t1","tool_input":{"questions":[{"question":"Pick","header":"h","options":[
          {"label":"x","description":"d"},{"label":"y","description":"d"}]}]}}
         """.utf8)
-        #expect(try ClaudeHookActionAdapter.offer(raw: raw, nowMs: now) == nil)
+        let offer = try ClaudeHookActionAdapter.offer(raw: raw, nowMs: now)
+        if event == "PreToolUse" {
+            #expect(offer?.kind == .question)
+            #expect(offer?.questions.first?.question == "Pick")
+        } else {
+            #expect(offer == nil)
+        }
     }
 
     /// Follow-ups are answered in Claude Code, so a finished turn is never held open for Bunlet.

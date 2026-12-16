@@ -55,7 +55,7 @@ enum ActionHookRunner {
             let fd = try ActionSocketIO.connect(endpoint: endpoint)
             defer { close(fd) }
             try ActionSocketIO.write(fd, frame: ActionProtocol.frame(offer))
-            let frame = try ActionSocketIO.read(fd, timeoutMs: ActionSocketIO.waitMs)
+            let frame = try ActionSocketIO.read(fd, timeoutMs: ActionProtocol.lifetimeNs(for: offer.kind) / 1_000_000)
             let decision = try ActionProtocol.decode(frame, as: ActionDecision.self)
             guard let output = try makeOutput(decision, offer) else { return }
             try ActionSocketIO.writeProviderOutput(output)

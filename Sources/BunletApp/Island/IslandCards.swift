@@ -96,27 +96,34 @@ private struct IslandButtonBody<Label: View>: View {
     }
 }
 
-/// Splits a row's waiting requests into approvals Bunlet can answer and requests answered in the terminal.
+/// Only the island can present question forms. Other surfaces retain their navigation fallback.
 /// Only a verified offer for this session replaces its terminal line.
 struct SessionRowActions {
     let terminal: [SessionRequest]
     let approvals: [ActionSnapshot]
+    let questions: [ActionSnapshot]
 
     /// Phases worth showing. An offer that expired, was cancelled or became unavailable (for example after the
     /// user answered in the terminal) leaves the row, which falls back to its terminal line or normal state.
     static let shownPhases: Set<ActionPhase> = [.available, .sending, .helperAcknowledged, .uncertain]
 
-    init(session: SessionSnapshot, offers: [ActionSnapshot]) {
+    init(session: SessionSnapshot, offers: [ActionSnapshot], canAnswerQuestions: Bool = false) {
+        questions = canAnswerQuestions ? offers.filter { action in
+            action.offer.kind == .question && action.phase == .available &&
+                SessionKey(agent: action.offer.provider, sessionID: action.offer.sessionID) == session.key &&
+                session.pendingRequests.contains { $0.eventID == action.observedRequestID }
+        } : []
         approvals = offers.filter {
             $0.offer.kind == .permission && Self.shownPhases.contains($0.phase) &&
-                $0.offer.provider == session.key.agent && $0.offer.sessionID == session.key.sessionID
+                SessionKey(agent: $0.offer.provider, sessionID: $0.offer.sessionID) == session.key
         }
         let available = Set(approvals.filter { $0.phase == .available }.compactMap(\.observedRequestID))
-        terminal = session.pendingRequests.filter { !available.contains($0.eventID) }
+        let questionIDs = Set(questions.compactMap(\.observedRequestID))
+        terminal = session.pendingRequests.filter { !available.contains($0.eventID) && !questionIDs.contains($0.eventID) }
     }
 
     /// The row keeps its amber border while the user can still act on a request.
-    var waiting: Bool { !terminal.isEmpty || approvals.contains { $0.phase == .available } }
+    var waiting: Bool { !questions.isEmpty || !terminal.isEmpty || approvals.contains { $0.phase == .available } }
 }
 
 /// A waiting request Bunlet cannot answer. Clicking the row returns to the session, where the user answers it.
@@ -142,5 +149,18 @@ struct TerminalRequestLine: View {
         .font(BunletFont.label)
         .lineLimit(1)
         .truncationMode(.middle)
+    }
+}
+
+extension NotchPanelController {
+    /// The approval the shortcuts answer: the selected row's, else the first on the island. Only that row shows
+    /// keycaps. A removed row keeps its request open, but a shortcut must never answer a request the user cannot see.
+    static func answerablePermission(_ actions: [ActionSnapshot], visible: [SessionSnapshot],
+                                     selected: SessionKey? = nil) -> ActionSnapshot? {
+        let available = actions.filter { $0.phase == .available && $0.offer.kind == .permission }
+        let order = visible.filter { $0.key == selected } + visible
+        return order.lazy.compactMap { row in
+            available.first { SessionKey(agent: $0.offer.provider, sessionID: $0.offer.sessionID) == row.key }
+        }.first
     }
 }

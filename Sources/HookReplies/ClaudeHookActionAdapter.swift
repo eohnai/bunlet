@@ -16,19 +16,23 @@ public enum ClaudeHookActionAdapter {
         let toolID = string("tool_use_id")
         let input = document.rawValue(at: [.key("tool_input")])
         let kind: LocalActionKind
+        var questions: [ActionQuestion] = []
         switch event {
         case "PermissionRequest":
-            // AskUserQuestion is answered in the terminal, never approved as a command.
+            // Only PreToolUse can answer a question.
             guard tool != "AskUserQuestion", input?.first == 123 else { return nil }
             kind = .permission
-        // `AskUserQuestion` PreToolUse and Stop return no offer, so the hook exits at once without holding Claude.
-        // Questions and follow-ups are answered in Claude's own terminal or app.
+        case "PreToolUse":
+            guard tool == "AskUserQuestion", let input, input.count <= ActionProtocol.inputLimit,
+                  let parsed = try? ActionProtocol.questions(from: input) else { return nil }
+            questions = parsed
+            kind = .question
         default: return nil
         }
         let suggestions = kind == .permission ? document.rawValue(at: [.key("permission_suggestions")]) : nil
         var result = ActionOffer(version: 1, id: UUID(), provider: .claude, sessionID: session, turnID: turn,
-            toolUseID: kind == .followUp ? nil : toolID, toolName: kind == .followUp ? nil : tool,
-            kind: kind, capturedAtMs: nowMs, input: kind == .followUp ? nil : input, questions: [])
+            toolUseID: toolID, toolName: tool,
+            kind: kind, capturedAtMs: nowMs, input: input, questions: questions)
         // A malformed or oversized suggestion list only removes "Allow always"; it never blocks the request.
         result.permissionSuggestions = suggestions.flatMap { $0.first == 91 && $0.count <= ActionProtocol.inputLimit ? $0 : nil }
         return ActionProtocol.valid(result, nowMs: nowMs) ? result : nil

@@ -11,6 +11,20 @@ final class ProviderMonitoringModel {
     private(set) var writeIssue: Agent?
     /// Agents whose requests are answered in Bunlet. Claude: local responses. Codex: "Approve in Bunlet" (decision 0025).
     private(set) var actionAgents: Set<Agent>
+    private static let questionKey = "agents.claude.answerQuestions"
+    private(set) var answerQuestions: Bool
+
+    func setAnswerQuestions(_ enabled: Bool) {
+        defaults.set(enabled, forKey: Self.questionKey)
+        answerQuestions = enabled && Self.readQuestions(defaults)
+        onChange(enabledProviders)
+    }
+
+    private static func readQuestions(_ defaults: UserDefaults) -> Bool {
+        guard let saved = defaults.object(forKey: questionKey) as? NSNumber else { return false }
+        return CFGetTypeID(saved) == CFBooleanGetTypeID() && saved.boolValue
+    }
+
     var actionsEnabled: Bool { actionAgents.contains(.claude) }
     private(set) var actionWriteIssue = false
     @ObservationIgnored private let defaults: UserDefaults
@@ -18,6 +32,7 @@ final class ProviderMonitoringModel {
 
     init(defaults: UserDefaults, onChange: @escaping (Set<Agent>) -> Void) {
         self.defaults = defaults
+        answerQuestions = Self.readQuestions(defaults)
         self.onChange = onChange
         // Both default off: Claude needs explicit consent, and Codex approves in its terminal unless chosen otherwise.
         actionAgents = Set(Agent.allCases.filter { agent in

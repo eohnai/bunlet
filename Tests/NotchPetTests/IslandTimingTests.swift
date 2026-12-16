@@ -16,6 +16,19 @@ struct IslandTimingTests {
         }.first)
     }
 
+    @Test func readingAQuestionBlocksPendingDismissalsWithoutTextFocus() throws {
+        var timing = Timing()
+        var input = Timing.Input(pointerInside: false, expanded: true)
+        let leave = try scheduledID(timing.handle(.pointerChanged, input), after: IslandMetrics.leaveCloseDelay)
+        let alert = try scheduledID(timing.handle(.alertShown(openedByAlert: true, answerable: false,
+                                                              reminder: reminder), input), .reminder, after: reminder)
+        input.answering = true
+        #expect(timing.handle(.fired(leave), input).isEmpty)
+        #expect(timing.handle(.fired(alert), input).isEmpty)
+        #expect(timing.handle(.recheckLeave, input).isEmpty)
+        #expect(timing.handle(.outsidePress, input) == [.close(restoreFocus: false)])
+    }
+
     // MARK: Hover-open and leave-to-close
 
     @Test func leavingBeforeTheDelayKeepsTheIslandClosed() throws {

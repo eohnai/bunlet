@@ -2,8 +2,7 @@ import HookReplies
 import Foundation
 import SwiftUI
 
-/// Approval controls for a verified local channel. Questions and follow-ups are answered in the agent's own app or
-/// terminal, so only permission offers render here.
+/// Approval controls only. Verified question offers have a separate island destination.
 struct LocalActionView: View {
     let snapshot: ActionSnapshot
     let controller: LocalActionController

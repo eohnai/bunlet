@@ -35,8 +35,10 @@ When sessions are grouped by project, click a project name to collapse its rows.
 sessions in one list. A new approval or question expands its project. Permission shortcuts act on visible rows only.
 
 You can approve Claude Code requests in the island. Claude still shows its own prompt, so you can answer in either
-place. Choose Bunlet under **Codex approval location** to approve Codex requests in the island too. Questions, and
-requests from other agents, are answered in the agent: click the row to jump there.
+place. Choose Bunlet under **Codex approval location** to approve Codex requests in the island too. Claude Code handles questions by default.
+Enable **Settings → Agents → Claude Code → Local Responses → Answer questions in Bunlet** to answer in the island.
+Choose **Answer in Claude** to return the question immediately. Bunlet can remind you once after five minutes and returns unanswered questions to Claude after 30 minutes. Existing installations need the updated Claude response hook.
+Other agents handle their own questions.
 
 Use the list menu to group sessions by project or agent. Right-click a session to pin, mute or snooze it.
 Open **…** for recent tool activity. Configure per-agent rules under **Settings → Alerts & Sound**.

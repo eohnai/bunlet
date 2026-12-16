@@ -87,7 +87,11 @@ public enum ActionProtocol {
     public static let offerAgeMs: Int64 = 5000
     public static let futureSkewMs: Int64 = 2000
     public static let evidenceWaitNs: UInt64 = 1_000_000_000
-    public static let lifetimeNs: UInt64 = 60_000_000_000
+    public static let questionLifetimeNs = ActionSocketIO.questionWaitMs * 1_000_000
+
+    public static func lifetimeNs(for kind: LocalActionKind) -> UInt64 {
+        kind == .question ? questionLifetimeNs : 60_000_000_000
+    }
     public static let capacity = 32
 
     public static func decode<T: Decodable>(_ data: Data, as type: T.Type) throws -> T {

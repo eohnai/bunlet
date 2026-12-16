@@ -10,6 +10,7 @@ struct NotchSessionCard: View {
     let nowMs: Int64
     let isActive: Bool
     let detailsOpen: Bool
+    var reminderID: UUID? = nil
     var showsProject = true
     var animates = true
     var isPinned = false
@@ -22,6 +23,7 @@ struct NotchSessionCard: View {
     var settings: BunletSettings? = nil
     /// The approval the island's shortcuts answer. Only that approval shows keycaps.
     var shortcutTarget: UUID? = nil
+    var onQuestion: ((UUID) -> Void)?
     @State private var hovering = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -45,10 +47,17 @@ struct NotchSessionCard: View {
     }
 
     var body: some View {
-        let requests = SessionRowActions(session: snapshot, offers: actions?.store.snapshots ?? [])
+        let requests = SessionRowActions(session: snapshot, offers: actions?.store.snapshots ?? [],
+                                         canAnswerQuestions: onQuestion != nil)
         VStack(alignment: .leading, spacing: 8) {
             VStack(alignment: .leading, spacing: 0) {
-                header(terminal: requests.terminal)
+                header(terminal: requests.terminal, hasQuestion: !requests.questions.isEmpty)
+                if let onQuestion {
+                    ForEach(requests.questions) { request in
+                        QuestionPreview(text: request.offer.questions.first?.question ?? "Question",
+                                        reminding: reminderID == request.id) { onQuestion(request.id) }
+                    }
+                }
                 if let actions, !requests.approvals.isEmpty {
                     // Aligned with the text column. Outside the header so a button never returns to the session.
                     VStack(alignment: .leading, spacing: 6) {
@@ -60,6 +69,11 @@ struct NotchSessionCard: View {
                     .padding(.leading, 48)
                     .padding(.trailing, 8)
                     .padding(.bottom, 8)
+                }
+            }
+            .overlay(alignment: .leading) {
+                if !requests.questions.isEmpty {
+                    phaseIcon.padding(.leading, 8).allowsHitTesting(false)
                 }
             }
             .background(rowFill, in: RoundedRectangle(cornerRadius: 10))
@@ -77,18 +91,21 @@ struct NotchSessionCard: View {
         }
     }
 
+    private var phaseIcon: some View {
+        IslandPhaseIcon(status: snapshot.status, failed: snapshot.turnFailed, size: 30, animates: animates)
+    }
+
     // Only the header navigates. Approval buttons and inputs keep their own gestures and focus.
-    private func header(terminal: [SessionRequest]) -> some View {
+    private func header(terminal: [SessionRequest], hasQuestion: Bool) -> some View {
         HStack(alignment: .center, spacing: 10) {
-            IslandPhaseIcon(status: snapshot.status, failed: snapshot.turnFailed,
-                            size: 30, animates: animates)
+            if hasQuestion { Color.clear.frame(width: 30, height: 0) } else { phaseIcon }
             VStack(alignment: .leading, spacing: 3) {
                 headline
                 SessionMetadata(snapshot: snapshot, active: animates, pinned: isPinned, detailsOpen: detailsOpen)
                 if let prompt = NotchPresentation.displayText(snapshot.latestPrompt, cwd: snapshot.projectPath) {
                     Text("You: \(prompt)")
                         .font(BunletFont.label)
-                        .foregroundStyle(isActive ? IslandPalette.secondaryText : IslandPalette.mutedText)
+                        .foregroundStyle(isActive && !hasQuestion ? IslandPalette.secondaryText : IslandPalette.mutedText)
                         .lineLimit(1)
                         .truncationMode(.tail)
                 }
@@ -107,7 +124,8 @@ struct NotchSessionCard: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .padding(.horizontal, 8)
-        .padding(.vertical, 6)
+        .padding(.top, hasQuestion ? 8 : 6)
+        .padding(.bottom, hasQuestion ? 2 : 6)
         .contentShape(RoundedRectangle(cornerRadius: 10))
         .onTapGesture { (onJump ?? onToggleDetails)() }
         .onHover { hovering = $0 }

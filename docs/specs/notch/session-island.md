@@ -98,7 +98,18 @@ row shown in the panel is selected. With every group collapsed, there is no sele
 - An alert that opens the island, or arrives while it is open, restarts the reminder. A request that can be answered in
   Bunlet ends the reminder and stays open. Pointer entry, opening or closing the island by hand, sleep, hiding for the
   pet and stopping the panel also end it. A settings change leaves it running. [Hover timing](#decisions)
-- New alerts never take keyboard focus. Only Open Sessions and Respond do.
+- A verified, unanswered Claude request can briefly reopen the closed island once after five minutes.
+  The selected row says “Claude is still waiting for your answer.” The reminder uses the normal alert
+  duration, makes no sound and respects session quiet settings, automatic expansion and shared macOS Focus.
+  Skip it while the island is open. Keep the pending indicator until the session changes.
+  See [question timing](../actions/local-responses.md#decisions).
+- New alerts never take keyboard focus. Open Sessions and Answer can take focus.
+- **Answer** replaces the list and activity bar with one scrollable question and fixed navigation. The editor
+  keeps the session list width and uses up to 500 points of height. The list height preference is unchanged.
+  Hover and alert timers cannot close the editor. Approval, jump and session-switch shortcuts pause.
+  Number keys and Return become available only when the island is the key window and the user is outside
+  text entry. If another app holds focus, **Enable keyboard** requests it and number hints stay hidden until
+  macOS confirms focus. Escape returns to sessions. An outside click still collapses.
 - Transparent areas pass clicks through to the windows below.
 - Sessions without terminal metadata are listed normally.
 - Views render store snapshots through `NotchPresentation`. Session meaning stays in the store.
@@ -117,6 +128,10 @@ row shown in the panel is selected. With every group collapsed, there is no sele
   from 500 to 800 and notch widths from 0 to 30.
 
 ## Decisions
+
+- **Reuse the island window for questions.** Showing the editor can precede macOS keyboard activation, so the panel delegate controls shortcut availability. A shared container measures the active page so a departing question cannot shrink the background behind the list. Both pages use one width and clip to the animated island outline. Keep focus and hit testing in the panel controller. Track the
+  destination separately from text editing because reading options also needs protection from timers.
+  See [question consent and delivery](../actions/local-responses.md#decisions).
 
 - **Keep one visible order.** Project and agent groups share the same selection, pin set and shortcuts as the flat
   list. Preserve the previous flat or project preference on upgrade. Pending work stays ahead of ordinary pins so

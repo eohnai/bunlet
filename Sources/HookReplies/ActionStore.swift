@@ -40,7 +40,8 @@ public final class ActionStore {
 
     @discardableResult
     public func receive(_ offer: ActionOffer, link: UUID, nowMs: Int64, nowNs: UInt64) -> Bool {
-        guard ActionProtocol.valid(offer, nowMs: nowMs), nowNs <= UInt64.max - Self.historyNs - ActionProtocol.lifetimeNs else { return false }
+        let lifetime = ActionProtocol.lifetimeNs(for: offer.kind)
+        guard ActionProtocol.valid(offer, nowMs: nowMs), nowNs <= UInt64.max - Self.historyNs - lifetime else { return false }
         prune(at: nowNs)
         guard seen[offer.id] == nil, records[offer.id] == nil,
               !records.values.contains(where: { $0.link == link }) else { return false }
@@ -50,7 +51,7 @@ public final class ActionStore {
         }
         seen[offer.id] = nowNs + Self.historyNs
         records[offer.id] = Record(offer: offer, link: link, receivedAtNs: nowNs,
-                                  expiresAtNs: nowNs + ActionProtocol.lifetimeNs)
+                                  expiresAtNs: nowNs + lifetime)
         capacityReached = false
         publish()
         return true
