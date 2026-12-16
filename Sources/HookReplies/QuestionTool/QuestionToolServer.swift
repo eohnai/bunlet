@@ -136,7 +136,8 @@ public final class QuestionToolServer {
         }
         try result(call.id, ["content": [["type": "text", "text": String(decoding: encoded.dropLast(), as: UTF8.self)]]])
         let receipt = ActionWriteReceipt(version: 1, requestID: call.offer.id, decisionID: decision.decisionID, wroteProviderOutput: true)
-        try ActionSocketIO.write(call.socket, frame: ActionProtocol.frame(receipt))
+        // The client already has its result. Losing this receipt must not stop the next call.
+        try? ActionSocketIO.write(call.socket, frame: ActionProtocol.frame(receipt))
     }
 
     private func unavailable(_ id: NSObject) throws {

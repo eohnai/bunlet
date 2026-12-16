@@ -40,7 +40,7 @@ struct OpenCodeFormTests {
           {key:"colors",title:"Colors",type:"multiselect",options:[{label:"Red, green",value:"rg"},{label:"Blue",value:"b"}]},
           {key:"city",title:"City",type:"string"}
         ];
-        const forms = ["ok","stale","closed","cancelled","forged","hidden","conditional","unsupported","idle"].map(id =>
+        const forms = ["ok","stale","closed","answered","resolvedDuringReply","cancelled","forged","hidden","conditional","unsupported","idle"].map(id =>
           ({sessionID:id === "idle" ? "other" : "s", id, title:"Setup", fields:structuredClone(fields),metadata:{private:"private"}}));
         forms.find(f=>f.id==="hidden").fields[0].hidden = true;
         forms.find(f=>f.id==="conditional").fields[1].when = [{}];
@@ -55,8 +55,9 @@ struct OpenCodeFormTests {
             get: async ({formID}) => {
               const form = structuredClone(forms.find(f=>f.id===formID));
               if (reads.has(formID) && formID==="stale") form.fields[0].options[0].value="changed";
+              const resolved = formID==="answered" || (reads.has(formID) && formID==="resolvedDuringReply");
               reads.add(formID);
-              return {...form,state:{type:"pending"}};
+              return {...form,state:{status:resolved ? "answered" : "pending"}};
             },
             reply: async value => replies.push(value)
           }}
@@ -64,7 +65,7 @@ struct OpenCodeFormTests {
         await new Promise(resolve => setImmediate(resolve));
         await cleanup();
         assert.deepEqual(replies,[{sessionID:"s",formID:"ok",answer:{region:"n",colors:["rg","b"],city:"東京"}}]);
-        assert.deepEqual(offers.map(o=>o.id).sort(),["forged","ok","stale"]);
+        assert.deepEqual(offers.map(o=>o.id).sort(),["forged","ok","resolvedDuringReply","stale"]);
         assert.ok(!JSON.stringify(offers).includes("private"));
         assert.ok(!JSON.stringify(observations).includes("North"));
         """#

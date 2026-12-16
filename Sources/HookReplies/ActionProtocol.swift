@@ -200,14 +200,8 @@ public enum ActionProtocol {
                 guard let question = offer.questions.first(where: { $0.question.utf8.elementsEqual(answer.question.utf8) }),
                       !answer.answer.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
                       answer.answer.utf8.count <= answerLimit else { return false }
-                if offer.isToolQuestion {
-            return offer.sessionID == "mcp:" + offer.id.uuidString && offer.toolName == "ask_user" &&
-                offer.toolUseID == nil && offer.turnID == nil && offer.input == nil && validQuestions(offer) &&
-                offer.questions.allSatisfy { $0.allowsCustom && (!$0.options.isEmpty || !$0.multiSelect) }
-        }
-        guard offer.provider != .codex || offer.kind == .permission else { return false }
-        if offer.provider != .claude { return valid(answer, for: question) }
-                return offer.provider == .claude && answer.selectedLabels == nil
+                if offer.provider == .claude { return answer.selectedLabels == nil }
+                return valid(answer, for: question)
             }
         }
     }

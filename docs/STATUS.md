@@ -4,7 +4,7 @@
 
 `feat/actions-local-responses` shares the question editor across five agents. Claude Code and OpenCode use native channels. Codex, Grok Build and Antigravity require opt-in and manual registration of the Bunlet MCP tool.
 The [response spec](specs/actions/local-responses.md) covers agent differences and native handoff.
-The branch is based on [PR #87](https://github.com/eohnai/bunlet/pull/87) at `82bb825`. The combined plugin keeps resumed child grouping and retires approvals at idle while waiting for an explicit result.
+[PR #88](https://github.com/eohnai/bunlet/pull/88) targets main after #87 merged. The combined plugin keeps resumed child grouping and retires approvals at idle while waiting for an explicit result.
 
 ## Next
 
@@ -15,4 +15,4 @@ The branch is based on [PR #87](https://github.com/eohnai/bunlet/pull/87) at `82
 
 ## Blockers
 
-- `command -v opencode` returned no path (exit 1). Real OpenCode consent, reply acceptance and navigation remain unverified.
+- The published draft needs a new CI run after the coverage export fix. Live island interaction and agent client checks remain open.

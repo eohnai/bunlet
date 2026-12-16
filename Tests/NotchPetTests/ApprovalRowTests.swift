@@ -50,6 +50,10 @@ struct ApprovalRowTests {
                 == "Allowed once. Sent. Waiting for the agent to continue.")
         #expect(LocalActionView.status(choice: .deny, phase: .sending) == "Denied. Sending…")
         #expect(LocalActionView.status(choice: .allowAlways, phase: .uncertain)?.hasPrefix("Always allowed. Delivery uncertain") == true)
+        #expect(LocalActionView.status(choice: .approveOnce, phase: .helperAcknowledged, viaPlugin: true)
+                == "Sent to OpenCode plugin. Waiting for OpenCode.")
+        #expect(LocalActionView.status(choice: .approveOnce, phase: .uncertain, viaPlugin: true)
+                == "Delivery uncertain. Check OpenCode before trying again.")
         #expect(LocalActionView.status(choice: nil, phase: .available) == nil)
     }
 

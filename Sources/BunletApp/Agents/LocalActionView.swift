@@ -23,7 +23,7 @@ struct LocalActionView: View {
                         approvalButtons(keycaps: isShortcutTarget).fixedSize(horizontal: true, vertical: false)
                         approvalButtons(keycaps: false)
                     }
-                } else if let status = Self.status(choice: snapshot.choice, phase: snapshot.phase) {
+                } else if let status = Self.status(choice: snapshot.choice, phase: snapshot.phase, viaPlugin: snapshot.offer.provider == .opencode) {
                     Text(status)
                         .font(BunletFont.caption)
                         .foregroundStyle(snapshot.phase == .uncertain ? IslandPalette.attention : IslandPalette.mutedText)
@@ -179,7 +179,15 @@ struct LocalActionView: View {
     // MARK: Status
 
     /// After a click the buttons go, and the row echoes the choice so the user can confirm what was sent.
-    static func status(choice: ActionChoice?, phase: ActionPhase) -> String? {
+    static func status(choice: ActionChoice?, phase: ActionPhase, viaPlugin: Bool = false) -> String? {
+        if viaPlugin {
+            switch phase {
+            case .sending: return "Sending Allow once…"
+            case .helperAcknowledged: return "Sent to OpenCode plugin. Waiting for OpenCode."
+            case .uncertain: return "Delivery uncertain. Check OpenCode before trying again."
+            default: return nil
+            }
+        }
         let chosen = switch choice {
         case .approveOnce: "Allowed once."
         case .allowAlways: "Always allowed."

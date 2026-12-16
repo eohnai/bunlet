@@ -168,7 +168,7 @@ struct QuestionView: View {
 
     private var deliveryFooter: some View {
         HStack(spacing: 6) {
-            Image(systemName: "checkmark.circle.fill")
+            Image(systemName: model.snapshot?.offer.provider == .opencode ? "paperplane.fill" : "checkmark.circle.fill")
                 .imageScale(.large)
                 .opacity(sent ? 1 : 0)
                 .symbolEffect(.bounce, value: sent && !reduceMotion)

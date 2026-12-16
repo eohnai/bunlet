@@ -91,7 +91,8 @@ final class QuestionViewModel {
         switch snapshot?.phase {
         case .sending: "Sending…"
         case .helperAcknowledged:
-            if let count = snapshot?.offer.questions.count, count > 1 { "\(count) answers sent" }
+            if provider == .opencode { "Sent to OpenCode plugin" }
+            else if let count = snapshot?.offer.questions.count, count > 1 { "\(count) answers sent" }
             else { "Answered" }
         case .uncertain: "Delivery uncertain. Check \(agentName) before answering again."
         case .expired: "Time expired. Answer in \(agentName)."

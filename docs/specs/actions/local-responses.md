@@ -64,8 +64,9 @@ has keyboard focus outside the text field. Return advances or submits. Custom te
 **Answer in Claude** or **Answer in OpenCode** closes the pending channel without a reply and attempts to open that session.
 Bunlet can remind once after five minutes. The 30-minute deadline starts at the offer and continues across pages without a countdown. Hiding the island for the detached pet, sleep, disabling
 questions or stopping the island releases unsent questions. A sent reply cannot be recalled or retried.
-The last page stays visible and read-only while sending. After the helper confirms the write, the footer shows a checkmark and **Answered** or the number of answers sent for one second before the island returns
-to sessions. This confirms the send only. Uncertain or expired requests keep their status visible.
+The last page stays visible and read-only while sending. After the helper confirms the write, the island shows a status for one second before returning to sessions.
+OpenCode shows a paper plane and **Sent to OpenCode plugin**. Its approval row waits for OpenCode to resolve the request.
+Other agents show a checkmark and **Answered** or the number of answers sent. This confirms the send only. Uncertain or expired requests keep their status visible.
 
 **Follow-ups.** None. The installed `Stop` group still runs the helper, but Bunlet makes no offer, so a finished turn is
 never held open. Bunlet never types into a terminal pane.
@@ -102,6 +103,9 @@ never held open. Bunlet never types into a terminal pane.
   ([0038](../../ROADMAP.md#replies-while-locked)).
 
 ## Decisions
+
+- **Identify the OpenCode plugin as the recipient.** The helper writes to the plugin before the plugin rechecks the request.
+  OpenCode can resolve the request elsewhere or reject the reply. Only claim delivery to the plugin at this stage. (2026-12-17)
 
 - **Keep tool questions independent of native sessions.** A separate Codex App Server cannot see another server’s active ephemeral thread. MCP calls supply a reply channel without a verified session binding. Use the shared editor and route answers only to the requesting call. This avoids matching sessions by folder or focus. (2026-12-16)
 - **Share the Claude Code editor with OpenCode.** Keep paging, drafts, focus, reminders and handoff consistent. Require independent consent and leave incompatible forms intact in OpenCode. This extends the [original plugin scope](../sessions/opencode-setup.md#decisions). (2026-12-16)

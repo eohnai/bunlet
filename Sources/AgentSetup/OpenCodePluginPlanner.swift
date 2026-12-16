@@ -101,7 +101,8 @@ public enum OpenCodePluginPlanner {
         // Last observation-only build and first approval build, respectively.
         "b2e0b58dc293fa7125029e4fe4ddc8d5798b42c9d9b74fed5371b669acd42831",
         "6ae343788eb243bf255e3c7577d1c8cbfcb3b11c48e70d197494572eee695bc1",
-        "57d5290017720ac727b8ab6e1f607f1a76b5bde23f1d9c0f6ae9606789c7dd2f"
+        "57d5290017720ac727b8ab6e1f607f1a76b5bde23f1d9c0f6ae9606789c7dd2f",
+        "ae7537c59d46d3e28fae49728ed8c09fd7a2cef90bd11f14ab4835b0323f964e"
     ]
 
     private static let legacyHeader = """

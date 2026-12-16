@@ -84,7 +84,7 @@ struct OpenCodeQuestionTests {
         let receipt = ActionWriteReceipt(version: 1, requestID: offer.id, decisionID: decision.decisionID, wroteProviderOutput: true)
         try ActionSocketIO.write(fd, frame: ActionProtocol.frame(receipt))
         for _ in 0..<100 where model.snapshot?.phase == .sending { try await Task.sleep(for: .milliseconds(10)) }
-        #expect(model.status == "3 answers sent")
+        #expect(model.status == "Sent to OpenCode plugin")
         #expect(!model.canAdvance && model.release() == nil)
     }
 
