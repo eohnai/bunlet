@@ -137,6 +137,7 @@ private final class ActionConnection: @unchecked Sendable {
             case .offer:
                 let offer = try ActionProtocol.decode(frame, as: ActionOffer.self)
                 guard ActionProtocol.valid(offer, nowMs: Int64(Date().timeIntervalSince1970 * 1000)) else { throw BridgeError.invalidMessage }
+                timer?.schedule(deadline: .now() + .nanoseconds(Int(ActionProtocol.lifetimeNs(for: offer.kind))))
                 phase = .waiting
                 onOffer(id, offer)
             case .acknowledgement:

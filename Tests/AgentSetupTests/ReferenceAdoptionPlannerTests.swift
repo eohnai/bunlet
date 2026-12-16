@@ -36,6 +36,28 @@ struct ReferenceAdoptionPlannerTests {
         #expect(!ProviderSetupScope.claudeActions.applies(to: .cursor) && !ProviderSetupScope.claudeQuota.applies(to: .codex))
     }
 
+    @Test func upgradeOnlyOwnedClaudeQuestionTimeout() throws {
+        let id = UUID()
+        let helper = "NotchPetActionHook"
+        let location = target(helper, file: "settings.json")
+        let legacy = try HookSetupPlanner.definitions(location.helperPath, agent: .claude, interactive: true, legacy: true)
+        let user = Data(#"{"model":"fictional"}"#.utf8)
+        let installed = try HookGroupEdits.initialConfiguration(user, groups: legacy, helperName: helper)
+        let ownership = try JSONEncoder().encode(HookSetupOwnership(version: 1, agent: .claude, installationID: id,
+            target: location, groups: legacy, createdConfiguration: false, createdHooksContainer: true,
+            createdEvents: legacy.keys.sorted()))
+        let old = input(.claude, version: "2.1.306", configuration: installed, ownership: ownership, helper: helper, id: id)
+        guard case .update(let config, let record) = HookSetupPlanner.plan(old, interactive: true) else {
+            Issue.record("Expected a Claude question timeout upgrade")
+            return
+        }
+        let groups = try JSONDecoder().decode(HookSetupOwnership.self, from: record).groups
+        #expect(groups["PermissionRequest"] == legacy["PermissionRequest"])
+        #expect(groups["Stop"] == legacy["Stop"])
+        #expect(String(decoding: groups["PreToolUse"] ?? Data(), as: UTF8.self).contains("1815"))
+        #expect(try object(config)["model"] as? String == "fictional")
+    }
+
     // MARK: Claude upgrade
 
     @Test func ownedClaudeHooksFromTheSevenEventSetUpgradeInPlace() throws {

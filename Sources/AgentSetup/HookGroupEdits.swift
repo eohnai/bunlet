@@ -103,38 +103,18 @@ public enum HookSetupPlanner {
         } catch { return .conflict(.ownershipConflict) }
     }
 
-    /// Lifecycle events per agent, and the interactive events each agent can answer through Bunlet.
-    static func events(agent: Agent, interactive: Bool) -> [String] {
-        if interactive {
-            // Codex: approvals only (decision 0025). Claude: approvals, AskUserQuestion and Stop feedback.
-            return agent == .codex ? ["PermissionRequest"] : ["PermissionRequest", "PreToolUse", "Stop"]
-        }
-        return HookEvent.lifecycle(for: agent).map(\.rawValue).sorted()
-    }
-
-    static func definitions(_ helper: String, agent: Agent, interactive: Bool) throws -> [String: Data] {
-        let events = events(agent: agent, interactive: interactive)
-        let command = command(helper, agent: agent)
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
-        return try Dictionary(uniqueKeysWithValues: events.map { event in
-            let group = HookManagedGroup(hooks: [HookManagedCommand(type: "command", command: command, timeout: interactive ? 75 : 3)],
-                                         matcher: interactive && event == "PreToolUse" ? "^AskUserQuestion$" : nil)
-            return (event, try encoder.encode(group))
-        })
-    }
-
     static func validatedOwnership(_ data: Data, target: HookSetupTarget, agent: Agent = .codex,
                                    interactive: Bool = false) throws -> HookSetupOwnership {
         try validateTarget(target)
         let document = try HookConfigurationJSON(data: data)
         let owner = try JSONDecoder().decode(HookSetupOwnership.self, from: data)
         let groups = try definitions(target.helperPath, agent: agent, interactive: interactive)
+        let previous = try definitions(target.helperPath, agent: agent, interactive: interactive, legacy: true)
         let keys = ["version", "agent", "installationID", "target", "groups", "createdConfiguration", "createdHooksContainer", "createdEvents"]
         guard Set(document.members(at: []) ?? []) == Set(keys.map(JSONPathComponent.key)),
               Set(document.members(at: [.key("target")]) ?? []) == Set(["configurationPath", "parentDevice", "parentInode", "helperPath"].map(JSONPathComponent.key)),
               document.rawValue(at: [.key("version")]) == Data("1".utf8), owner.version == 1,
-              owner.agent == agent, owner.target.sameLocation(as: target), acceptedGroups(owner.groups, current: groups),
+              owner.agent == agent, owner.target.sameLocation(as: target), acceptedGroups(owner.groups, current: groups) || acceptedGroups(owner.groups, current: previous),
               owner.createdEvents.count == Set(owner.createdEvents).count,
               Set(owner.createdEvents).isSubset(of: Set(owner.groups.keys)),
               !owner.createdHooksContainer || Set(owner.createdEvents) == Set(owner.groups.keys),

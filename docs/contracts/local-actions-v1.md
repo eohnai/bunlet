@@ -13,7 +13,7 @@ Claude Code answers through three hooks:
   changes the permission mode. Provider deny/ask policy still applies.
 - PreToolUse for AskUserQuestion: return the original questions/input plus user answers in updatedInput,
   paired with allow. That allow answers this tool invocation. It is not a persistent permission grant.
-  Bunlet currently makes no question offer, so this hook exits without output and Claude asks in the terminal
+  The receiver closes the question channel without output unless the user opted in and the island is available
   ([local responses](../specs/actions/local-responses.md#decisions)).
 - Stop: an explicitly submitted follow-up is returned as the blocking reason for this waiting Stop
   invocation. It continues the exact existing prompt as hook feedback, not as a new user-role turn.
@@ -53,7 +53,7 @@ descriptions 1024. Follow-up text: at most 8192 bytes. No raw assistant text/tra
 Only main-session callbacks are accepted. Subagent callbacks remain unsupported.
 
 At most 32 connections/offers at once. Initial connect/write/read waits are bounded. The user decision
-window is at most 60 seconds, within a 75-second provider hook timeout. New channels after pause have
+window is 30 minutes for Claude questions and 60 seconds for approvals. Each managed command allows 15 extra seconds. New channels after pause have
 new generations. Pending old sockets are cancelled. Incoming offers never activate a window or take focus.
 Answering never takes keyboard focus.
 
@@ -85,7 +85,7 @@ Replies have not been checked against real Claude Code and Codex requests
 
 Interactive actions use their own setup scope with actions-ownership-v1.json and
 actions-pending-v1.json under the agent's private records directory/writer lock. Its exact
-groups have a 75-second command timeout. PreToolUse matches only AskUserQuestion. Any known pending
+groups use 75 seconds except for the 1,815-second PreToolUse command matching only AskUserQuestion. Setup can upgrade an exact owned 75-second predecessor. Any known pending
 scope recovers before another Claude settings write. Unknown/edited entries remain conflicts.
 
 Claude Code's response hooks are added with a new setup or a manual lifecycle Connect, unless the user has chosen

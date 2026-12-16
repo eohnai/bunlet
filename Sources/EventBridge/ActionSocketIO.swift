@@ -4,11 +4,11 @@ import Foundation
 /// Shared bounded socket primitives; the action protocol never enters the lifecycle event receiver.
 public enum ActionSocketIO {
     public static let frameLimit = 65_536
-    public static let waitMs: UInt64 = 60_000
+    public static let questionWaitMs: UInt64 = 30 * 60 * 1_000
     public static let handshakeMs: UInt64 = 250
 
     public static func read(_ fd: Int32, timeoutMs: UInt64) throws -> Data {
-        try readBounded(fd, limit: frameLimit, until: deadline(after: min(timeoutMs, waitMs)), framed: true)
+        try readBounded(fd, limit: frameLimit, until: deadline(after: min(timeoutMs, questionWaitMs)), framed: true)
     }
 
     public static func write(_ fd: Int32, frame: Data) throws {

@@ -59,23 +59,33 @@ struct NotchSessionView: View {
                 .allowsHitTesting(!expanded)
                 .accessibilityHidden(expanded)
 
-            panelLayer
+            // Measure one persistent container. An outgoing editor must never resize the incoming list.
+            VStack(spacing: 0) { panelLayer }
                 .frame(width: windowState.panelWidth)
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { windowState.panelContentHeight = $0 }
+                .frame(width: windowState.windowWidth, height: windowState.windowHeight, alignment: .top)
+                .mask {
+                    IslandShape(spec: shapeSpec).fill(.white).animation(shapeMotion, value: shapeSpec)
+                }
                 .opacity(expanded ? 1 : 0)
                 .scaleEffect(reduceMotion || expanded ? 1 : 0.96, anchor: .top)
                 .allowsHitTesting(expanded)
                 .accessibilityHidden(!expanded)
         }
         .animation(contentMotion, value: expanded)
-        .phaseAnimator([CGFloat(1), 1.035, 1], trigger: reduceMotion ? 0 : attentionCount) { content, scale in
+        .phaseAnimator([CGFloat(1), 1.035, 1], trigger: reduceMotion || windowState.answering ? 0 : attentionCount) { content, scale in
             content.scaleEffect(scale, anchor: .top)
         } animation: { _ in .spring(response: 0.24, dampingFraction: 0.78) }
         .frame(width: windowState.windowWidth, height: windowState.windowHeight, alignment: .top)
         .foregroundStyle(IslandPalette.primaryText)
         .preferredColorScheme(.dark)
         .onExitCommand {
-            onExpand(false)
-            endInput()
+            if windowState.answering {
+                windowState.destination = .sessions
+            } else {
+                onExpand(false)
+                endInput()
+            }
         }
         .onChange(of: sessions.map(\.key)) { settings?.pins.retain(sessions) }
         .onChange(of: list.rows.map(\.key), initial: true) {
@@ -110,7 +120,31 @@ struct NotchSessionView: View {
         .accessibilityValue("\(sessions.count) observed sessions")
     }
 
-    private var panelLayer: some View {
+    @ViewBuilder private var panelLayer: some View {
+        if case .question(let id) = windowState.destination, let actions {
+            let offer = actions.store.snapshots.first { $0.id == id }?.offer
+            let key = offer.map { SessionKey(agent: $0.provider, sessionID: $0.sessionID) }
+            let card = sessions.first { $0.key == key }.map { NotchPresentation.card(for: $0, among: sessions) }
+            QuestionView(model: QuestionViewModel(id: id, controller: actions),
+                         session: card, otherWaiting: sessions.filter { $0.key != key && !$0.pendingRequests.isEmpty }.count,
+                         windowState: windowState, requestFocus: beginInput,
+                         height: max(0, min(500, windowState.windowHeight - 12) - headerHeight),
+                         back: {
+                             guard windowState.destination == .question(id) else { return }
+                             windowState.destination = .sessions
+                         },
+                         handoff: { key in
+                             windowState.destination = .sessions
+                             if let navigation { jump(to: key, using: navigation) }
+                         })
+                .id(id)
+                .padding(.top, headerHeight)
+        } else {
+            sessionsPanel
+        }
+    }
+
+    private var sessionsPanel: some View {
         VStack(spacing: 0) {
             usageRow
             if let settings, !barItems.isEmpty {
@@ -139,7 +173,6 @@ struct NotchSessionView: View {
             .scrollIndicators(.automatic)
             .frame(height: min(listContentHeight, listMaxHeight))
         }
-        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { windowState.panelContentHeight = $0 }
     }
 
     private var listMaxHeight: CGFloat {
@@ -221,7 +254,7 @@ struct NotchSessionView: View {
             NotchSessionCard(snapshot: snapshot,
                              presentation: NotchPresentation.card(for: snapshot, among: sessions),
                              nowMs: nowMs, isActive: windowState.selectedSession == snapshot.key,
-                             detailsOpen: detailsKey == snapshot.key,
+                             detailsOpen: detailsKey == snapshot.key, reminderID: windowState.reminderID,
                              showsProject: section != .project(snapshot.projectPath ?? ""),
                              animates: expanded && isVisible && !isSleeping,
                              isPinned: settings?.pins.keys.contains(snapshot.key) == true,
@@ -233,7 +266,12 @@ struct NotchSessionView: View {
                              onToggleDetails: {
                                  detailsKey = detailsKey == snapshot.key ? nil : snapshot.key
                                  windowState.selectedSession = snapshot.key
-                             }, actions: actions, settings: settings, shortcutTarget: shortcutTarget)
+                             }, actions: actions, settings: settings, shortcutTarget: shortcutTarget,
+                             onQuestion: { id in
+                                 windowState.selectedSession = snapshot.key
+                                 windowState.destination = .question(id)
+                                 beginInput()
+                             })
             if detailsKey == snapshot.key, let navigation {
                 TerminalNavigationView(controller: navigation, session: snapshot.key)
                     .padding(.horizontal, 8)

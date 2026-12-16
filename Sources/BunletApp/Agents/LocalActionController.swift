@@ -14,17 +14,24 @@ final class LocalActionController: AppFeatureService {
     @ObservationIgnored private var providers: Set<Agent> = []
     @ObservationIgnored private var generation: UUID?
     @ObservationIgnored private var observation: ObservationLoop<[SessionSnapshot]>?
+    @ObservationIgnored private var reminders = QuestionReminder()
+    @ObservationIgnored var remind: ((SessionKey, UUID) -> Void)?
+
     @ObservationIgnored private var timer: DispatchSourceTimer?
     @ObservationIgnored private var runtimeActive = false
     /// Agents the user chose to answer in Bunlet. Offers from any other agent are closed at once, so its own
     /// terminal prompt appears without waiting.
     @ObservationIgnored private var consented: Set<Agent>
 
-    init(store: ActionStore, sessions: SessionStore, endpoint: BridgeEndpoint = .standard, consented: Set<Agent> = []) {
+    @ObservationIgnored private var answerQuestions: Bool
+
+    init(store: ActionStore, sessions: SessionStore, endpoint: BridgeEndpoint = .standard, consented: Set<Agent> = [],
+         answerQuestions: Bool = false) {
         self.store = store
         self.sessions = sessions
         transport = ActionTransport(endpoint: endpoint)
         self.consented = consented
+        self.answerQuestions = answerQuestions
     }
 
     /// Monitored agents that also have consent.
@@ -49,7 +56,7 @@ final class LocalActionController: AppFeatureService {
             for event in batch {
                 switch event {
                 case .offer(let link, let offer):
-                    if !self.store.receive(offer, link: link, nowMs: self.wallMs(), nowNs: self.nowNs()) {
+                    if !self.accepts(offer) || !self.store.receive(offer, link: link, nowMs: self.wallMs(), nowNs: self.nowNs()) {
                         self.transport.close(link: link)
                     }
                 case .receipt(let link, let receipt): self.store.acknowledge(link: link, receipt: receipt)
@@ -98,8 +105,29 @@ final class LocalActionController: AppFeatureService {
         refreshEvidence()
     }
 
-    func setConsent(_ agents: Set<Agent>) {
+    @ObservationIgnored private var islandAvailable = false
+
+    func setIslandAvailable(_ available: Bool) {
+        islandAvailable = available
+        if !available { releaseQuestions() }
+    }
+
+    private func releaseQuestions() {
+        for request in store.snapshots where request.offer.kind == .question &&
+            (request.phase == .available || request.phase == .awaitingEvidence) {
+            cancel(request.id)
+        }
+    }
+
+    func accepts(_ offer: ActionOffer) -> Bool {
+        answering.contains(offer.provider) && (offer.kind == .permission ||
+            (offer.kind == .question && offer.provider == .claude && islandAvailable && answerQuestions))
+    }
+
+    func setConsent(_ agents: Set<Agent>, answerQuestions: Bool = false) {
         consented = agents
+        self.answerQuestions = answerQuestions
+        if !answerQuestions { releaseQuestions() }
         updateAvailability()
         refreshEvidence()
     }
@@ -137,9 +165,12 @@ final class LocalActionController: AppFeatureService {
         timer?.cancel()
         timer = nil
         let current = generation
-        guard let next = store.nextDeadlineNs else { return }
         let now = nowNs()
-        let delay = min(next > now ? next - now : 0, ActionProtocol.lifetimeNs)
+        let reminder = reminders.update(store.snapshots, now: now) { key, id in
+            self.remind?(key, id)
+        }
+        guard let next = [store.nextDeadlineNs, reminder].compactMap({ $0 }).min() else { return }
+        let delay = next > now ? next - now : 0
         let source = DispatchSource.makeTimerSource(queue: .main)
         source.schedule(deadline: .now() + .nanoseconds(Int(delay)), leeway: .milliseconds(5))
         source.setEventHandler { [weak self] in

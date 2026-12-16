@@ -8,14 +8,13 @@ import Usage
 
 @MainActor
 final class NotchPanelController: NSObject, AppFeatureService, NSWindowDelegate {
-    private let panel: NSPanel
+    private let panel: ActionNotchPanel
     private let state = NotchWindowState()
     private var hiddenForPet = false
     private var running = false
     private var playedLaunchSound = false
     private var sleeping = false
     private var displayID: UInt32?
-    private var previousApplication: NSRunningApplication?
     private var subscriptions: Set<AnyCancellable> = []
     private var globalMouseMonitor: Any?
     private var localMouseMonitor: Any?
@@ -86,6 +85,13 @@ final class NotchPanelController: NSObject, AppFeatureService, NSWindowDelegate 
     func start() {
         guard !running else { return }
         running = true
+        actions?.remind = { [weak self] key, id in
+            guard let self, running, !sleeping, !state.expanded, settings.alerts.allowsQuestionReminder(key),
+                  panelRows.contains(where: { $0.key == key }) else { return }
+            showAlert(.attention(key), reminder: true)
+            if openedByAlert { state.reminderID = id }
+        }
+        actions?.setIslandAvailable(!hiddenForPet && !sleeping)
         startedAtNs = DispatchTime.now().uptimeNanoseconds
         let notifications = NotificationCenter.default
         let workspace = NSWorkspace.shared.notificationCenter
@@ -101,12 +107,14 @@ final class NotchPanelController: NSObject, AppFeatureService, NSWindowDelegate 
                     guard let self else { return }
                     if note.name == NSWorkspace.willSleepNotification {
                         self.sleeping = true
+                        self.actions?.setIslandAvailable(false)
                         self.cancelTimers()
                         self.state.setExpanded(false)
                         self.endInput(restore: false)
                         self.updateVisibility()
                     } else {
                         self.sleeping = false
+                        self.actions?.setIslandAvailable(!self.hiddenForPet)
                         self.recover()
                     }
                 }
@@ -166,11 +174,11 @@ final class NotchPanelController: NSObject, AppFeatureService, NSWindowDelegate 
             }
             return consumed ? nil : event
         }
-        settingsObservation = ObservationLoop({ [settings] in
+        settingsObservation = ObservationLoop({ [settings, state] in
             [settings.islandDisplay.rawValue, String(settings.panelMaxHeight), String(settings.panelMaxWidth),
              String(settings.notchWidthExtra), settings.openMode.rawValue, String(settings.hoverDelay),
              String(settings.alwaysHide), String(settings.hideWhenNoSessions), String(settings.hideWhenFullscreen),
-             String(settings.autoHideAtIdle)]
+             String(settings.autoHideAtIdle), String(state.answering)]
         }) { [weak self] _ in self?.settingsChanged() }
         activityObservation = ObservationLoop({ [sessionStore] in sessionStore.lastEventReceiptNs }) { [weak self] _ in
             guard let self, self.settings.autoHideAtIdle else { return }
@@ -207,6 +215,7 @@ final class NotchPanelController: NSObject, AppFeatureService, NSWindowDelegate 
 
     func stop() {
         running = false
+        actions?.setIslandAvailable(false)
         subscriptions.removeAll()
         if let globalMouseMonitor { NSEvent.removeMonitor(globalMouseMonitor) }
         if let localMouseMonitor { NSEvent.removeMonitor(localMouseMonitor) }
@@ -235,14 +244,14 @@ final class NotchPanelController: NSObject, AppFeatureService, NSWindowDelegate 
     }
 
     func show() {
-        hiddenForPet = false
+        setHiddenForPet(false)
         recover()
         if !panel.isVisible { setExpanded(true) }
     }
 
     /// Explicit menu/Settings action, enabling native keyboard navigation without waiting for an alert.
     func openSessions() {
-        hiddenForPet = false
+        setHiddenForPet(false)
         setExpanded(true)
         updateVisibility()
         beginInput()
@@ -250,6 +259,7 @@ final class NotchPanelController: NSObject, AppFeatureService, NSWindowDelegate 
 
     func setHiddenForPet(_ hidden: Bool) {
         hiddenForPet = hidden
+        actions?.setIslandAvailable(running && !hidden && !sleeping)
         state.pillPullDistance = 0
         if !hidden { state.dockHighlight = false }
         if hidden {
@@ -284,23 +294,12 @@ final class NotchPanelController: NSObject, AppFeatureService, NSWindowDelegate 
 
     private func beginInput() {
         guard running, !sleeping, !hiddenForPet, panel.isVisible else { return }
-        if NSWorkspace.shared.frontmostApplication?.processIdentifier != ProcessInfo.processInfo.processIdentifier {
-            previousApplication = NSWorkspace.shared.frontmostApplication
-        }
-        // Incoming observations never call this method.
-        NSApplication.shared.activate(ignoringOtherApps: true)
-        panel.makeKeyAndOrderFront(nil)
+        panel.requestInput()
     }
 
     private func endInput(restore: Bool = true) {
-        let ownedFocus = panel.isKeyWindow && NSWorkspace.shared.frontmostApplication?.processIdentifier == ProcessInfo.processInfo.processIdentifier
-        let previous = previousApplication
-        previousApplication = nil
-        panel.resignKey()
+        panel.endInput(restore: restore)
         state.hasKeyboardFocus = false
-        if restore, ownedFocus, let previous, !previous.isTerminated {
-            _ = previous.activate(options: [])
-        }
     }
 
     func windowDidBecomeKey(_ notification: Notification) {
@@ -310,7 +309,7 @@ final class NotchPanelController: NSObject, AppFeatureService, NSWindowDelegate 
 
     func windowDidResignKey(_ notification: Notification) {
         state.hasKeyboardFocus = false
-        previousApplication = nil
+        panel.previous = nil
         updateHotKeys()
         // The pointer may have left while a text field was being edited. Nothing else rechecks it.
         handleTiming(.recheckLeave)
@@ -399,7 +398,7 @@ final class NotchPanelController: NSObject, AppFeatureService, NSWindowDelegate 
 
     private func windowFrame(on screen: NSScreen) -> CGRect? {
         IslandGeometry.windowFrame(screen: screen.frame, safeTop: screen.safeAreaInsets.top, backingScale: screen.backingScaleFactor,
-                                   panelMaxHeight: settings.panelMaxHeight, panelMaxWidth: settings.panelMaxWidth)
+                                   panelMaxHeight: state.hostingHeight(settings.panelMaxHeight), panelMaxWidth: settings.panelMaxWidth)
     }
 
     /// Opening and closing animate the shape within the same window.
@@ -456,7 +455,7 @@ final class NotchPanelController: NSObject, AppFeatureService, NSWindowDelegate 
                                                   selected: windowState.selectedSession)
             let configuration = enabled + modifier + keys + [permission?.id.uuidString ?? ""]
             let canSwitch = windowState.expanded && visible.count > 1
-            return configuration + [String(canSwitch), String(visible.isEmpty)]
+            return configuration + [String(windowState.answering), String(canSwitch), String(visible.isEmpty)]
         }) { _ in onChange() }
     }
 
@@ -470,6 +469,7 @@ final class NotchPanelController: NSObject, AppFeatureService, NSWindowDelegate 
         bind(.toggleIsland, when: live) { [weak self] in self?.toggleIsland() }
         if let onTogglePet { bind(.togglePet, when: live, action: onTogglePet) }
         // While the panel has keyboard focus its own Escape handling applies.
+        guard !state.answering else { return }
         bind(.collapse, when: open && !state.hasKeyboardFocus) { [weak self] in self?.setExpanded(false) }
         let answerable = open && availablePermission != nil
         bind(.approve, when: answerable) { [weak self] in self?.answerPermission(.approveOnce) }
@@ -489,6 +489,7 @@ final class NotchPanelController: NSObject, AppFeatureService, NSWindowDelegate 
     }
 
     private func focusNextSession() {
+        guard !state.answering else { return }
         let list = state.sessionList(visibleSessions, settings: settings)
         state.selectedSession = list.next(after: state.selectedSession)
     }
@@ -501,24 +502,13 @@ final class NotchPanelController: NSObject, AppFeatureService, NSWindowDelegate 
         Self.answerablePermission(actions?.store.snapshots ?? [], visible: panelRows, selected: state.selectedSession)
     }
 
-    /// The approval the shortcuts answer: the selected row's, else the first on the island. Only that row shows
-    /// keycaps. A removed row keeps its request open, but a shortcut must never answer a request the user cannot see.
-    static func answerablePermission(_ actions: [ActionSnapshot], visible: [SessionSnapshot],
-                                     selected: SessionKey? = nil) -> ActionSnapshot? {
-        let available = actions.filter { $0.phase == .available && $0.offer.kind == .permission }
-        let order = visible.filter { $0.key == selected } + visible
-        return order.lazy.compactMap { row in
-            available.first { SessionKey(agent: $0.offer.provider, sessionID: $0.offer.sessionID) == row.key }
-        }.first
-    }
-
     private func answerPermission(_ choice: ActionChoice) {
-        guard let actions, let request = availablePermission else { return }
+        guard !state.answering, let actions, let request = availablePermission else { return }
         actions.send(request.id, choice: choice)
     }
 
     private func jumpToFocusedSession() {
-        guard let navigation else { return }
+        guard !state.answering, let navigation else { return }
         let key = state.sessionList(visibleSessions, settings: settings).selection(state.selectedSession)
         guard let key, navigation.jump(to: key) else { return }
         setExpanded(false)
@@ -537,7 +527,7 @@ final class NotchPanelController: NSObject, AppFeatureService, NSWindowDelegate 
     private func handleTiming(_ event: IslandTiming.Event) {
         let active = running && !sleeping && !hiddenForPet
         let input = IslandTiming.Input(pointerInside: pointerInside, expanded: state.expanded,
-            editingText: editingText, collapseOnLeave: active && settings.collapseOnMouseLeave,
+            editingText: editingText, answering: state.answering, collapseOnLeave: active && settings.collapseOnMouseLeave,
             hoverDelay: active && settings.openMode == .hover ? settings.hoverOpenDelay : nil)
         for effect in timing.handle(event, input) {
             switch effect {
@@ -569,7 +559,11 @@ final class NotchPanelController: NSObject, AppFeatureService, NSWindowDelegate 
         updateVisibility()
         guard running, let notification = settings.alerts.route(previous: lastSessions, current: sessions,
                                                            sleeping: sleeping, settings: settings) else { return }
-        guard !hiddenForPet,
+        showAlert(notification)
+    }
+
+    private func showAlert(_ notification: IslandNotification, reminder: Bool = false) {
+        guard !hiddenForPet, !state.answering,
               IslandVisibility.allowsAutomaticExpansion(alwaysHide: settings.alwaysHide, expanded: state.expanded,
                                                         revealedByHover: revealedByHover),
               IslandAutoOpen.shouldOpen(notification, sessions: visibleSessions,
@@ -584,7 +578,7 @@ final class NotchPanelController: NSObject, AppFeatureService, NSWindowDelegate 
             openedByAlert = true
         }
         handleTiming(.alertShown(openedByAlert: openedByAlert,
-                                 answerable: notification.isAnswerable(in: actions?.store.snapshots ?? []),
+                                 answerable: !reminder && notification.isAnswerable(in: actions?.store.snapshots ?? []),
                                  reminder: .seconds(settings.reminderSeconds)))
     }
 
@@ -636,9 +630,4 @@ final class NotchPanelController: NSObject, AppFeatureService, NSWindowDelegate 
             self.updateVisibility()
         }
     }
-}
-
-private final class ActionNotchPanel: NSPanel {
-    override var canBecomeKey: Bool { true }
-    override var canBecomeMain: Bool { false }
 }

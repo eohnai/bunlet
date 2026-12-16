@@ -25,7 +25,7 @@ resolve through `AppSettingsPage.fromSaved(_:)`, so Settings reopens the right p
 - **Agents:** one row per agent shows its badge, status dot, status text, chevron, divider and monitoring switch.
   Clicking any agent row drills directly into its connection setup, collapsible **Diagnostics** evidence and lifecycle
   actions (with **All agents** returning to the list). **Check** runs a read-only probe for the selected agent. Claude
-  Code also shows **Usage Limits**, **Local Responses** and, while an old wrapper is left, **Old Status Line**. Codex
+  Code also shows **Usage Limits**, **Local Responses** with a separate [question switch](../actions/local-responses.md#decisions) (off by default) and, while an old wrapper is left, **Old Status Line**. Codex
   shows **Codex approval location**. **Remove all hook configuration** sits below Session Monitoring.
   [Integration health](../sessions/integration-health.md) describes the evidence.
 - **Island & Display:**
