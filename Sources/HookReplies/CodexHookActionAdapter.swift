@@ -48,22 +48,39 @@ public enum CodexHookActionAdapter {
 enum ActionHookRunner {
     static func run(endpoint: BridgeEndpoint,
                     offer makeOffer: (Data, Int64) throws -> ActionOffer?,
-                    output makeOutput: (ActionDecision, ActionOffer) throws -> Data?) {
+                    output makeOutput: (ActionDecision, ActionOffer) throws -> Data?,
+                    handshake: ((Int32) throws -> Void)? = nil) {
         do {
-            let raw = try ActionSocketIO.readHookInput()
-            guard let offer = try makeOffer(raw, Int64(Date().timeIntervalSince1970 * 1000)) else { return }
+            func readOffer() throws -> ActionOffer? {
+                let raw = try ActionSocketIO.readHookInput()
+                return try makeOffer(raw, Int64(Date().timeIntervalSince1970 * 1000))
+            }
+            if let handshake {
+                let fd = try ActionSocketIO.connect(endpoint: endpoint)
+                defer { close(fd) }
+                try handshake(fd)
+                guard let request = try readOffer() else { return }
+                try exchange(fd, request, makeOutput)
+                return
+            }
+            guard let request = try readOffer() else { return }
             let fd = try ActionSocketIO.connect(endpoint: endpoint)
             defer { close(fd) }
-            try ActionSocketIO.write(fd, frame: ActionProtocol.frame(offer))
-            let frame = try ActionSocketIO.read(fd, timeoutMs: ActionProtocol.lifetimeNs(for: offer.kind) / 1_000_000)
-            let decision = try ActionProtocol.decode(frame, as: ActionDecision.self)
-            guard let output = try makeOutput(decision, offer) else { return }
-            try ActionSocketIO.writeProviderOutput(output)
-            let receipt = ActionWriteReceipt(version: 1, requestID: offer.id,
-                decisionID: decision.decisionID, wroteProviderOutput: true)
-            try ActionSocketIO.write(fd, frame: ActionProtocol.frame(receipt))
+            try exchange(fd, request, makeOutput)
         } catch {
-            // No failure path emits a decision, diagnostic content or automatic retry.
+            // Closing before a decision leaves the native prompt available.
         }
+    }
+
+    private static func exchange(_ fd: Int32, _ offer: ActionOffer,
+                                 _ makeOutput: (ActionDecision, ActionOffer) throws -> Data?) throws {
+        try ActionSocketIO.write(fd, frame: ActionProtocol.frame(offer))
+        let frame = try ActionSocketIO.read(fd, timeoutMs: ActionProtocol.lifetimeNs(for: offer.kind) / 1_000_000)
+        let decision = try ActionProtocol.decode(frame, as: ActionDecision.self)
+        guard let output = try makeOutput(decision, offer) else { return }
+        try ActionSocketIO.writeProviderOutput(output)
+        let receipt = ActionWriteReceipt(version: 1, requestID: offer.id,
+            decisionID: decision.decisionID, wroteProviderOutput: true)
+        try ActionSocketIO.write(fd, frame: ActionProtocol.frame(receipt))
     }
 }

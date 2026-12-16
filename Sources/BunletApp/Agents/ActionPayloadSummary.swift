@@ -18,6 +18,11 @@ struct ActionPayloadSummary: Equatable {
         guard let dictionary = object as? [String: Any] else {
             return ActionPayloadSummary(label: nil, headline: nil, note: nil, rawJSON: raw)
         }
+        if toolName == "Permission", let action = dictionary["action"] as? String,
+           let resources = dictionary["resources"] as? [String], !resources.isEmpty {
+            let targets = resources.map { String(reflecting: $0) }.joined(separator: ", ")
+            return ActionPayloadSummary(label: "Permission", headline: action + " " + targets, note: nil, rawJSON: raw)
+        }
         let note = string(in: dictionary, keys: ["description", "reason", "explanation"])
         let candidates: [(label: String, keys: [String])] = [
             ("Command", ["command", "cmd", "script"]),

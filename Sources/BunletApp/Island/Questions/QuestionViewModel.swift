@@ -1,3 +1,4 @@
+import EventBridge
 import Foundation
 import HookReplies
 import Observation
@@ -8,16 +9,27 @@ import SessionState
 @Observable
 final class QuestionViewModel {
     let id: UUID
+    private let origin: Agent?
     private let controller: LocalActionController
     private(set) var page = 0
 
     init(id: UUID, controller: LocalActionController) {
         self.id = id
         self.controller = controller
+        origin = controller.store.snapshots.first { $0.id == id }?.offer.provider
     }
 
     var snapshot: ActionSnapshot? {
         controller.store.snapshots.first { $0.id == id && $0.offer.kind == .question }
+    }
+
+    private var provider: Agent? { origin ?? snapshot?.offer.provider }
+    var agentName: String { provider?.displayName ?? "the agent" }
+
+    var isToolQuestion: Bool { snapshot?.offer.isToolQuestion == true }
+    var handoffTitle: String {
+        if isToolQuestion { return "Ask in " + agentName }
+        return provider == .claude ? "Answer in Claude" : "Answer in " + agentName
     }
 
     var current: ActionQuestion? {
@@ -54,7 +66,7 @@ final class QuestionViewModel {
     }
 
     func edit(_ text: String, for question: ActionQuestion) {
-        guard current == question else { return }
+        guard current == question, question.allowsCustom else { return }
         controller.store.setAnswer(text, question: question.question, for: id)
     }
 
@@ -71,6 +83,7 @@ final class QuestionViewModel {
     func release() -> SessionKey? {
         guard let request = snapshot, request.phase == .available else { return nil }
         controller.cancel(id)
+        guard !request.offer.isToolQuestion else { return nil }
         return SessionKey(agent: request.offer.provider, sessionID: request.offer.sessionID)
     }
 
@@ -80,9 +93,9 @@ final class QuestionViewModel {
         case .helperAcknowledged:
             if let count = snapshot?.offer.questions.count, count > 1 { "\(count) answers sent" }
             else { "Answered" }
-        case .uncertain: "Delivery uncertain. Check Claude Code before answering again."
-        case .expired: "Time expired. Answer in Claude Code."
-        default: "This question is no longer available. Check Claude Code."
+        case .uncertain: "Delivery uncertain. Check \(agentName) before answering again."
+        case .expired: "Time expired. Answer in \(agentName)."
+        default: "This question is no longer available. Check \(agentName)."
         }
     }
 }

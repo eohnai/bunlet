@@ -9,19 +9,21 @@ import Observation
 final class ProviderMonitoringModel {
     private(set) var enabledProviders: Set<Agent>
     private(set) var writeIssue: Agent?
-    /// Agents whose requests are answered in Bunlet. Claude: local responses. Codex: "Approve in Bunlet" (decision 0025).
+    /// Providers with explicit permission to answer requests locally.
     private(set) var actionAgents: Set<Agent>
-    private static let questionKey = "agents.claude.answerQuestions"
-    private(set) var answerQuestions: Bool
+    private(set) var questionAgents: Set<Agent>
 
-    func setAnswerQuestions(_ enabled: Bool) {
-        defaults.set(enabled, forKey: Self.questionKey)
-        answerQuestions = enabled && Self.readQuestions(defaults)
+    func setAnswerQuestions(_ enabled: Bool, for agent: Agent) {
+        defaults.set(enabled, forKey: Self.questionKey(agent))
+        if enabled && Self.readQuestions(defaults, agent) { questionAgents.insert(agent) }
+        else { questionAgents.remove(agent) }
         onChange(enabledProviders)
     }
 
-    private static func readQuestions(_ defaults: UserDefaults) -> Bool {
-        guard let saved = defaults.object(forKey: questionKey) as? NSNumber else { return false }
+    private static func questionKey(_ agent: Agent) -> String { "agents.\(agent.rawValue).answerQuestions" }
+
+    private static func readQuestions(_ defaults: UserDefaults, _ agent: Agent) -> Bool {
+        guard let saved = defaults.object(forKey: questionKey(agent)) as? NSNumber else { return false }
         return CFGetTypeID(saved) == CFBooleanGetTypeID() && saved.boolValue
     }
 
@@ -32,12 +34,12 @@ final class ProviderMonitoringModel {
 
     init(defaults: UserDefaults, onChange: @escaping (Set<Agent>) -> Void) {
         self.defaults = defaults
-        answerQuestions = Self.readQuestions(defaults)
+        questionAgents = Set(Agent.allCases.filter { Self.readQuestions(defaults, $0) })
         self.onChange = onChange
-        // Both default off: Claude needs explicit consent, and Codex approves in its terminal unless chosen otherwise.
+        // Connecting Claude can grant consent separately. Other agents require an explicit choice.
         actionAgents = Set(Agent.allCases.filter { agent in
-            (defaults.object(forKey: Self.actionsKey(agent)) as? NSNumber)
-                .map { CFGetTypeID($0) == CFBooleanGetTypeID() && $0.boolValue } ?? false
+            guard agent.supportsApprovals, let saved = defaults.object(forKey: Self.actionsKey(agent)) as? NSNumber else { return false }
+            return CFGetTypeID(saved) == CFBooleanGetTypeID() && saved.boolValue
         })
         let consent = defaults.object(forKey: "agentMonitoringEnabled") as? NSNumber
         // Agents start on (decision 0023). An earlier saved global choice, and any per-provider choice, still wins.
@@ -54,6 +56,7 @@ final class ProviderMonitoringModel {
     func isEnabled(_ agent: Agent) -> Bool { enabledProviders.contains(agent) }
 
     func setActionsEnabled(_ enabled: Bool, for agent: Agent = .claude) {
+        guard agent.supportsApprovals else { return }
         if !enabled {
             actionAgents.remove(agent)
             onChange(enabledProviders)

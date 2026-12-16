@@ -34,11 +34,19 @@ bring Claude Desktop forward or select a terminal pane when the agent reports on
 When sessions are grouped by project, click a project name to collapse its rows. Use the list button to see all
 sessions in one list. A new approval or question expands its project. Permission shortcuts act on visible rows only.
 
-You can approve Claude Code requests in the island. Claude still shows its own prompt, so you can answer in either
-place. Choose Bunlet under **Codex approval location** to approve Codex requests in the island too. Claude Code handles questions by default.
-Enable **Settings → Agents → Claude Code → Local Responses → Answer questions in Bunlet** to answer in the island.
-Choose **Answer in Claude** to return the question immediately. Bunlet can remind you once after five minutes and returns unanswered questions to Claude after 30 minutes. Existing installations need the updated Claude response hook.
-Other agents handle their own questions.
+Open **Settings → Agents**, select an agent and look under **Local Responses**. **Approve in Bunlet** is available
+for Claude Code, Codex and OpenCode. **Allow once** approves the selected request. Use the arrow to return to the agent.
+OpenCode users need to reconnect the plugin and restart OpenCode. Denials stay in OpenCode because rejecting one
+request can reject others in the same session. Grok Build and Antigravity handle approvals in their own apps.
+
+For Claude Code or OpenCode, turn on **Approve in Bunlet** and **Answer questions in Bunlet** under **Local Responses**.
+Each agent has its own switch. Choose **Answer** to use the island, or **Answer in Claude** or **Answer in OpenCode**
+to return to the session. Bunlet can remind you once after five minutes and closes unanswered questions after 30 minutes.
+OpenCode keeps its native prompt available, including for forms the island cannot display. Existing Claude installations
+need the updated response hook. For Codex, Grok Build and Antigravity, enable **Answer questions in Bunlet** and choose
+**Copy MCP configuration**. Merge the bunlet entry into the file shown in Settings, preserving existing servers.
+Restart the agent and ask it to use Bunlet’s `ask_user` tool. Only questions sent through the tool reach Bunlet.
+Native prompts stay in the agent.
 
 Use the list menu to group sessions by project or agent. Right-click a session to pin, mute or snooze it.
 Open **…** for recent tool activity. Configure per-agent rules under **Settings → Alerts & Sound**.

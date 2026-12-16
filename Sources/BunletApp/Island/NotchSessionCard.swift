@@ -68,7 +68,7 @@ struct NotchSessionCard: View {
                         VStack(alignment: .leading, spacing: 8) {
                             ForEach(requests.questions) { request in
                                 QuestionPreview(text: request.offer.questions.first?.question ?? "Question",
-                                                count: request.offer.questions.count,
+                                                count: request.offer.questions.count, agentName: request.offer.provider.displayName,
                                                 reminding: reminderID == request.id) { onQuestion(request.id) }
                             }
                         }
@@ -80,7 +80,7 @@ struct NotchSessionCard: View {
                         VStack(alignment: .leading, spacing: 8) {
                             ForEach(requests.approvals) { action in
                                 LocalActionView(snapshot: action, controller: actions, settings: settings,
-                                                isShortcutTarget: action.id == shortcutTarget)
+                                                isShortcutTarget: action.id == shortcutTarget, onOpen: onJump)
                             }
                         }
                         .padding(.top, 8)
@@ -138,7 +138,7 @@ struct NotchSessionCard: View {
                     .truncationMode(.tail)
             }
             ForEach(terminal, id: \.eventID) { request in
-                TerminalRequestLine(request: request, opensSession: onJump != nil)
+                TerminalRequestLine(request: request, agent: snapshot.key.agent, opensSession: onJump != nil)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)

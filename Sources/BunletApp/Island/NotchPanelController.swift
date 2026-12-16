@@ -33,6 +33,7 @@ final class NotchPanelController: NSObject, AppFeatureService, NSWindowDelegate 
     private var revealedByHover = false
     /// True while the open island was opened by an alert rather than by the user. Only such an island closes on a reminder.
     private var openedByAlert = false
+    private var questionObservation: ObservationLoop<[UUID]>?
     private var activityObservation: ObservationLoop<UInt64?>?
     private var notificationObservation: ObservationLoop<[SessionSnapshot]>?
     private var lastSessions: [SessionSnapshot] = []
@@ -87,9 +88,20 @@ final class NotchPanelController: NSObject, AppFeatureService, NSWindowDelegate 
         running = true
         actions?.remind = { [weak self] key, id in
             guard let self, running, !sleeping, !state.expanded, settings.alerts.allowsQuestionReminder(key),
-                  panelRows.contains(where: { $0.key == key }) else { return }
+                  panelRows.contains(where: { $0.key == key }) || actions?.toolQuestions.contains(where: { $0.id == id }) == true else { return }
             showAlert(.attention(key), reminder: true)
             if openedByAlert { state.reminderID = id }
+        }
+        var known = Set<UUID>()
+        questionObservation = ObservationLoop({ [actions] in actions?.toolQuestions.map(\.id) ?? [] }) { [weak self] ids in
+            guard let self, running, !sleeping else { return }
+            updateVisibility()
+            defer { known = Set(ids) }
+            guard let request = actions?.toolQuestions.first(where: { !known.contains($0.id) }) else { return }
+            let key = SessionKey(agent: request.offer.provider, sessionID: request.offer.sessionID)
+            guard settings.alerts.allowsQuestionReminder(key) else { return }
+            settings.play(.actionNeeded)
+            showAlert(.attention(key))
         }
         actions?.setIslandAvailable(!hiddenForPet && !sleeping)
         startedAtNs = DispatchTime.now().uptimeNanoseconds
@@ -226,6 +238,7 @@ final class NotchPanelController: NSObject, AppFeatureService, NSWindowDelegate 
         pointerInside = false
         notificationObservation?.cancel()
         notificationObservation = nil
+        questionObservation?.cancel()
         activityObservation?.cancel()
         activityObservation = nil
         settingsObservation?.cancel()
@@ -344,12 +357,13 @@ final class NotchPanelController: NSObject, AppFeatureService, NSWindowDelegate 
     private func updateVisibility() {
         if running, !sleeping, !hiddenForPet, let screen = preferredScreen(), windowFrame(on: screen) != nil {
             let list = IslandVisibility.ListState(visibleSessions)
+            let waiting = actions?.toolQuestions.isEmpty == false
             visibility = IslandVisibility.evaluate(
                 expanded: state.expanded, alwaysHide: settings.alwaysHide,
                 fullscreenHidden: !state.expanded && settings.hideWhenFullscreen && NotchDisplayLookup.frontAppIsFullscreen(on: screen),
-                noSessionsHidden: settings.hideWhenNoSessions && list.isEmpty,
+                noSessionsHidden: settings.hideWhenNoSessions && list.isEmpty && !waiting,
                 idle: settings.autoHideAtIdle && idleTimeRemaining == 0,
-                waitingForResponse: list.isWaiting
+                waitingForResponse: list.isWaiting || waiting
             )
         } else {
             visibility = .unavailable
@@ -442,23 +456,6 @@ final class NotchPanelController: NSObject, AppFeatureService, NSWindowDelegate 
 
     // MARK: Shortcuts (decision 0021)
 
-    static func observeShortcutInputs(settings: BunletSettings, actions: LocalActionController?,
-                                      sessions: SessionStore, windowState: NotchWindowState,
-                                      onChange: @escaping @MainActor () -> Void) -> ObservationLoop<[String]> {
-        // Typed parts keep the Command Line Tools compiler from timing out on one long expression.
-        ObservationLoop({ () -> [String] in
-            let enabled: [String] = settings.enabledShortcuts.map(\.rawValue).sorted()
-            let modifier: [String] = [settings.shortcutModifier.rawValue]
-            let keys: [String] = BunletSettings.Shortcut.allCases.map { settings.key(for: $0)?.rawValue ?? "" }
-            let visible = windowState.sessionList(settings.visibleSessions(sessions.sessions), settings: settings).rows
-            let permission = answerablePermission(actions?.store.snapshots ?? [], visible: visible,
-                                                  selected: windowState.selectedSession)
-            let configuration = enabled + modifier + keys + [permission?.id.uuidString ?? ""]
-            let canSwitch = windowState.expanded && visible.count > 1
-            return configuration + [String(windowState.answering), String(canSwitch), String(visible.isEmpty)]
-        }) { _ in onChange() }
-    }
-
     /// ⌃I works everywhere. Panel keys exist only while the panel is open, and ⌃Y/⌃N only while
     /// a permission can be answered here, so they don't take keys from the terminal the rest of the time.
     private func updateHotKeys() {
@@ -473,7 +470,7 @@ final class NotchPanelController: NSObject, AppFeatureService, NSWindowDelegate 
         bind(.collapse, when: open && !state.hasKeyboardFocus) { [weak self] in self?.setExpanded(false) }
         let answerable = open && availablePermission != nil
         bind(.approve, when: answerable) { [weak self] in self?.answerPermission(.approveOnce) }
-        bind(.deny, when: answerable) { [weak self] in self?.answerPermission(.deny) }
+        bind(.deny, when: answerable && availablePermission?.offer.canDeny == true) { [weak self] in self?.answerPermission(.deny) }
         bind(.allowAlways, when: answerable && availablePermission?.offer.canAllowAlways == true) { [weak self] in
             self?.answerPermission(.allowAlways)
         }

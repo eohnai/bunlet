@@ -1,21 +1,25 @@
 ---
-summary: Answer Claude Code and Codex approvals from the island through verified local channels. Claude questions are opt-in. Follow-ups stay in the agent.
+summary: Answer Claude Code, Codex and OpenCode approvals from the island through verified local channels. Question replies are opt-in per agent. Follow-ups stay in the agent.
 ---
 
 # Local responses
 
 ## Behavior
 
-Bunlet answers an agent only through a hook that waits for a reply, defined in
-[local actions v1](../../contracts/local-actions-v1.md). The packaged `NotchPetActionHook` holds the agent's request
-open and streams it to the app. `LocalActionController` shows an approval's buttons in its
-[session row](../notch/session-cards.md), rechecks the session, turn and request against current store state when the
+Bunlet answers an agent only through a live hook, plugin or tool channel, defined in
+[local actions v1](../../contracts/local-actions-v1.md). The packaged `NotchPetActionHook` streams an offer to the app. `LocalActionController` shows an approval's buttons in its
+[session row](../notch/session-cards.md), rechecks the session, turn when supplied and request against current store state when the
 user clicks, and writes one reply. Lifecycle events, terminal input and transcripts are never used to respond.
 
-Local question answers require separate Claude consent. Other agents keep their own questions
+Each agent has a separate opt-in for question answers
 ([decisions](#decisions)).
 
-**Approvals.** Claude's `PermissionRequest` and, when **Codex approval location** is Bunlet, Codex's
+**Approvals.** Every agent has a Local Responses section under Settings → Agents. **Approve in Bunlet**
+controls local approvals for Claude Code, Codex and OpenCode. The selected agent's settings show only its offers.
+Grok Build and Antigravity explain where to review requests. The island and floating monitor use the same
+[approval row](../notch/session-cards.md). The arrow releases the local offer and attempts to open that session without sending a decision.
+
+Claude's `PermissionRequest` and, when enabled, Codex's
 `PermissionRequest` show **Allow once** and **Deny** ([0025](#decisions)). **Always allow** appears only when Claude
 sends permission suggestions. Its tooltip names the rule it saves, for example `Bash(git push:*)`. Allow once and Deny
 never change saved permissions. Always allow returns Claude's own suggestions unchanged, which can save a rule in
@@ -24,20 +28,41 @@ Claude Code. Other agent policy still applies. Plan requests use the same contro
 Claude Code still shows its own approval prompt while Bunlet waits, so the user can answer in either place and the
 first answer wins. Codex does not ask in its terminal when Bunlet answers its approvals.
 
+**OpenCode.** Reconnect the [plugin](../sessions/opencode-setup.md) and restart OpenCode to upgrade.
+Local approvals default off. A verified main-session permission shows the action, resources and **Allow once**.
+The native prompt remains available. The plugin rechecks the session-scoped request before replying.
+Denials, permanent rules and unsupported requests stay in OpenCode.
+
 **On by default for Claude Code.** A new Claude Code setup, and a manual **Connect**, also install the response hooks
 unless the user has turned Local Responses on or off before. An existing setup never gains them on its own. Codex
 approvals stay in the terminal until the user chooses Bunlet.
 
-**Questions.** Under Settings → Agents → Claude Code → Local Responses, **Answer questions in Bunlet**
-defaults off. With Claude monitoring and local responses enabled, the island can accept a verified
+**Questions.** Under Settings → Agents → the selected agent → Local Responses, **Answer questions in Bunlet**
+defaults off for each agent. Enable monitoring first. Claude Code and OpenCode also require **Approve in Bunlet**.
+Turning off one agent's question switch releases only its unsent questions.
+
+Claude Code can offer a verified
 `AskUserQuestion` offer from `PreToolUse`. Otherwise it releases the channel so Claude can ask normally.
 A second `PermissionRequest` for that tool never offers an approval.
 
-Choose **Answer** to focus a single request. Its one to four pages support single or multiple choices and
-custom text, which replaces the selected options. A clipped answer blocks submission until corrected.
+OpenCode keeps its native form open. Bunlet supports one to four visible fields with unique questions.
+A plain string accepts typed text. A string with options or a multiselect accepts two to four choices,
+with custom text only when permitted. Conditional, hidden, defaulted, numeric, external and other fields
+that require unsupported validation leave the entire form in OpenCode. A duplicate label within a field
+or a form over the [channel limits](../../contracts/local-actions-v1.md) also stays in OpenCode.
+
+For Codex, Grok Build and Antigravity, choose **Copy MCP configuration** and merge the bunlet entry into the agent’s configuration.
+Restart the agent and ask it to use `ask_user`. The agent decides when to call the tool. Native questions stay in the agent.
+Tool calls show the agent name and a short request ID above the session list. Each call accepts one to four questions,
+with free text or two to four choices and optional multi-select. **Ask in** closes the call and asks the agent
+to repeat the question in the conversation. The agent may end the call early or decline to ask again.
+To uninstall, turn off the toggle and remove the copied entry. Bunlet leaves the agent’s MCP configuration untouched.
+
+Choose **Answer** to focus a single request in the shared editor. Number keys choose options when the island
+has keyboard focus outside the text field. Return advances or submits. Custom text replaces the selected options. A clipped answer blocks submission until corrected.
 **Sessions** or Escape leaves the editor and preserves the in-memory draft until the request ends.
-**Answer in Claude** closes the pending channel without a reply and attempts to open that session.
-The 30-minute deadline starts at the offer and continues across pages without a countdown. Hiding the island for the detached pet, sleep, disabling
+**Answer in Claude** or **Answer in OpenCode** closes the pending channel without a reply and attempts to open that session.
+Bunlet can remind once after five minutes. The 30-minute deadline starts at the offer and continues across pages without a countdown. Hiding the island for the detached pet, sleep, disabling
 questions or stopping the island releases unsent questions. A sent reply cannot be recalled or retried.
 The last page stays visible and read-only while sending. After the helper confirms the write, the footer shows a checkmark and **Answered** or the number of answers sent for one second before the island returns
 to sessions. This confirms the send only. Uncertain or expired requests keep their status visible.
@@ -48,19 +73,25 @@ never held open. Bunlet never types into a terminal pane.
 ## Requirements
 
 - Nothing is sent without an explicit click or shortcut.
-- A request with a missing tool-use ID needs exactly one matching event. Competing or already-answered requests are
+- A native request with a missing tool-use ID needs exactly one matching event. Competing or already-answered requests are
   unavailable.
 - Helper receipt, agent acceptance and the request being resolved are reported separately. Uncertain delivery is never
   replayed.
 - At most 32 open channels and 128 queued delivery events. Overflow closes channels rather than losing identity.
-  Approvals wait at most 60 seconds. Claude questions wait at most 30 minutes.
+  Approvals wait at most 60 seconds. Questions wait at most 30 minutes.
 - Incoming requests never activate the app.
-- Response hooks have their own ownership record. Disconnect turns responses off before removing hooks.
-- Cursor (Grok Build), Antigravity and OpenCode have no local responses. None of them sends an approval event to
-  Bunlet's hooks today.
+- Claude and Codex response hooks have their own ownership record. OpenCode uses its owned plugin. Disconnect turns responses off before removing hooks.
+- Grok Build and Antigravity do not offer a pending permission through the installed hooks.
 
 ## Open work
 
+- [ ] Verify the MCP question tool with real Codex, Grok Build and Antigravity clients, including cancellation and handoff.
+- [x] Share approval controls across agents and support opt-in OpenCode Allow once with a live request recheck.
+- [ ] Verify OpenCode 2 with simultaneous native prompts, handoff, expiry, disconnect and a plugin upgrade.
+- [x] Map OpenCode forms to the existing question editor where the fields and reply types match.
+- [ ] Verify a real OpenCode 2 form with questions off and on, including native resolution, handoff, multi-select values and submission.
+- [ ] Check whether Codex App Server can hand existing sessions' questions to Bunlet with the user's consent.
+- [ ] Recheck Grok Build and Antigravity for native pending requests that support a single, targeted reply.
 - [ ] Confirm a real Codex PermissionRequest accepts both Allow once and Deny replies from Bunlet.
 - [ ] Exercise suggestion-backed Always allow on a real Claude request and check its tooltip names the rule.
 - [ ] Check terminal fallback with questions off, then verify Submit and Answer in Claude with questions on.
@@ -71,6 +102,13 @@ never held open. Bunlet never types into a terminal pane.
   ([0038](../../ROADMAP.md#replies-while-locked)).
 
 ## Decisions
+
+- **Keep tool questions independent of native sessions.** A separate Codex App Server cannot see another server’s active ephemeral thread. MCP calls supply a reply channel without a verified session binding. Use the shared editor and route answers only to the requesting call. This avoids matching sessions by folder or focus. (2026-12-16)
+- **Share the Claude Code editor with OpenCode.** Keep paging, drafts, focus, reminders and handoff consistent. Require independent consent and leave incompatible forms intact in OpenCode. This extends the [original plugin scope](../sessions/opencode-setup.md#decisions). (2026-12-16)
+- **Keep form values in the plugin.** A label may differ from its provider value or contain commas. Pass selected labels as a list and recheck the live field bindings before replying. (2026-12-16)
+
+- **Use one approval workflow across providers.** Keep the settings location, request row, shortcut target and return action consistent. Show each decision only where it has the same effect. (2026-12-16)
+- **Allow once for OpenCode.** [Reject](https://opencode.ai/docs/permissions/) can reject other pending permissions in the session. Leave it in OpenCode so a click on one row can affect only that request. This replaces the [observation-only limit](../sessions/opencode-setup.md#decisions) for verified permissions. (2026-12-16)
 
 - **Keep question waiting bounded and quiet.** Claude cannot show its own prompt while the hook waits.
   A 30-minute limit gives users time to read multiple pages and releases an abandoned request without an answer.

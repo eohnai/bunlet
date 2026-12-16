@@ -3,6 +3,7 @@ import SwiftUI
 struct QuestionPreview: View {
     let text: String
     var count = 1
+    let agentName: String
     let reminding: Bool
     let answer: () -> Void
     @State private var hovering = false
@@ -13,7 +14,7 @@ struct QuestionPreview: View {
         Button(action: answer) {
             HStack(alignment: .center, spacing: 12) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(reminding ? "Claude is still waiting for your answer." : text)
+                    Text(reminding ? "\(agentName) is still waiting for your answer." : text)
                         .font(BunletFont.title)
                         .foregroundStyle(IslandPalette.primaryText)
                         .lineLimit(2)

@@ -9,6 +9,7 @@ struct LocalActionView: View {
     var settings: BunletSettings? = nil
     /// Only the approval the shortcuts answer shows keycaps, so a keycap never promises the wrong row.
     var isShortcutTarget = false
+    var onOpen: (() -> Void)?
     @State private var expanded = false
 
     var body: some View {
@@ -115,10 +116,25 @@ struct LocalActionView: View {
                 .buttonStyle(IslandButtonStyle(kind: .allowAlways))
                 .help(Self.ruleDescription(snapshot.offer.permissionSuggestions))
             }
-            Button { controller.send(snapshot.id, choice: .deny) } label: {
-                actionLabel("Deny", shortcut: keycaps ? .deny : nil)
+            if snapshot.offer.canDeny {
+                Button { controller.send(snapshot.id, choice: .deny) } label: {
+                    actionLabel("Deny", shortcut: keycaps ? .deny : nil)
+                }
+                .buttonStyle(IslandButtonStyle(kind: .deny))
             }
-            .buttonStyle(IslandButtonStyle(kind: .deny))
+            if let onOpen {
+                let title = "Open in " + snapshot.offer.provider.displayName
+                Button {
+                    controller.cancel(snapshot.id)
+                    onOpen()
+                } label: {
+                    Label(title, systemImage: "arrow.up.forward.app")
+                        .labelStyle(.iconOnly)
+                }
+                .buttonStyle(IslandButtonStyle(kind: .jump))
+                .fixedSize()
+                .help(title)
+            }
         }
     }
 

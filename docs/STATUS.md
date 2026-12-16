@@ -2,19 +2,17 @@
 
 ## Now
 
-PRs #83–#86 are merged into main at `39bf3fe`, covering agent integrations, Claude questions and the island redesign.
-[Draft PR #87](https://github.com/eohnai/bunlet/pull/87) on `codex/opencode-event-recovery` adds OpenCode idle handling and resumed child grouping. Local review found and fixed a late rejection that could start another ancestor lookup after the [500 ms budget](specs/sessions/opencode-setup.md#decisions).
-The merged UI still needs a live pass. The running Bunlet process predates the last build and owns both reply and event sockets.
+`feat/actions-local-responses` shares the question editor across five agents. Claude Code and OpenCode use native channels. Codex, Grok Build and Antigravity require opt-in and manual registration of the Bunlet MCP tool.
+The [response spec](specs/actions/local-responses.md) covers agent differences and native handoff.
+The branch is based on [PR #87](https://github.com/eohnai/bunlet/pull/87) at `82bb825`. The combined plugin keeps resumed child grouping and retires approvals at idle while waiting for an explicit result.
 
 ## Next
 
-1. Before merging [#87](https://github.com/eohnai/bunlet/pull/87), reconnect OpenCode in a test setup and verify upgrade, nested sessions and return navigation from a real terminal.
-2. Once no replies are pending, quit the older build and run `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer bash scripts/run.sh`. Check [Claude questions](specs/actions/local-responses.md#open-work), keyboard focus, handoff and approvals across two sessions.
-3. Check the [island](specs/notch/session-island.md#open-work), activity bar, floating monitor, pet docking and light/dark Settings. Verify Antigravity return navigation.
-4. Start new feature work from updated main on a separate branch. Propose [test sessions in Settings](ROADMAP.md#explore-after-that) first so questions and approvals can be previewed without live agents. Get task-list approval before implementation.
-5. Compare session-aware alerts and reachable child requests with the [roadmap priorities](ROADMAP.md#next-up) before choosing the following feature.
+1. Check [OpenCode](specs/sessions/opencode-setup.md#open-work) in a disposable OpenCode 2 setup. Verify reconnect, restart, one-time approval, native and local question answers, multi-select values, handoff, nested sessions, terminal return and removal.
+2. With no pending replies, quit the older build and run `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer bash scripts/run.sh`. Check Claude and Codex approvals, Claude questions, two-session routing and handoff. Verify Grok Build and Antigravity return navigation and native responses.
+3. Review the [island](specs/notch/session-island.md#open-work), floating monitor, activity bar, pet docking and Settings in light and dark appearance.
+4. Verify [question tool](specs/actions/local-responses.md#open-work) setup and delivery in Codex, Grok Build and Antigravity. Check simultaneous calls, cancellation, native fallback and deadlines.
 
 ## Blockers
 
-- `command -v opencode` returned no path (exit 1). Live plugin and terminal checks remain open.
-- Stale: `docs/specs/README.md` says questions stay in the agent. Claude Code questions can be answered in the expanded island when enabled. The [local responses spec](specs/actions/local-responses.md) describes the current behavior.
+- `command -v opencode` returned no path (exit 1). Real OpenCode consent, reply acceptance and navigation remain unverified.

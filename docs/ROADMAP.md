@@ -7,7 +7,14 @@ This is a proposed order for follow-up work. The [feature specs](specs/README.md
 
 ## Next up
 
-### 1. Count Cursor and OpenCode tokens when the source is reliable
+### 1. Keep approvals and questions consistent across agents
+
+Use the same [local response controls](specs/actions/local-responses.md#decisions), session identity checks and handoff
+wherever the agent supports them. Check Codex question
+routing and the available Grok Build and Antigravity permission channels before offering more actions.
+Verify each integration with fictional requests and repeat the supported flows in real sessions.
+
+### 2. Count Cursor and OpenCode tokens when the source is reliable
 
 Start with Cursor, then validate OpenCode separately.
 
@@ -17,7 +24,7 @@ Start with Cursor, then validate OpenCode separately.
 - Check the source against [token counting and privacy rules](specs/telemetry/statistics.md) before expanding coverage.
   A local token count cannot establish the remaining subscription allowance.
 
-### 2. Keep one task together across reviews and subagents
+### 3. Keep one task together across reviews and subagents
 
 Extend [session identity](specs/sessions/session-state.md) only when the agent supplies a reliable parent link.
 
@@ -25,7 +32,7 @@ Extend [session identity](specs/sessions/session-state.md) only when the agent s
 - A child waiting for input must remain reachable even if the parent finishes or its group is collapsed.
   A child finishing must never mark the parent done. Keep unrelated sessions in the same folder separate.
 
-### 3. Make alert suppression specific to the active session
+### 4. Make alert suppression specific to the active session
 
 Use [verified navigation targets](specs/sessions/pane-navigation.md) to distinguish two sessions
 in one terminal. If pane A is visible and pane B needs approval, B should still alert. Test foreground, background

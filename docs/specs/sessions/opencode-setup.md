@@ -1,5 +1,5 @@
 ---
-summary: Bunlet installs, repairs and removes one owned OpenCode plugin file, `~/.config/opencode/plugins/bunlet.js`, and observes OpenCode sessions through it.
+summary: Bunlet installs, repairs and removes one owned OpenCode plugin file, `~/.config/opencode/plugins/bunlet.js`, for session monitoring, opt-in one-time approvals and compatible questions.
 ---
 
 # Connect OpenCode
@@ -30,7 +30,11 @@ The plugin uses [OpenCode 2](https://opencode.ai/docs/build/plugins) and its [ev
   It visits at most 32 sessions within one 500 ms budget and stops on cycles.
 - It runs one helper at a time, so a fast tool's end cannot reach Bunlet before its start. At most 64 events wait. Any
   beyond that are dropped, like any other missed delivery.
-- It catches its own errors and never returns a value to OpenCode, so it cannot change a permission or a reply.
+- The event helper stays silent. For [local approvals and questions](../actions/local-responses.md#decisions), a separate
+  channel uses the sibling `NotchPetActionHook` launcher. OpenCode keeps its own prompt available.
+  Reconnect and restart OpenCode after upgrading the plugin.
+  A new turn, a terminal result, session deletion or plugin shutdown cancels outstanding offers.
+  An idle signal delays the completion announcement but immediately retires pending offers.
 
 `OpenCodeEventAdapter` accepts only the ten shared hook names and keeps the contract's fields. It shows OpenCode's lowercase
 tool names capitalized (`bash` → `Bash`). A failure ends the current turn without forwarding error content.
@@ -49,23 +53,28 @@ running or parsing the script.
   and stays in place. Remove leaves the `plugins` folder.
 - The deletion goes through the same locked, journaled transaction as every other agent. A removal interrupted after
   the file was deleted finishes on the next Check, Connect or Remove.
-- The plugin never forwards tool input or output, form answers, permission details, transcripts or credentials.
+- Observation never includes tool input or output, form answers, permission details, transcripts or credentials.
+  Only the [consented response channel](../../contracts/local-actions-v1.md) sends permission details or visible form questions.
+  The plugin retains field keys and option values. A native answer or cancellation closes the matching form offer.
 
 ## Out of scope
 
-- Sending local answers or approval decisions. Open the session in OpenCode to respond.
+- Incompatible forms, denials and permanent permission changes stay in OpenCode.
 - Quota badges and local token statistics.
 - `XDG_CONFIG_HOME`, project `.opencode/plugins/` folders and the system plugin folder.
 - OpenCode's older plugin form, which exported functions returning `event` and `tool.execute.*` handlers.
 
 ## Open work
 
+- [x] Preserve idle recovery and resumed ancestor grouping with local approvals. Upgrade exact owned copies of either earlier plugin.
 - [ ] Check return navigation from a real terminal session.
 - [ ] Find the OpenCode desktop app's bundle identifier and decide whether to return to it on click.
 
 ## Decisions
 
-- **Surface pending requests while OpenCode handles replies.** The plugin can observe stable IDs without
+- **Retire permission offers at idle.** The 250 ms grace period lets an explicit failure determine the result. A pending approval from that turn must not remain actionable during the wait. (2026-12-16)
+
+- **Surface pending requests while OpenCode handles replies.** (Replaced for [one-time approvals and compatible questions](../actions/local-responses.md#decisions) on 2026-12-16.) The plugin can observe stable IDs without
   collecting form fields, answers or permission resources. Calling the provider reply API would need a
   separately consented response channel and validation of the live request. A notification alone cannot do that.
 

@@ -15,6 +15,9 @@ public struct ActionQuestion: Codable, Equatable, Sendable {
     public let header: String
     public let options: [ActionOption]
     public let multiSelect: Bool
+    // Claude always permits free text. OpenCode specifies it per field.
+    var allowCustom: Bool? = nil
+    public var allowsCustom: Bool { allowCustom ?? true }
 }
 
 public struct ActionOffer: Codable, Equatable, Sendable, Identifiable {
@@ -22,7 +25,7 @@ public struct ActionOffer: Codable, Equatable, Sendable, Identifiable {
     public let id: UUID
     public let provider: Agent
     public let sessionID: String
-    public let turnID: String
+    public let turnID: String?
     public let toolUseID: String?
     public let toolName: String?
     public let kind: LocalActionKind
@@ -33,7 +36,9 @@ public struct ActionOffer: Codable, Equatable, Sendable, Identifiable {
     /// Claude's own `permission_suggestions` array, held only so "Allow always" can echo it back unchanged.
     public var permissionSuggestions: Data? = nil
 
-    public var canAllowAlways: Bool { kind == .permission && permissionSuggestions != nil }
+    public var isToolQuestion: Bool { kind == .question && provider.usesQuestionTool }
+    public var canAllowAlways: Bool { provider == .claude && kind == .permission && permissionSuggestions != nil }
+    public var canDeny: Bool { kind == .permission && (provider == .claude || provider == .codex) }
 }
 
 public enum ActionChoice: String, Codable, Sendable {
@@ -44,7 +49,10 @@ public struct ActionAnswer: Codable, Equatable, Sendable {
     public let question: String
     public let answer: String
 
-    public init(question: String, answer: String) {
+    let selectedLabels: [String]?
+
+    public init(question: String, answer: String, selectedLabels: [String]? = nil) {
+        self.selectedLabels = selectedLabels
         self.question = question
         self.answer = answer
     }
@@ -108,31 +116,52 @@ public enum ActionProtocol {
     }
 
     public static func valid(_ offer: ActionOffer, nowMs: Int64) -> Bool {
-        // Codex offers approvals only (decision 0025); questions and follow-ups stay Claude's.
-        guard offer.version == 1, offer.provider == .claude || (offer.provider == .codex && offer.kind == .permission),
+        guard offer.version == 1, offer.isToolQuestion || offer.provider.supportsApprovals,
               offer.provider == .claude || offer.permissionSuggestions == nil,
               offer.capturedAtMs >= 0, nowMs >= 0, nowMs <= Int64.max - futureSkewMs,
               offer.capturedAtMs <= nowMs + futureSkewMs, nowMs - offer.capturedAtMs <= offerAgeMs,
-              identity(offer.sessionID), identity(offer.turnID),
+              identity(offer.sessionID),
               offer.toolUseID.map(identity) ?? true,
               offer.toolName.map({ !$0.isEmpty && $0.utf8.count <= identityLimit }) ?? true,
               (offer.input?.count ?? 0) <= inputLimit,
               (offer.permissionSuggestions?.count ?? 0) <= inputLimit,
               offer.questions.count <= questionLimit else { return false }
+        if offer.isToolQuestion {
+            return offer.sessionID == "mcp:" + offer.id.uuidString && offer.toolName == "ask_user" &&
+                offer.toolUseID == nil && offer.turnID == nil && offer.input == nil && validQuestions(offer) &&
+                offer.questions.allSatisfy { $0.allowsCustom && (!$0.options.isEmpty || !$0.multiSelect) }
+        }
+        guard offer.provider != .codex || offer.kind == .permission else { return false }
+        if offer.provider == .opencode {
+            switch offer.kind {
+            case .permission: return offer.questions.isEmpty && OpenCodeHookActionAdapter.valid(offer)
+            case .question: return OpenCodeFormAdapter.valid(offer) && validQuestions(offer)
+            case .followUp: return false
+            }
+        }
+        guard let turn = offer.turnID, identity(turn) else { return false }
         if let input = offer.input, (try? HookConfigurationJSON(data: input)) == nil { return false }
         if let suggestions = offer.permissionSuggestions, suggestions.first != 91 { return false }
         switch offer.kind {
         case .permission: return offer.toolName != nil && offer.input != nil && offer.questions.isEmpty
         case .followUp: return offer.toolName == nil && offer.toolUseID == nil && offer.input == nil && offer.questions.isEmpty
         case .question:
-            guard offer.toolName == "AskUserQuestion", offer.toolUseID != nil, offer.input != nil,
-                  !offer.questions.isEmpty, Set(offer.questions.map(\.question)).count == offer.questions.count else { return false }
+            guard offer.toolName == "AskUserQuestion", offer.toolUseID != nil else { return false }
             guard let input = offer.input, (try? questions(from: input)) == offer.questions else { return false }
-            return offer.questions.allSatisfy {
-                !$0.question.isEmpty && $0.question.utf8.count <= answerLimit && $0.header.utf8.count <= labelLimit &&
-                (2...optionLimit).contains($0.options.count) && Set($0.options.map(\.label)).count == $0.options.count &&
-                $0.options.allSatisfy { !$0.label.isEmpty && $0.label.utf8.count <= labelLimit && $0.description.utf8.count <= descriptionLimit }
-            }
+            return validQuestions(offer)
+        }
+    }
+
+    private static func validQuestions(_ offer: ActionOffer) -> Bool {
+        guard !offer.questions.isEmpty, Set(offer.questions.map(\.question)).count == offer.questions.count else { return false }
+        return offer.questions.allSatisfy { question in
+            let options = question.options
+            let textOnly = offer.provider != .claude && options.isEmpty && question.allowsCustom
+            return !question.question.isEmpty && question.question.utf8.count <= answerLimit &&
+                question.header.utf8.count <= labelLimit && (textOnly || (2...optionLimit).contains(options.count)) &&
+                Set(options.map(\.label)).count == options.count && options.allSatisfy {
+                    !$0.label.isEmpty && $0.label.utf8.count <= labelLimit && $0.description.utf8.count <= descriptionLimit
+                }
         }
     }
 
@@ -157,7 +186,8 @@ public enum ActionProtocol {
         if decision.choice == .cancel { return decision.text == nil && decision.answers.isEmpty }
         switch offer.kind {
         case .permission:
-            let allowed = decision.choice == .approveOnce || decision.choice == .deny
+            let allowed = (decision.choice == .approveOnce && offer.provider.supportsApprovals)
+                || (decision.choice == .deny && offer.canDeny)
                 || (decision.choice == .allowAlways && offer.canAllowAlways)
             return allowed && decision.text == nil && decision.answers.isEmpty
         case .followUp:
@@ -167,10 +197,27 @@ public enum ActionProtocol {
             guard decision.choice == .answer, decision.text == nil, decision.answers.count == offer.questions.count,
                   Set(decision.answers.map(\.question)).count == decision.answers.count else { return false }
             return decision.answers.allSatisfy { answer in
-                offer.questions.contains { $0.question.utf8.elementsEqual(answer.question.utf8) } &&
-                    !answer.answer.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && answer.answer.utf8.count <= answerLimit
+                guard let question = offer.questions.first(where: { $0.question.utf8.elementsEqual(answer.question.utf8) }),
+                      !answer.answer.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+                      answer.answer.utf8.count <= answerLimit else { return false }
+                if offer.isToolQuestion {
+            return offer.sessionID == "mcp:" + offer.id.uuidString && offer.toolName == "ask_user" &&
+                offer.toolUseID == nil && offer.turnID == nil && offer.input == nil && validQuestions(offer) &&
+                offer.questions.allSatisfy { $0.allowsCustom && (!$0.options.isEmpty || !$0.multiSelect) }
+        }
+        guard offer.provider != .codex || offer.kind == .permission else { return false }
+        if offer.provider != .claude { return valid(answer, for: question) }
+                return offer.provider == .claude && answer.selectedLabels == nil
             }
         }
+    }
+
+    static func valid(_ answer: ActionAnswer, for question: ActionQuestion) -> Bool {
+        guard let labels = answer.selectedLabels else { return question.allowsCustom }
+        guard !labels.isEmpty, labels.count <= question.options.count,
+              question.multiSelect || labels.count == 1, Set(labels).count == labels.count,
+              answer.answer == labels.joined(separator: ", ") else { return false }
+        return labels.allSatisfy { label in question.options.contains { $0.label.utf8.elementsEqual(label.utf8) } }
     }
 
     private static func identity(_ value: String) -> Bool {

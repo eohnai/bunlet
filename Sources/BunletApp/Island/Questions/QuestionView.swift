@@ -37,7 +37,7 @@ struct QuestionView: View {
                 .onHover { hoveringBack = $0 }
                 .keyboardShortcut(windowState.hasKeyboardFocus ? .cancelAction : nil)
                 Spacer()
-                Text(["Claude Code", session?.folderName, session?.shortSessionID]
+                Text([model.agentName, session?.folderName, session?.shortSessionID ?? (model.isToolQuestion ? String(model.id.uuidString.prefix(6)) : nil)]
                     .compactMap { $0 }.joined(separator: " · "))
                     .font(BunletFont.title).lineLimit(1).truncationMode(.middle)
                 Spacer()
@@ -94,7 +94,7 @@ struct QuestionView: View {
                     .foregroundStyle(IslandPalette.primaryText)
                     .help("Give the island keyboard focus")
                 }
-                Text(question.multiSelect ? "Select all that apply" : "Choose one")
+                Text(question.options.isEmpty ? "Type your answer" : question.multiSelect ? "Select all that apply" : "Choose one")
                     .font(BunletFont.label).foregroundStyle(IslandPalette.secondaryText)
             }
             Text(question.question).font(.system(size: 16, weight: .semibold))
@@ -102,16 +102,18 @@ struct QuestionView: View {
             ForEach(question.options.indices, id: \.self) { index in
                 option(question, index: index)
             }
-            TextField("Or type your own answer", text: Binding(
-                get: { model.customAnswer(for: question) },
-                set: { model.edit($0, for: question) }
-            ), axis: .vertical)
-            .lineLimit(1...4).textFieldStyle(.plain).focused($typing)
-            .disabled(locked)
-            .opacity(locked && model.customAnswer(for: question).isEmpty ? 0.45 : 1)
-            .padding(.horizontal, 12).padding(.vertical, 10)
-            .background(IslandPalette.warmIvory.opacity(typing ? 0.095 : 0.06), in: fieldShape)
-            .overlay(fieldShape.strokeBorder(typing ? IslandPalette.attention.opacity(0.5) : IslandPalette.cardBorder))
+            if question.allowsCustom {
+                TextField(question.options.isEmpty ? "Your answer" : "Or type your own answer", text: Binding(
+                    get: { model.customAnswer(for: question) },
+                    set: { model.edit($0, for: question) }
+                ), axis: .vertical)
+                .lineLimit(1...4).textFieldStyle(.plain).focused($typing)
+                .disabled(locked)
+                .opacity(locked && model.customAnswer(for: question).isEmpty ? 0.45 : 1)
+                .padding(.horizontal, 12).padding(.vertical, 10)
+                .background(IslandPalette.warmIvory.opacity(typing ? 0.095 : 0.06), in: fieldShape)
+                .overlay(fieldShape.strokeBorder(typing ? IslandPalette.attention.opacity(0.5) : IslandPalette.cardBorder))
+            }
             if model.snapshot?.draftWasClipped == true {
                 Text("An answer was shortened. Edit it or choose an option before submitting.")
                     .font(BunletFont.label).foregroundStyle(IslandPalette.attention)
@@ -182,8 +184,8 @@ struct QuestionView: View {
 
     private var footer: some View {
         HStack(spacing: 10) {
-            Button("Answer in Claude") {
-                if let key = model.release() { handoff(key) }
+            Button(model.handoffTitle) {
+                if let key = model.release() { handoff(key) } else { back() }
             }
             .buttonStyle(IslandButtonStyle(kind: .jump)).fixedSize()
             Spacer()

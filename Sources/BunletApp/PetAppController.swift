@@ -23,7 +23,7 @@ final class PetAppController: NSObject, NSApplicationDelegate {
     private let updater = BunletUpdater()
     private let actionStore = ActionStore()
     @ObservationIgnored private lazy var localActions: LocalActionController = LocalActionController(store: actionStore, sessions: sessions, consented: providerMonitoring.actionAgents,
-        answerQuestions: providerMonitoring.answerQuestions)
+        questionAgents: providerMonitoring.questionAgents)
     private(set) var codexSetup: ProviderSetupController?
     private(set) var claudeSetup: ProviderSetupController?
     private(set) var cursorSetup: ProviderSetupController?
@@ -32,7 +32,7 @@ final class PetAppController: NSObject, NSApplicationDelegate {
     @ObservationIgnored private(set) lazy var providerMonitoring: ProviderMonitoringModel = ProviderMonitoringModel(defaults: defaults) { [weak self] enabled in
         guard let self else { return }
         self.agents?.setEnabledProviders(enabled)
-        self.localActions.setConsent(self.providerMonitoring.actionAgents, answerQuestions: self.providerMonitoring.answerQuestions)
+        self.localActions.setConsent(self.providerMonitoring.actionAgents, questionAgents: self.providerMonitoring.questionAgents)
         self.updateAutomaticSetup(enabled)
     }
     @ObservationIgnored private lazy var navigation = TerminalNavigation(defaults: defaults, sessions: sessions)
@@ -240,6 +240,7 @@ final class PetAppController: NSObject, NSApplicationDelegate {
         ProviderSetupController(agent: agent, onConnected: { [weak self] in
             self?.providerMonitoring.setEnabled(true, for: agent)
         }, onPaused: { [weak self] in
+            self?.providerMonitoring.setAnswerQuestions(false, for: agent)
             self?.providerMonitoring.setEnabled(false, for: agent)
         }, onActionsConsent: { [weak self] enabled in
             self?.providerMonitoring.setActionsEnabled(enabled, for: agent)
