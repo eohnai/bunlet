@@ -17,14 +17,24 @@ struct QuestionView: View {
     private var locked: Bool { model.current == nil }
     private var sent: Bool { model.snapshot?.phase == .helperAcknowledged }
     @State private var contentHeight: CGFloat = 320
+    @State private var hoveredOption: Int?
+    @State private var hoveringBack = false
 
     var body: some View {
         VStack(spacing: 0) {
             HStack {
                 Button(action: back) {
                     Label(otherWaiting > 0 ? "Sessions (\(otherWaiting))" : "Sessions", systemImage: "chevron.left")
+                        .foregroundStyle(hoveringBack ? IslandPalette.primaryText : IslandPalette.secondaryText)
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 4)
+                        .background(IslandPalette.warmIvory.opacity(hoveringBack ? 0.10 : 0),
+                                    in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .padding(.leading, -6)
+                .onHover { hoveringBack = $0 }
                 .keyboardShortcut(windowState.hasKeyboardFocus ? .cancelAction : nil)
                 Spacer()
                 Text(["Claude Code", session?.folderName, session?.shortSessionID]
@@ -37,8 +47,8 @@ struct QuestionView: View {
             }
             .font(BunletFont.emphasis)
             .foregroundStyle(IslandPalette.secondaryText)
-            .frame(height: 36)
-            Divider()
+            .frame(height: 38)
+            Rectangle().fill(IslandPalette.divider).frame(height: 1)
             if let question = model.displayedQuestion {
                 ScrollView {
                     form(question)
@@ -47,7 +57,7 @@ struct QuestionView: View {
                 .id(model.page)
                 .scrollBounceBehavior(.basedOnSize)
                 .frame(height: min(contentHeight, max(0, height - 100)))
-                Divider()
+                Rectangle().fill(IslandPalette.divider).frame(height: 1)
                 if locked {
                     deliveryFooter
                 } else {
@@ -59,8 +69,8 @@ struct QuestionView: View {
                     .padding(.vertical, 26)
             }
         }
-        .padding(.horizontal, 20)
-        .padding(.bottom, 10)
+        .padding(.horizontal, 16)
+        .padding(.bottom, 12)
         .task(id: model.snapshot?.phase) {
             guard model.snapshot?.phase == .helperAcknowledged else { return }
             do { try await Task.sleep(for: .seconds(1)) } catch { return }
@@ -70,7 +80,8 @@ struct QuestionView: View {
     }
 
     private func form(_ question: ActionQuestion) -> some View {
-        VStack(alignment: .leading, spacing: 9) {
+        let fieldShape = RoundedRectangle(cornerRadius: 10, style: .continuous)
+        return VStack(alignment: .leading, spacing: 8) {
             HStack {
                 Text(question.header).font(BunletFont.emphasis).foregroundStyle(IslandPalette.attention)
                 Spacer()
@@ -98,22 +109,24 @@ struct QuestionView: View {
             .lineLimit(1...4).textFieldStyle(.plain).focused($typing)
             .disabled(locked)
             .opacity(locked && model.customAnswer(for: question).isEmpty ? 0.45 : 1)
-            .padding(10)
-            .background(IslandPalette.warmIvory.opacity(0.08), in: RoundedRectangle(cornerRadius: 8))
+            .padding(.horizontal, 12).padding(.vertical, 10)
+            .background(IslandPalette.warmIvory.opacity(typing ? 0.095 : 0.06), in: fieldShape)
+            .overlay(fieldShape.strokeBorder(typing ? IslandPalette.attention.opacity(0.5) : IslandPalette.cardBorder))
             if model.snapshot?.draftWasClipped == true {
                 Text("An answer was shortened. Edit it or choose an option before submitting.")
                     .font(BunletFont.label).foregroundStyle(IslandPalette.attention)
             }
         }
         .font(BunletFont.body)
-        .padding(.vertical, 14).padding(.horizontal, 2)
+        .padding(.vertical, 12)
     }
 
     private func option(_ question: ActionQuestion, index: Int) -> some View {
         let item = question.options[index]
         let selected = model.snapshot?.selections[question.question]?.contains(item.label) == true
+        let hovering = hoveredOption == index && !locked
         let accent = sent ? IslandPalette.completed : IslandPalette.attention
-        let shape = RoundedRectangle(cornerRadius: 9)
+        let shape = RoundedRectangle(cornerRadius: 10, style: .continuous)
         return Button {
             typing = false
             model.select(item, for: question)
@@ -136,12 +149,16 @@ struct QuestionView: View {
                     .accessibilityHidden(!shortcutsReady)
             }
             .multilineTextAlignment(.leading)
-            .padding(11)
-            .background(IslandPalette.warmIvory.opacity(selected ? 0.13 : 0.055), in: shape)
-            .overlay(shape.strokeBorder(selected ? accent : IslandPalette.cardBorder))
+            .padding(.horizontal, 12)
+            .padding(.vertical, 10)
+            .background(IslandPalette.warmIvory.opacity(selected ? 0.13 : hovering ? 0.085 : 0.055), in: shape)
+            .overlay(shape.strokeBorder(selected ? accent : hovering ? IslandPalette.rowSelectedBorder : IslandPalette.cardBorder))
             .contentShape(shape)
         }
         .buttonStyle(.plain)
+        .onHover { isOver in
+            if isOver { hoveredOption = index } else if hoveredOption == index { hoveredOption = nil }
+        }
         .disabled(locked)
         .opacity(locked && !selected ? 0.48 : 1)
         .keyboardShortcut(shortcutsReady ? KeyboardShortcut(KeyEquivalent(Character(String(index + 1))), modifiers: []) : nil)
@@ -159,7 +176,7 @@ struct QuestionView: View {
         .foregroundStyle(sent ? IslandPalette.completed : IslandPalette.secondaryText)
         .padding(.horizontal, 10)
         .frame(maxWidth: .infinity, alignment: .trailing)
-        .frame(height: 50)
+        .frame(height: 48)
         .animation(reduceMotion ? nil : .easeOut(duration: 0.16), value: sent)
     }
 
@@ -173,11 +190,18 @@ struct QuestionView: View {
             if model.page > 0 {
                 Button("Back") { model.previous() }.buttonStyle(IslandButtonStyle(kind: .jump)).fixedSize()
             }
-            Button(model.last ? "Submit" : "Next") { model.advance() }
-                .buttonStyle(IslandButtonStyle(kind: .submit)).frame(width: 86)
-                .keyboardShortcut(shortcutsReady ? .defaultAction : nil)
-                .disabled(!model.canAdvance)
+            Button { model.advance() } label: {
+                HStack(spacing: 6) {
+                    Text(model.last ? "Submit" : "Next")
+                    if shortcutsReady && model.canAdvance {
+                        IslandKeycap(text: "↩", inverted: true)
+                    }
+                }
+            }
+            .buttonStyle(IslandButtonStyle(kind: .submit)).frame(minWidth: 88).fixedSize()
+            .keyboardShortcut(shortcutsReady ? .defaultAction : nil)
+            .disabled(!model.canAdvance)
         }
-        .frame(height: 50)
+        .frame(height: 48)
     }
 }

@@ -49,7 +49,7 @@ Antigravity also hides expired windows until the next reading.
 ## Decisions
 
 - **Reserve color for low allowance.** A two-point track and short time marker keep the numbers prominent.
-  A divider separates contiguous limit and metric groups. Mixed custom orders omit the divider to avoid repeated lines.
+  Contiguous limit and metric groups split across the 16-point rail with tight intra-group spacing, falling back to a divider in compact overflow. Single or interleaved custom groups stay centered without extra lines.
 
 - **Compare usage with time in the activity bar.** Always fill from zero used so the elapsed-time mark has
   the same meaning when the user switches the numeric display. The shared row

@@ -25,6 +25,7 @@ struct NotchSessionCard: View {
     var shortcutTarget: UUID? = nil
     var onQuestion: ((UUID) -> Void)?
     @State private var hovering = false
+    @State private var workspace: SessionWorkspace?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var statusWord: (String, Color)? {
@@ -49,44 +50,60 @@ struct NotchSessionCard: View {
     var body: some View {
         let requests = SessionRowActions(session: snapshot, offers: actions?.store.snapshots ?? [],
                                          canAnswerQuestions: onQuestion != nil)
+        let hasQuestions = onQuestion != nil && !requests.questions.isEmpty
+        let hasApprovals = actions != nil && !requests.approvals.isEmpty
+        let cardShape = RoundedRectangle(cornerRadius: 12, style: .continuous)
         VStack(alignment: .leading, spacing: 8) {
-            VStack(alignment: .leading, spacing: 0) {
-                header(terminal: requests.terminal, hasQuestion: !requests.questions.isEmpty)
-                if let onQuestion {
-                    ForEach(requests.questions) { request in
-                        QuestionPreview(text: request.offer.questions.first?.question ?? "Question",
-                                        reminding: reminderID == request.id) { onQuestion(request.id) }
+            HStack(alignment: .center, spacing: 10) {
+                phaseIcon
+                    .allowsHitTesting(!hasQuestions && !hasApprovals)
+                    .contentShape(Rectangle())
+                    .onTapGesture {
+                        guard !hasQuestions && !hasApprovals else { return }
+                        (onJump ?? onToggleDetails)()
                     }
-                }
-                if let actions, !requests.approvals.isEmpty {
-                    // Aligned with the text column. Outside the header so a button never returns to the session.
-                    VStack(alignment: .leading, spacing: 6) {
-                        ForEach(requests.approvals) { action in
-                            LocalActionView(snapshot: action, controller: actions, settings: settings,
-                                            isShortcutTarget: action.id == shortcutTarget)
+                VStack(alignment: .leading, spacing: 0) {
+                    header(terminal: requests.terminal, hasQuestion: hasQuestions, hasFooter: hasQuestions || hasApprovals)
+                    if let onQuestion, !requests.questions.isEmpty {
+                        VStack(alignment: .leading, spacing: 8) {
+                            ForEach(requests.questions) { request in
+                                QuestionPreview(text: request.offer.questions.first?.question ?? "Question",
+                                                count: request.offer.questions.count,
+                                                reminding: reminderID == request.id) { onQuestion(request.id) }
+                            }
                         }
+                        .padding(.top, 10)
+                        .padding(.bottom, 10)
                     }
-                    .padding(.leading, 48)
-                    .padding(.trailing, 8)
-                    .padding(.bottom, 8)
+                    if let actions, !requests.approvals.isEmpty {
+                        // Outside the header so clicking a button never returns to the session.
+                        VStack(alignment: .leading, spacing: 8) {
+                            ForEach(requests.approvals) { action in
+                                LocalActionView(snapshot: action, controller: actions, settings: settings,
+                                                isShortcutTarget: action.id == shortcutTarget)
+                            }
+                        }
+                        .padding(.top, 8)
+                        .padding(.bottom, 10)
+                    }
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .overlay(alignment: .leading) {
-                if !requests.questions.isEmpty {
-                    phaseIcon.padding(.leading, 8).allowsHitTesting(false)
-                }
-            }
-            .background(rowFill, in: RoundedRectangle(cornerRadius: 10))
+            .padding(.leading, 10)
+            .padding(.trailing, 12)
+            .background(rowFill(waiting: requests.waiting), in: cardShape)
             .overlay {
                 // A request the user can still act on outranks selection.
                 if requests.waiting || isActive {
-                    RoundedRectangle(cornerRadius: 10)
-                        .strokeBorder(requests.waiting ? IslandPalette.attention.opacity(0.35) : IslandPalette.rowSelectedBorder,
-                                      lineWidth: 1)
+                    cardShape
+                        .strokeBorder(borderColor(waiting: requests.waiting), lineWidth: 1)
                         .allowsHitTesting(false)
                 }
             }
+            .onHover { hovering = $0 }
             .animation(reduceMotion ? nil : .easeOut(duration: 0.12), value: hovering)
+            .modifier(SessionWorkspaceTask(path: animates ? snapshot.projectPath : nil, turn: snapshot.turnStartedAtMs,
+                                           detailsOpen: detailsOpen, workspace: $workspace))
             if detailsOpen { details }
         }
     }
@@ -95,40 +112,40 @@ struct NotchSessionCard: View {
         IslandPhaseIcon(status: snapshot.status, failed: snapshot.turnFailed, size: 30, animates: animates)
     }
 
-    // Only the header navigates. Approval buttons and inputs keep their own gestures and focus.
-    private func header(terminal: [SessionRequest], hasQuestion: Bool) -> some View {
-        HStack(alignment: .center, spacing: 10) {
-            if hasQuestion { Color.clear.frame(width: 30, height: 0) } else { phaseIcon }
-            VStack(alignment: .leading, spacing: 3) {
-                headline
-                SessionMetadata(snapshot: snapshot, active: animates, pinned: isPinned, detailsOpen: detailsOpen)
-                if let prompt = NotchPresentation.displayText(snapshot.latestPrompt, cwd: snapshot.projectPath) {
-                    Text("You: \(prompt)")
-                        .font(BunletFont.label)
-                        .foregroundStyle(isActive && !hasQuestion ? IslandPalette.secondaryText : IslandPalette.mutedText)
-                        .lineLimit(1)
-                        .truncationMode(.tail)
-                }
-                if snapshot.status == .responseReady,
-                   let activity = NotchPresentation.displayText(snapshot.lastReply, cwd: snapshot.projectPath) {
-                    Text(activity)
-                        .font(BunletFont.label)
-                        .foregroundStyle(isActive ? IslandPalette.secondaryText : IslandPalette.dimText)
-                        .lineLimit(1)
-                        .truncationMode(.tail)
-                }
-                ForEach(terminal, id: \.eventID) { request in
-                    TerminalRequestLine(request: request, opensSession: onJump != nil)
-                }
+    // Only the header navigates. Approval buttons and question actions keep their own gestures and focus.
+    private func header(terminal: [SessionRequest], hasQuestion: Bool, hasFooter: Bool) -> some View {
+        let showMetadata = SessionMetadata.hasContent(workspace: workspace, pinned: isPinned,
+                                                      contextRemainingPercent: snapshot.contextRemainingPercent)
+        return VStack(alignment: .leading, spacing: 3) {
+            headline
+            if showMetadata {
+                SessionMetadata(workspace: workspace, pinned: isPinned,
+                                contextRemainingPercent: snapshot.contextRemainingPercent)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
+            if let prompt = NotchPresentation.displayText(snapshot.latestPrompt, cwd: snapshot.projectPath) {
+                Text("You: \(prompt)")
+                    .font(BunletFont.label)
+                    .foregroundStyle(isActive && !hasQuestion ? IslandPalette.secondaryText : IslandPalette.mutedText)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+            }
+            if snapshot.status == .responseReady,
+               let activity = NotchPresentation.displayText(snapshot.lastReply, cwd: snapshot.projectPath) {
+                Text(activity)
+                    .font(BunletFont.label)
+                    .foregroundStyle(isActive ? IslandPalette.secondaryText : IslandPalette.dimText)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+            }
+            ForEach(terminal, id: \.eventID) { request in
+                TerminalRequestLine(request: request, opensSession: onJump != nil)
+            }
         }
-        .padding(.horizontal, 8)
-        .padding(.top, hasQuestion ? 8 : 6)
-        .padding(.bottom, hasQuestion ? 2 : 6)
-        .contentShape(RoundedRectangle(cornerRadius: 10))
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.top, 10)
+        .padding(.bottom, hasFooter ? 0 : 10)
+        .contentShape(Rectangle())
         .onTapGesture { (onJump ?? onToggleDetails)() }
-        .onHover { hovering = $0 }
         .contextMenu {
             if let onTogglePin {
                 Button(isPinned ? "Unpin session" : "Pin session",
@@ -145,10 +162,18 @@ struct NotchSessionCard: View {
         .accessibilityAction(named: "Remove from list") { onRemove?() }
     }
 
-    private var rowFill: Color {
+    private func rowFill(waiting: Bool) -> Color {
+        if waiting {
+            return IslandPalette.attention.opacity(isActive ? 0.085 : hovering ? 0.065 : 0.045)
+        }
         if isActive { return IslandPalette.rowSelectedFill }
         if hovering { return IslandPalette.rowHoverFill }
         return .clear
+    }
+
+    private func borderColor(waiting: Bool) -> Color {
+        if waiting { return IslandPalette.attention.opacity(isActive ? 0.45 : 0.34) }
+        return IslandPalette.rowSelectedBorder
     }
 
     private var headline: some View {
@@ -180,31 +205,19 @@ struct NotchSessionCard: View {
                     Text(NotchPresentation.timerText(seconds: timer.elapsedSeconds(at: nowMs)))
                         .font(BunletFont.metric).foregroundStyle(IslandPalette.secondaryText)
                 }
-                rowActionIcon("ellipsis", active: detailsOpen, label: detailsOpen ? "Hide session details" : "Show session details",
+                RowActionIcon(systemImage: "ellipsis", active: detailsOpen, destructive: false,
+                              label: detailsOpen ? "Hide session details" : "Show session details",
                               action: onToggleDetails)
                     .opacity(hovering || detailsOpen || isActive ? 1 : 0)
                 if let onRemove {
-                    rowActionIcon("trash", active: false, label: "Remove session from list", action: onRemove)
+                    RowActionIcon(systemImage: "trash", active: false, destructive: true,
+                                  label: "Remove session from list", action: onRemove)
                         .opacity(hovering || isActive ? 1 : 0)
                         .help("Remove from list until it has new activity")
                 }
             }
             .fixedSize()
         }
-    }
-
-    private func rowActionIcon(_ systemImage: String, active: Bool, label: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Image(systemName: systemImage)
-                .font(BunletFont.badge)
-                .foregroundStyle(active ? IslandPalette.primaryText : IslandPalette.mutedText)
-                .frame(width: 20, height: 20)
-                .background(active ? IslandPalette.warmIvory.opacity(0.14) : IslandPalette.warmIvory.opacity(0.06),
-                            in: RoundedRectangle(cornerRadius: 5))
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(label)
     }
 
     private var details: some View {
@@ -227,7 +240,7 @@ struct NotchSessionCard: View {
         .font(BunletFont.caption)
         .foregroundStyle(IslandPalette.mutedText)
         .textSelection(.enabled)
-        .padding(.leading, 48)
+        .padding(.leading, 50)
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
@@ -239,58 +252,5 @@ struct NotchSessionCard: View {
         }
         if snapshot.runningSubagents > 0 { parts.append("\(snapshot.runningSubagents) subagents running") }
         return parts.joined(separator: ", ")
-    }
-}
-
-/// Keep the agent identifiable even if its artwork cannot load.
-struct ProviderBadge: View {
-    let agent: Agent
-    let logo: NSImage?
-
-    init(agent: Agent) {
-        self.init(agent: agent, logo: ProviderLogo.bundled[agent])
-    }
-
-    init(agent: Agent, logo: NSImage?) {
-        self.agent = agent
-        self.logo = logo
-    }
-
-    var body: some View {
-        let color = switch agent {
-        case .codex: IslandPalette.codex
-        case .claude: IslandPalette.claude
-        case .cursor: IslandPalette.cursor
-        case .antigravity: IslandPalette.antigravity
-        case .opencode: IslandPalette.opencode
-        }
-        HStack(spacing: 4) {
-            if let logo {
-                ProviderIcon(agent: agent, image: logo, size: 13)
-            }
-            Text(agent.displayName)
-                .font(BunletFont.emphasis)
-                .foregroundStyle(color)
-        }
-        .fixedSize()
-    }
-}
-
-/// A small metadata chip.
-struct IslandChip: View {
-    let text: String
-    var color: Color = IslandPalette.mutedText
-    var fill: Color = IslandPalette.chipFill
-
-    var body: some View {
-        Text(text)
-            .font(BunletFont.badge)
-            .monospacedDigit()
-            .foregroundStyle(color)
-            .padding(.horizontal, 5)
-            .padding(.vertical, 1)
-            .background(fill, in: RoundedRectangle(cornerRadius: 4))
-            .lineLimit(1)
-            .fixedSize()
     }
 }

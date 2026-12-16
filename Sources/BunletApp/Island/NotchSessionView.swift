@@ -151,9 +151,9 @@ struct NotchSessionView: View {
                 IslandActivityStrip(settings: settings, items: barItems, usage: usageStore, tokens: tokens,
                                     active: expanded && isVisible && !isSleeping, action: onOpenStatistics)
             }
-            Rectangle().fill(IslandPalette.divider).frame(height: 1).padding(.horizontal, 18)
+            Rectangle().fill(IslandPalette.divider).frame(height: 1).padding(.horizontal, 16)
             ScrollView {
-                VStack(alignment: .leading, spacing: 14) {
+                VStack(alignment: .leading, spacing: 12) {
                     notices
                     if NotchPresentation.shouldTickPromptTimers(expanded: expanded && isVisible && !isSleeping,
                                                               sessions: list.rows) {
@@ -164,8 +164,9 @@ struct NotchSessionView: View {
                         sessionCards(at: Int64(Date.now.timeIntervalSince1970 * 1000))
                     }
                 }
-                .padding(.horizontal, 12)
-                .padding(.vertical, 14)
+                .padding(.horizontal, 16)
+                .padding(.top, 12)
+                .padding(.bottom, 14)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { listContentHeight = $0 }
             }
@@ -182,7 +183,7 @@ struct NotchSessionView: View {
 
     /// Sits beside the physical notch: today’s tokens on the left, session controls on the right.
     private var usageRow: some View {
-        let inset: CGFloat = 18
+        let inset: CGFloat = 16
         let contentWidth = max(0, windowState.panelWidth - 2 * inset)
         let notchWidth = windowState.hasNotch ? min(windowState.notchWidth, contentWidth) : 0
         let sideWidth = windowState.hasNotch ? (contentWidth - notchWidth) / 2 : nil
@@ -235,11 +236,11 @@ struct NotchSessionView: View {
     }
 
     private func sessionCards(at nowMs: Int64) -> some View {
-        LazyVStack(alignment: .leading, spacing: 16) {
+        LazyVStack(alignment: .leading, spacing: 14) {
             ForEach(list.sections) { section in
-                VStack(alignment: .leading, spacing: 8) {
+                VStack(alignment: .leading, spacing: 6) {
                     SessionGroupHeader(section: section) { windowState.toggleProject(section.id) }
-                    VStack(alignment: .leading, spacing: 10) {
+                    VStack(alignment: .leading, spacing: 8) {
                         ForEach(section.rows) { snapshot in
                             sessionCard(snapshot, at: nowMs, section: section.id)
                         }

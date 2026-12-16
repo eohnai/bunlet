@@ -10,6 +10,7 @@ struct ActivityQuotaCell: View {
     let compact: Bool
     let progress: Bool
     let onToggleUsed: () -> Void
+    @State private var hovering = false
     private var countdown: String {
         NotchAllowancePresentation.countdownText(for: entry.window, at: nowMs)
     }
@@ -35,10 +36,18 @@ struct ActivityQuotaCell: View {
                 }
             }
             .font(BunletFont.metric)
-            .foregroundStyle(IslandPalette.secondaryText)
+            .foregroundStyle(hovering ? IslandPalette.primaryText : IslandPalette.secondaryText)
             .lineLimit(1)
             .fixedSize()
             .frame(height: 32)
+            .background {
+                if hovering {
+                    RoundedRectangle(cornerRadius: 6, style: .continuous)
+                        .fill(IslandPalette.warmIvory.opacity(0.08))
+                        .padding(.horizontal, -5)
+                        .padding(.vertical, 4)
+                }
+            }
             .overlay(alignment: .bottom) {
                 if progress, let used = entry.usedFraction {
                     track(used: used, elapsed: entry.elapsedFraction(at: nowMs))
@@ -49,6 +58,7 @@ struct ActivityQuotaCell: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .onHover { hovering = $0 }
         .accessibilityLabel("\(entry.provider.displayName), \(spoken)")
         .accessibilityHint("Switches between percent left and percent used")
     }

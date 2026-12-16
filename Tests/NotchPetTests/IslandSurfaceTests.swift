@@ -36,8 +36,10 @@ struct IslandSurfaceTests {
         let (store, offer) = try SessionRowTests.approvalStore(for: approval)
         let controller = LocalActionController(store: store, sessions: SessionStore())
         let questionRow = SessionRowTests.session("question", kind: .questionNeeded, pending: [
-            SessionRequest(eventID: "ask", turnID: "turn", toolUseID: "ask", toolName: "AskUserQuestion", kind: .questionNeeded)
+            SessionRequest(eventID: "ask", turnID: "turn", toolUseID: "call", toolName: "AskUserQuestion", kind: .questionNeeded)
         ])
+        let (questionStore, questionOffer) = try SessionRowTests.approvalStore(for: questionRow, tool: "AskUserQuestion", question: true)
+        let questionController = LocalActionController(store: questionStore, sessions: SessionStore())
         let panel = VStack(alignment: .leading, spacing: 14) {
             IslandPanelActions(settings: settings, onOpenSettings: {}, clear: {})
                 .frame(maxWidth: .infinity, alignment: .trailing)
@@ -52,6 +54,42 @@ struct IslandSurfaceTests {
         }
         .padding(16).defaultAppStorage(defaults)
         try await render(panel, width: 500, name: "island")
+        let fullQuestion = VStack(spacing: 0) {
+            HStack {
+                Spacer()
+                IslandPanelActions(settings: settings, onOpenSettings: {}, clear: {})
+            }
+            .padding(.horizontal, 16)
+            .frame(height: 33)
+            ActivityLine(items: [.claude, .cpu, .gpu, .memory],
+                         entries: NotchAllowancePresentation.entries(activeProviders: [.claude], snapshots: [], nowMs: 0),
+                         nowMs: 0,
+                         metrics: MacMetrics(cpuPercent: 21, gpuPercent: 35,
+                                             memoryUsedBytes: 40_909_563_494, memoryTotalBytes: 51_539_607_552),
+                         speed: "—", cost: nil, showsUsed: false, progress: true, toggle: {}, action: {})
+            Rectangle().fill(IslandPalette.divider).frame(height: 1).padding(.horizontal, 16)
+            VStack(alignment: .leading, spacing: 6) {
+                SessionGroupHeader(section: IslandSessionList.Section(id: .project("/fictional/session"),
+                                                                      sessions: [questionRow]), toggle: {})
+                NotchSessionCard(snapshot: questionRow,
+                                 presentation: NotchPresentation.card(for: questionRow, among: [questionRow]),
+                                 nowMs: 17_000, isActive: true, detailsOpen: false, showsProject: false,
+                                 animates: false, onRemove: {}, onToggleDetails: {},
+                                 actions: questionController, settings: settings, onQuestion: { _ in })
+            }
+            .padding(.horizontal, 16)
+            .padding(.top, 12)
+            .padding(.bottom, 14)
+        }
+        .defaultAppStorage(defaults)
+        try await render(fullQuestion, width: 724, name: "question-island")
+        let questionState = NotchWindowState()
+        questionState.hasKeyboardFocus = true
+        let questionEditor = QuestionView(model: QuestionViewModel(id: questionOffer.id, controller: questionController),
+                                          session: NotchPresentation.card(for: questionRow, among: [questionRow]),
+                                          otherWaiting: 0, windowState: questionState, height: 460,
+                                          back: {}, handoff: { _ in })
+        try await render(questionEditor, width: 724, name: "question-view")
         // The floating monitor is the narrowest host of an approval row.
         try await render(NotchSessionCard(snapshot: approval, presentation: NotchPresentation.card(for: approval, among: [approval]),
                                           nowMs: 45_000, isActive: false, detailsOpen: false, animates: false,

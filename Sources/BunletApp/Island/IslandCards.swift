@@ -1,3 +1,5 @@
+import AppKit
+import EventBridge
 import HookReplies
 import SessionState
 import SwiftUI
@@ -22,7 +24,7 @@ struct IslandKeycap: View {
 struct IslandButtonStyle: ButtonStyle {
     enum Kind { case deny, allow, allowAlways, jump, submit, cancel }
     let kind: Kind
-    var cornerRadius: CGFloat = 6
+    var cornerRadius: CGFloat = 7
     @Environment(\.isEnabled) private var isEnabled
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -43,24 +45,29 @@ private struct IslandButtonBody<Label: View>: View {
     @ViewBuilder let label: Label
     @State private var hovering = false
 
+    private var horizontalPadding: CGFloat {
+        kind == .submit ? 14 : 10
+    }
+
     var body: some View {
+        let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
         label
             .font(BunletFont.emphasis)
             .lineLimit(1)
             .padding(.vertical, 6)
-            .padding(.horizontal, 8)
+            .padding(.horizontal, horizontalPadding)
             .frame(maxWidth: kind == .cancel ? 88 : .infinity)
             .foregroundStyle(foreground)
-            .background(background, in: RoundedRectangle(cornerRadius: cornerRadius))
+            .background(background, in: shape)
             .overlay {
                 if let stroke = borderColor {
-                    RoundedRectangle(cornerRadius: cornerRadius).strokeBorder(stroke, lineWidth: 1)
+                    shape.strokeBorder(stroke, lineWidth: 1)
                 }
             }
             .scaleEffect(isPressed && !reduceMotion ? 0.985 : 1)
             .animation(reduceMotion ? nil : .easeOut(duration: 0.09), value: isPressed)
             .opacity(isEnabled ? 1 : 0.45)
-            .contentShape(RoundedRectangle(cornerRadius: cornerRadius))
+            .contentShape(shape)
             .onHover { hovering = $0 }
     }
 
@@ -162,5 +169,98 @@ extension NotchPanelController {
         return order.lazy.compactMap { row in
             available.first { SessionKey(agent: $0.offer.provider, sessionID: $0.offer.sessionID) == row.key }
         }.first
+    }
+}
+
+/// Keep the agent identifiable even if its artwork cannot load.
+struct ProviderBadge: View {
+    let agent: Agent
+    let logo: NSImage?
+
+    init(agent: Agent) {
+        self.init(agent: agent, logo: ProviderLogo.bundled[agent])
+    }
+
+    init(agent: Agent, logo: NSImage?) {
+        self.agent = agent
+        self.logo = logo
+    }
+
+    var body: some View {
+        let color = switch agent {
+        case .codex: IslandPalette.codex
+        case .claude: IslandPalette.claude
+        case .cursor: IslandPalette.cursor
+        case .antigravity: IslandPalette.antigravity
+        case .opencode: IslandPalette.opencode
+        }
+        HStack(spacing: 4) {
+            if let logo {
+                ProviderIcon(agent: agent, image: logo, size: 13)
+            }
+            Text(agent.displayName)
+                .font(BunletFont.emphasis)
+                .foregroundStyle(color)
+        }
+        .fixedSize()
+    }
+}
+
+/// A small metadata chip.
+struct IslandChip: View {
+    let text: String
+    var color: Color = IslandPalette.mutedText
+    var fill: Color = IslandPalette.chipFill
+
+    var body: some View {
+        Text(text)
+            .font(BunletFont.badge)
+            .monospacedDigit()
+            .foregroundStyle(color)
+            .padding(.horizontal, 5)
+            .padding(.vertical, 1)
+            .background(fill, in: RoundedRectangle(cornerRadius: 4, style: .continuous))
+            .lineLimit(1)
+            .fixedSize()
+    }
+}
+
+/// Compact row action icon with hover lift and destructive warning tint.
+struct RowActionIcon: View {
+    let systemImage: String
+    let active: Bool
+    let destructive: Bool
+    let label: String
+    let action: () -> Void
+    @State private var hovering = false
+
+    var body: some View {
+        let foreground: Color = if destructive && hovering {
+            IslandPalette.failed
+        } else if active || hovering {
+            IslandPalette.primaryText
+        } else {
+            IslandPalette.mutedText
+        }
+        let fill: Color = if destructive && hovering {
+            IslandPalette.failed.opacity(0.16)
+        } else if active {
+            IslandPalette.warmIvory.opacity(0.14)
+        } else if hovering {
+            IslandPalette.warmIvory.opacity(0.12)
+        } else {
+            IslandPalette.warmIvory.opacity(0.06)
+        }
+        Button(action: action) {
+            Image(systemName: systemImage)
+                .font(BunletFont.badge)
+                .foregroundStyle(foreground)
+                .frame(width: 20, height: 20)
+                .background(fill, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onHover { hovering = $0 }
+        .accessibilityLabel(label)
     }
 }

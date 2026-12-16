@@ -13,7 +13,7 @@ struct LocalActionView: View {
 
     var body: some View {
         if snapshot.offer.kind == .permission {
-            VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .leading, spacing: 8) {
                 preview
                 if snapshot.phase == .available {
                     // Narrow hosts such as the floating monitor drop the keycaps before they truncate a label.
