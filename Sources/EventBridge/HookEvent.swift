@@ -9,7 +9,7 @@ public enum HookEvent: String, Codable, CaseIterable, Sendable {
     /// Claude only (decision 0025). Carries `agent_id` so the count can pair starts with stops.
     case subagentStart = "SubagentStart"
     case subagentStop = "SubagentStop"
-    /// Claude only (decision 0030). A turn that ended in an API error instead of `Stop`.
+    /// A provider-reported error ending the current turn.
     case stopFailure = "StopFailure"
 
     /// The original seven events every supported agent reports.

@@ -11,7 +11,7 @@ enum OpenCodePlugin {
     /// How long an event may wait for a resumed session's folder before it is sent without one.
     static let lookupLimitMs = 500
     /// The hooks the plugin sends, for the connection check.
-    static let eventCount = 6
+    static let eventCount = 7
     /// Events waiting for the helper beyond this are dropped, like any other missed delivery.
     static let queueLimit = 64
     /// The helper stops itself after 250 ms; a helper that hangs longer no longer holds up the queue.
@@ -107,10 +107,10 @@ enum OpenCodePlugin {
           send(payload);
         };
         // OpenCode can report the end of one turn several ways; the row needs one Stop.
-        const stop = (id) => {
+        const stop = (id, failed = false) => {
           if (stopped.has(id)) return;
           stopped.add(id);
-          emit("Stop", id);
+          emit(failed ? "StopFailure" : "Stop", id);
         };
         const tool = (e) => {
           const name = text(e.tool);
@@ -157,8 +157,10 @@ enum OpenCodePlugin {
             case "session.execution.started":
               stopped.delete(id);
               return;
-            case "session.execution.succeeded":
             case "session.execution.failed":
+              stop(id, true);
+              return;
+            case "session.execution.succeeded":
             case "session.execution.interrupted":
             case "session.idle":
               stop(id);

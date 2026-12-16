@@ -7,6 +7,10 @@ import SwiftUI
 struct ConnectionWarningState {
     var armed: Bool
 
+    static func canPresent(inactive: Bool, focused: Bool) -> Bool {
+        !inactive && !focused
+    }
+
     mutating func update(_ status: ConnectionStatus) -> Bool {
         switch status {
         case .connected: armed = true
@@ -31,6 +35,7 @@ final class ConnectionWarnings {
     func start(defaults: UserDefaults, read: @escaping @MainActor () -> [Agent: ConnectionStatus],
                open: @escaping @MainActor () -> Void) {
         stop()
+        let focus = FocusSharing(defaults: defaults)
         observation = ObservationLoop(read) { [weak self] statuses in
             guard let self else { return }
             var newWarnings: Set<Agent> = []
@@ -45,7 +50,9 @@ final class ConnectionWarnings {
             let next = remaining.union(newWarnings)
             guard next != self.visible else { return }
             self.hide()
-            guard !next.isEmpty, !Self.inactive else { return }
+            guard !next.isEmpty,
+                  ConnectionWarningState.canPresent(inactive: SessionAlerts.inactive, focused: focus.isQuiet)
+            else { return }
             self.visible = next
             let names = next.map(\.displayName).sorted().joined(separator: ", ")
             let approval = next == [.codex] && statuses[.codex] == .approval
@@ -82,13 +89,6 @@ final class ConnectionWarnings {
         dismissal = Task { [weak self] in
             do { try await Task.sleep(for: .seconds(8)) } catch { return }
             self?.hide()
-        }
-    }
-
-    private static var inactive: Bool {
-        let events: [CGEventType] = [.keyDown, .mouseMoved, .leftMouseDown, .rightMouseDown, .scrollWheel]
-        return events.allSatisfy {
-            CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: $0) >= 300
         }
     }
 

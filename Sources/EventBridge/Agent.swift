@@ -1,7 +1,7 @@
 import Foundation
 
 public enum Agent: String, Codable, CaseIterable, Sendable {
-    /// Cursor, Antigravity and OpenCode are observation only: no local actions, usage limits or subagents.
+    /// Cursor, Antigravity and OpenCode are observation only: no local actions or subagent events.
     case codex, claude, cursor, antigravity, opencode
 
     /// Cursor's app and its CLI both report sessions here, so one name covers both.

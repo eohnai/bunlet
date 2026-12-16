@@ -5,6 +5,11 @@ import Testing
 @testable import NotchPet
 
 struct ConnectionStatusTests {
+    @Test(arguments: [false, true], [false, true])
+    func warningRespectsQuietTime(inactive: Bool, focused: Bool) {
+        #expect(ConnectionWarningState.canPresent(inactive: inactive, focused: focused) == !(inactive || focused))
+    }
+
     @Test(arguments: Agent.allCases)
     func monitorStatesStayIndependentOfAge(_ agent: Agent) {
         var evidence = IntegrationHealthEvidence(agent: agent, receiver: .listening)

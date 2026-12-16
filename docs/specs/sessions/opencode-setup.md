@@ -18,7 +18,8 @@ The plugin uses OpenCode's `export default { id, setup(ctx) }` plugin form:
 | `session.created` event | `SessionStart`, with `location.directory` as the folder |
 | `ctx.session.hook("prompt")` | `UserPromptSubmit`, with the prompt text cut to 4,000 characters |
 | `ctx.tool.hook("execute.before")` / `("execute.after")` | `PreToolUse` / `PostToolUse`, with the tool name and `callID` |
-| `session.execution.succeeded`, `.failed`, `.interrupted`, `session.idle`, `session.status` idle | One `Stop` per turn |
+| `session.execution.succeeded`, `.interrupted`, `session.idle`, `session.status` idle | One `Stop` per turn |
+| `session.execution.failed` | `StopFailure` if it is the first terminal event of the turn |
 | `session.deleted` event | `SessionEnd` |
 
 - A session with a `parentID` is a subagent's and is skipped.
@@ -28,9 +29,8 @@ The plugin uses OpenCode's `export default { id, setup(ctx) }` plugin form:
   beyond that are dropped, like any other missed delivery.
 - It catches its own errors and never returns a value to OpenCode, so it cannot change a permission or a reply.
 
-`OpenCodeEventAdapter` accepts only those six hook names and keeps the contract's fields. It shows OpenCode's lowercase
-tool names capitalized (`bash` → `Bash`). A failed turn arrives as `Stop`, because OpenCode reports no turn ID and the
-store ignores `StopFailure` without one.
+`OpenCodeEventAdapter` accepts only those seven hook names and keeps the contract's fields. It shows OpenCode's lowercase
+tool names capitalized (`bash` → `Bash`). A failure ends the current turn without forwarding error content.
 
 `AgentPathLocator` finds `opencode` on `PATH`, in `~/.opencode/bin` or in the usual Homebrew and Node folders. The
 connection check reads the version from `opencode --version`. It recognizes Bunlet's file by its first line, without
@@ -65,6 +65,8 @@ running or parsing the script.
   answering it.
 
 ## Decisions
+
+- **Use the first terminal event per turn.** An explicit failure uses the same session identity as success. Suppress duplicate idle events so the user receives one alert. Interruptions remain ordinary stops.
 
 - **0048. Own a whole OpenCode plugin file and delete it on removal.** OpenCode reads plugins from scripts, not from a
   hooks file. Writing `plugins/bunlet.js` leaves `opencode.json`, which may be JSONC, untouched, and owning the whole

@@ -31,7 +31,7 @@ ownership record, launcher, located runtime or Codex trust settings triggers a r
 take precedence. Manual **Check** is available immediately. The last delivery time stays visible through recovery.
 
 After a connection has delivered an event, a detected block shows an eight-second banner that opens Agents.
-The banner leaves keyboard focus alone and stays quiet after five minutes of inactivity.
+The banner leaves keyboard focus alone and stays quiet after five minutes of inactivity or while Follow macOS Focus reports an active Focus.
 Bunlet remembers one flag per agent across launches to avoid repeated warnings. Another delivery after
 recovery enables a future warning. Pausing disarms it. The warning clears when the block clears.
 
@@ -52,6 +52,8 @@ recovery enables a future warning. Pausing disarms it. The warning clears when t
 - Whether replies to the agent are possible: lifecycle hooks do not prove it.
 
 ## Decisions
+
+- **Respect quiet time across agents.** Connection warnings use the same inactivity and Focus checks as session alerts. A suppressed warning is consumed so it cannot interrupt later. Settings still shows the issue.
 
 - Check cancellation on the main actor before refreshing. A queued refresh can outlive its watcher.
 

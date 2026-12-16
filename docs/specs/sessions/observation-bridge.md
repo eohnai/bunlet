@@ -53,6 +53,8 @@ Cursor handles permissions and replies. Its stop event supplies no reply preview
 
 ## Decisions
 
+- **Map only explicit Cursor errors to failed turns.** The [stop hook](https://cursor.com/docs/hooks) reports error, aborted or completed. A cancellation or missing status stays a normal stop. Keep the generation ID when available and discard error text.
+
 - **Display only an explicit context reading.** The Claude adapter accepts an optional whole number from 0 through
   100 in `context_window.remaining_percentage` on a parent hook. It discards other context fields and invalid
   readings. Claude documents this field for its status line. Standard lifecycle hooks may omit it, so the row
