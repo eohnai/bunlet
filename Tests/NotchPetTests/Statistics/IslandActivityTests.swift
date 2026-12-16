@@ -136,11 +136,11 @@ struct IslandActivityTests {
                 Spacer()
                 IslandIconButton(systemImage: "speaker.wave.2", label: "Sound", action: {})
                 IslandIconButton(systemImage: "gearshape", label: "Settings", action: {})
-            }.padding(.horizontal, 18).frame(height: 33)
+            }.padding(.horizontal, 16).frame(height: 33)
             ActivityLine(items: ActivityItem.allCases, entries: NotchAllowancePresentation.previewEntries(nowMs: 0),
                          nowMs: 0, metrics: metrics, speed: "32.4", cost: 1.24, showsUsed: false,
                          progress: true, toggle: {}, action: {})
-            Rectangle().fill(IslandPalette.divider).frame(height: 1).padding(.horizontal, 18)
+            Rectangle().fill(IslandPalette.divider).frame(height: 1).padding(.horizontal, 16)
         }
         .frame(width: width).padding(.bottom, 12).foregroundStyle(IslandPalette.primaryText)
         .background(.black).environment(\.colorScheme, .dark)

@@ -61,7 +61,8 @@ struct IslandIconButton: View {
                 .font(.system(size: 13, weight: .medium))
                 .frame(width: 22, height: 22)
                 .foregroundStyle(IslandPalette.primaryText.opacity(hovering ? 0.92 : 0.56))
-                .background(IslandPalette.warmIvory.opacity(hovering ? 0.10 : 0), in: RoundedRectangle(cornerRadius: 6))
+                .background(IslandPalette.warmIvory.opacity(hovering ? 0.10 : 0),
+                            in: RoundedRectangle(cornerRadius: 6, style: .continuous))
         }
         .buttonStyle(.plain)
         .onHover { hovering = $0 }

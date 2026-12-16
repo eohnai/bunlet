@@ -67,7 +67,7 @@ recent changes with times, tools and running child counts. Right-click for pin a
   answered the first approval, so a user reading the second row could approve the first. The shortcuts now answer the
   selected row's approval, and only that row shows keycaps. **Always allow** is quiet and names its rule, because it is
   the only choice that saves a lasting rule. (2026-12-16)
-- **Align the question row as one card.** Center the pet across the entire card and use an 8-point outer inset so Answer aligns with the header controls. Keep the prompt muted and the question prominent. Only the header navigates.
+- **Align the question row as one card.** Center the pet across the entire card on a shared leading column with `12`-point continuous corners and `10`/`12`-point padding so `Answer` aligns with the header controls and clears the muted prompt cleanly. Clicking anywhere on the question row opens the question; only the header navigates.
 - **Keep the question form out of the row.** The separate request cards repeated the session's
   identity and took several lines each. An approval now adds one preview line and its three buttons to its own row, so
   the user still sees what they approve. A question form needs room for up to four questions and their options, which a

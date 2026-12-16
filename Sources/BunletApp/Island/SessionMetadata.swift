@@ -2,21 +2,15 @@ import SessionState
 import SwiftUI
 
 struct SessionMetadata: View {
-    let snapshot: SessionSnapshot
-    let active: Bool
+    let workspace: SessionWorkspace?
     let pinned: Bool
-    let detailsOpen: Bool
-    @State private var workspace: SessionWorkspace?
+    let contextRemainingPercent: Int?
 
-    private struct Lookup: Equatable {
-        let path: String?
-        let turn: Int64?
-        let detailsOpen: Bool
+    static func hasContent(workspace: SessionWorkspace?, pinned: Bool, contextRemainingPercent: Int?) -> Bool {
+        pinned || workspace != nil || contextRemainingPercent != nil
     }
 
     var body: some View {
-        let lookup = Lookup(path: active ? snapshot.projectPath : nil, turn: snapshot.turnStartedAtMs,
-                            detailsOpen: detailsOpen)
         HStack(spacing: 8) {
             if pinned {
                 Image(systemName: "pin.fill").accessibilityLabel("Pinned")
@@ -29,14 +23,32 @@ struct SessionMetadata: View {
                     Text("Worktree").layoutPriority(1)
                 }
             }
-            if let percent = snapshot.contextRemainingPercent {
+            if let percent = contextRemainingPercent {
                 Text("\(percent)% context left").monospacedDigit().layoutPriority(1)
             }
         }
         .lineLimit(1)
         .font(BunletFont.caption)
         .foregroundStyle(IslandPalette.mutedText)
-        .task(id: lookup) {
+    }
+}
+
+/// Refreshes local Git metadata off the timer path without inserting an empty view into the card stack.
+struct SessionWorkspaceTask: ViewModifier {
+    let path: String?
+    let turn: Int64?
+    let detailsOpen: Bool
+    @Binding var workspace: SessionWorkspace?
+
+    private struct Lookup: Equatable {
+        let path: String?
+        let turn: Int64?
+        let detailsOpen: Bool
+    }
+
+    func body(content: Content) -> some View {
+        let lookup = Lookup(path: path, turn: turn, detailsOpen: detailsOpen)
+        content.task(id: lookup) {
             guard let directory = lookup.path else {
                 workspace = nil
                 return

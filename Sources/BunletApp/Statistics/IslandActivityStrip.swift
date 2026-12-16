@@ -53,51 +53,65 @@ struct ActivityLine: View {
 
     var body: some View {
         ViewThatFits(in: .horizontal) {
-            row(compact: false, gap: 14)
-            row(compact: true, gap: 8)
-            row(compact: true, gap: 4).minimumScaleFactor(0.8)
+            row(compact: false, gap: 16, splitGap: 24)
+            row(compact: true, gap: 10, splitGap: 16)
+            row(compact: true, gap: 8, splitGap: 8, divider: true).minimumScaleFactor(0.8)
         }
-        .padding(.horizontal, 12)
+        .padding(.horizontal, 16)
         .frame(height: IslandActivityStrip.height)
     }
 
-    // Separate contiguous groups without adding stripes to an interleaved custom layout.
-    private var dividerBefore: ActivityItem? {
-        guard let first = items.first else { return nil }
-        let limitsFirst = first.provider != nil
-        let tail = items.drop(while: { ($0.provider != nil) == limitsFirst })
-        return tail.allSatisfy { ($0.provider != nil) != limitsFirst } ? tail.first : nil
+    private var visibleItems: [ActivityItem] {
+        items.filter { item in
+            guard let provider = item.provider else { return true }
+            return entries.contains { $0.provider == provider }
+        }
     }
 
-    private func row(compact: Bool, gap: CGFloat) -> some View {
-        let boundary = dividerBefore
-        return HStack(spacing: 0) {
-            Spacer(minLength: 0)
-            ForEach(items) { item in
-                if item != items.first {
-                    Spacer(minLength: gap)
-                        .overlay {
-                            if item == boundary {
-                                Rectangle().fill(IslandPalette.divider).frame(width: 1, height: 14)
-                            }
-                        }
-                }
-                if let provider = item.provider {
-                    if let entry = entries.first(where: { $0.provider == provider }) {
-                        ActivityQuotaCell(entry: entry, nowMs: nowMs, showsUsed: showsUsed, compact: compact,
-                                          progress: progress, onToggleUsed: toggle)
-                    }
+    // Split contiguous limit and metric groups across the rail; keep single or interleaved groups centered.
+    private var splitGroups: ([ActivityItem], [ActivityItem])? {
+        let shown = visibleItems
+        guard let first = shown.first else { return nil }
+        let limitsFirst = first.provider != nil
+        let leading = Array(shown.prefix { ($0.provider != nil) == limitsFirst })
+        let trailing = Array(shown.dropFirst(leading.count))
+        guard !trailing.isEmpty, trailing.allSatisfy({ ($0.provider != nil) != limitsFirst }) else { return nil }
+        return (leading, trailing)
+    }
+
+    @ViewBuilder
+    private func row(compact: Bool, gap: CGFloat, splitGap: CGFloat, divider: Bool = false) -> some View {
+        if let (leading, trailing) = splitGroups {
+            HStack(spacing: 0) {
+                group(leading, compact: compact, gap: gap)
+                if divider {
+                    Rectangle().fill(IslandPalette.divider).frame(width: 1, height: 12)
+                        .padding(.horizontal, splitGap)
                 } else {
-                    Button(action: action) {
+                    Spacer(minLength: splitGap)
+                }
+                group(trailing, compact: compact, gap: gap)
+            }
+            .frame(maxWidth: .infinity)
+        } else {
+            group(visibleItems, compact: compact, gap: gap)
+                .frame(maxWidth: .infinity)
+        }
+    }
+
+    private func group(_ members: [ActivityItem], compact: Bool, gap: CGFloat) -> some View {
+        HStack(spacing: gap) {
+            ForEach(members) { item in
+                if let provider = item.provider,
+                   let entry = entries.first(where: { $0.provider == provider }) {
+                    ActivityQuotaCell(entry: entry, nowMs: nowMs, showsUsed: showsUsed, compact: compact,
+                                      progress: progress, onToggleUsed: toggle)
+                } else if item.provider == nil {
+                    ActivityMetricButton(helpText: item.title + " · Open Statistics", action: action) {
                         reading(item, compact: compact)
-                            .font(BunletFont.metric).foregroundStyle(IslandPalette.primaryText)
-                            .lineLimit(1).frame(height: 32).contentShape(Rectangle())
                     }
-                    .buttonStyle(.plain)
-                    .help(item.title + " · Open Statistics")
                 }
             }
-            Spacer(minLength: 0)
         }
     }
 
@@ -118,5 +132,34 @@ struct ActivityLine: View {
 
     private func percent(_ value: Double?) -> Text {
         Text(value.map { String(format: "%.0f%%", $0) } ?? "—")
+    }
+}
+
+private struct ActivityMetricButton: View {
+    let helpText: String
+    let action: () -> Void
+    let content: () -> Text
+    @State private var hovering = false
+
+    var body: some View {
+        Button(action: action) {
+            content()
+                .font(BunletFont.metric)
+                .foregroundStyle(IslandPalette.primaryText)
+                .lineLimit(1)
+                .frame(height: IslandActivityStrip.height)
+                .background {
+                    if hovering {
+                        RoundedRectangle(cornerRadius: 6, style: .continuous)
+                            .fill(IslandPalette.warmIvory.opacity(0.08))
+                            .padding(.horizontal, -5)
+                            .padding(.vertical, 4)
+                    }
+                }
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onHover { hovering = $0 }
+        .help(helpText)
     }
 }

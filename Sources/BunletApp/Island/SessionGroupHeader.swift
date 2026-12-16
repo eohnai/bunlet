@@ -3,6 +3,7 @@ import SwiftUI
 struct SessionGroupingMenu: View {
     @Bindable var settings: BunletSettings
     let clear: (() -> Void)?
+    @State private var hovering = false
 
     var body: some View {
         Menu {
@@ -19,12 +20,16 @@ struct SessionGroupingMenu: View {
         } label: {
             Image(systemName: "list.bullet.indent")
                 .font(.system(size: 13, weight: .medium))
-                .foregroundStyle(IslandPalette.secondaryText)
+                .foregroundStyle(IslandPalette.primaryText)
                 .frame(width: 22, height: 22)
         }
         .menuStyle(.borderlessButton)
         .menuIndicator(.hidden)
+        .opacity(hovering ? 0.92 : 0.56)
+        .background(IslandPalette.warmIvory.opacity(hovering ? 0.10 : 0),
+                    in: RoundedRectangle(cornerRadius: 6, style: .continuous))
         .fixedSize()
+        .onHover { hovering = $0 }
         .accessibilityLabel("Session view options")
         .help("Grouping and session list options")
     }
@@ -33,6 +38,7 @@ struct SessionGroupingMenu: View {
 struct SessionGroupHeader: View {
     let section: IslandSessionList.Section
     let toggle: () -> Void
+    @State private var hovering = false
 
     private var helpText: String {
         if case .project(let path) = section.id, !path.isEmpty { return path }
@@ -46,7 +52,8 @@ struct SessionGroupHeader: View {
             } label: {
                 HStack(spacing: 6) {
                     Image(systemName: section.isCollapsed ? "chevron.right" : "chevron.down")
-                        .font(.system(size: 10, weight: .semibold))
+                        .font(.system(size: 9.5, weight: .semibold))
+                        .foregroundStyle(hovering ? IslandPalette.secondaryText : IslandPalette.mutedText)
                         .frame(width: 10)
                     Text(section.id.title).lineLimit(1)
                     Text(section.sessions.count, format: .number)
@@ -54,12 +61,14 @@ struct SessionGroupHeader: View {
                         .foregroundStyle(IslandPalette.mutedText)
                 }
                 .font(BunletFont.label.weight(.semibold))
-                .foregroundStyle(IslandPalette.secondaryText)
-                .padding(.horizontal, 8)
+                .foregroundStyle(hovering ? IslandPalette.primaryText : IslandPalette.secondaryText)
+                .padding(.horizontal, 2)
+                .padding(.vertical, 2)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .onHover { hovering = $0 }
             .accessibilityValue(section.isCollapsed ? "Collapsed" : "Expanded")
             .help(helpText)
         }
