@@ -202,8 +202,8 @@ public final class SessionStore {
 
         case .responseReady, .turnFailed:
             let failed = if case .turnFailed = observation.kind { true } else { false }
-            // A Claude failure without a turn ID may be another turn's and changes nothing. Antigravity sends no IDs.
-            if failed, turn == nil, event.agent != .antigravity { return .noChange }
+            // Claude needs a prompt ID. Other adapters translate the same stop that ends a normal turn.
+            if failed, turn == nil, event.agent == .claude { return .noChange }
             // The agent waits for the user after a stop, so no request can still be open.
             record.pending.removeAll()
             // The parent's turn is over; a subagent that never reported stopping is no longer shown as running.

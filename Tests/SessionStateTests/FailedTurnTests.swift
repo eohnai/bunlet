@@ -53,6 +53,26 @@ struct FailedTurnTests {
         #expect(!HookEvent.lifecycle(for: .cursor).contains(.stopFailure))
     }
 
+    @Test(arguments: [Agent.cursor, .opencode])
+    func failedStopWithoutTurnID(_ agent: Agent) throws {
+        let store = SessionStore()
+        let events = agent == .cursor
+            ? [("beforeSubmitPrompt", ""), ("stop", "error"), ("beforeSubmitPrompt", ""), ("stop", "aborted")]
+            : [("UserPromptSubmit", ""), ("StopFailure", ""), ("UserPromptSubmit", ""), ("Stop", "")]
+        for (index, pair) in events.enumerated() {
+            let raw = try JSONSerialization.data(withJSONObject: [
+                "hook_event_name": pair.0, "session_id": "fictional", "status": pair.1, "error": "private"
+            ])
+            let event = try HookEnvelopeV1.project(rawHook: raw, agent: agent, terminal: nil)
+            #expect(event.replyPreview == nil)
+            let observation = SessionObservationV1(envelope: event, receiptWallMs: event.observedAtMs,
+                                                   receiptMonotonicNs: UInt64(index + 1))
+            #expect(store.apply(observation) == .applied)
+            #expect(store.sessions.first?.turnFailed == (index == 1))
+            #expect(store.sessions.first?.status == (index.isMultiple(of: 2) ? .working : .responseReady))
+        }
+    }
+
     @Test func antigravityErrorStopFailsTheCurrentTurn() throws {
         let store = SessionStore()
         let start = try HookEnvelopeV1.project(

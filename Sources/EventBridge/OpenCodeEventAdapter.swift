@@ -4,9 +4,7 @@ import Foundation
 /// The plugin already names the shared hook, so this adapter only checks the name and keeps the allowed fields.
 /// Observation only: the plugin never answers a permission prompt. Tool input, replies and transcripts never arrive here.
 public enum OpenCodeEventAdapter {
-    /// The hooks the plugin sends. OpenCode reports no turn ID, so a failed turn arrives as `Stop`:
-    /// the store ignores `StopFailure` without a turn ID, which would leave the row working.
-    public static let events: Set<HookEvent> = [.sessionStart, .userPromptSubmit, .preToolUse, .postToolUse, .stop, .sessionEnd]
+    public static let events: Set<HookEvent> = [.sessionStart, .userPromptSubmit, .preToolUse, .postToolUse, .stop, .stopFailure, .sessionEnd]
 
     public static func project(rawHook: Data, terminal: HookEnvelopeV1.Terminal? = nil) throws -> HookEnvelopeV1 {
         try project(rawHook: rawHook, terminal: terminal, deadline: nil)
