@@ -63,6 +63,8 @@ event and turn IDs instead of refusing events. Turning tracking off for a provid
 
 ## Decisions
 
+- **Use the same identity for a failed stop as a normal stop** for Cursor, Antigravity and OpenCode. Their adapters translate terminal events directly. Claude still requires a prompt ID to avoid attributing a child failure to the parent.
+
 - **Record changes as the store accepts them.** A batch can contain several tool changes before the next snapshot.
   Recording each change in the session preserves that sequence. The eight-entry limit bounds memory and keeps
   prompts, replies and command input out of the timeline. (2026-12-15)

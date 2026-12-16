@@ -63,8 +63,7 @@ struct OpenCodeEventAdapterTests {
         #expect(try project(["hook_event_name": "SessionEnd", "session_id": "ses_fictional"]).hookEventName == .sessionEnd)
     }
 
-    /// The plugin never sends these: approvals stay in OpenCode, and a failure without a turn ID would change nothing.
-    @Test(arguments: ["PermissionRequest", "StopFailure", "SubagentStart", "session.idle", ""])
+    @Test(arguments: ["PermissionRequest", "SubagentStart", "session.idle", ""])
     func rejectsEventsThePluginDoesNotSend(name: String) {
         #expect(throws: BridgeError.invalidMessage) {
             try project(["hook_event_name": name, "session_id": "ses_fictional", "tool_name": "bash", "agent_id": "a"])

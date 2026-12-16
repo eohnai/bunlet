@@ -2,6 +2,10 @@
 
 ## Now
 
+Cursor and OpenCode show explicit execution errors as failed turns. Existing OpenCode installations need the updated plugin.
+
+Connection warnings for all five agents respect Follow macOS Focus when authorized.
+
 The activity bar, floating session monitor and animated White Holland Lop need an on-screen check.
 OpenCode still needs a test with a real installation.
 

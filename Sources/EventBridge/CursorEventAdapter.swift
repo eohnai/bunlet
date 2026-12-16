@@ -30,7 +30,8 @@ public enum CursorEventAdapter {
             throw BridgeError.invalidMessage
         }
         var fields: [String: JSONValue] = [:]
-        fields["hook_event_name"] = .string(event.rawValue)
+        let failed = event == .stop && source["status"]?.string == "error"
+        fields["hook_event_name"] = .string(failed ? HookEvent.stopFailure.rawValue : event.rawValue)
         // The conversation is Cursor's session; a generation is one prompt's turn.
         fields["session_id"] = source["conversation_id"] ?? source["session_id"]
         fields["turn_id"] = source["generation_id"]

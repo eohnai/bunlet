@@ -82,7 +82,7 @@ struct OpenCodePlannerTests {
 
     @Test func theConnectionCheckRecognizesOnlyBunletsFile() throws {
         let script = try OpenCodePlugin.source(helper: target.helperPath)
-        #expect(OpenCodePluginPlanner.readConfiguration(script) == .recognizedShape(eventCount: 6, commandCount: 1))
+        #expect(OpenCodePluginPlanner.readConfiguration(script) == .recognizedShape(eventCount: 7, commandCount: 1))
         #expect(OpenCodePluginPlanner.readConfiguration(Data("export default {}".utf8)) == .unavailable(.unsupportedShape))
     }
 }

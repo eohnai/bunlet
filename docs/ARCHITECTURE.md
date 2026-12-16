@@ -7,6 +7,8 @@ Apple silicon. The only package dependency is Sparkle, linked only in update-ena
 ([0028](specs/settings/software-updates.md#decisions)). Coding rules are in [SWIFT-PRACTICES.md](SWIFT-PRACTICES.md),
 and feature behavior is in the [specs](specs/README.md).
 
+Cursor error stops and OpenCode execution failures go through the same failed-turn state as Claude Code and Antigravity. Adapters discard error details.
+
 ## Processes
 
 | Executable | Runs when | Does |
@@ -99,7 +101,7 @@ follows whether the open island has at least two visible sessions.
 carry bounded recent activity and optional reported context. Visible rows use a cancellable `SessionWorkspace`
 lookup. Approval previews format the supplied input without reading project files.
 `SessionAlerts` applies quiet rules to sounds and panel expansion. [Notifications](specs/notch/attention.md)
-describes Focus authorization. The activity bar shares quota and token stores, including existing signed-in
+describes Focus authorization. Connection warnings reuse the session inactivity check and FocusSharing policy. The activity bar shares quota and token stores, including existing signed-in
 [Antigravity CLI](specs/usage/antigravity-allowance.md) readings. The session card leaves tool transitions to
 the history view. Statistics reads retained daily totals and offers user-triggered public service checks.
 [Developer status](specs/notch/developer-status.md) observes local file replacements while visible.
