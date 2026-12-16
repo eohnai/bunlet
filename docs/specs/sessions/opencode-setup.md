@@ -19,15 +19,15 @@ The plugin uses [OpenCode 2](https://opencode.ai/docs/build/plugins) and its [ev
 | `ctx.session.hook("prompt")` | `UserPromptSubmit`, with the prompt text cut to 4,000 characters |
 | `ctx.tool.hook("execute.before")` / `("execute.after")` | `PreToolUse` / `PostToolUse`, with the tool name and `id` (older `callID` also works) |
 | `session.execution.succeeded`, `.interrupted`, `session.idle`, `session.status` idle | One `Stop` per turn |
-| `session.execution.failed` | `StopFailure` if it is the first terminal event of the turn |
+| `session.execution.failed` | `StopFailure` if it arrives before the idle fallback or another explicit result |
 | `permission.asked` / `permission.replied` | Approval needed / resolved, matched by request ID |
 | `form.created` / `form.replied` / `form.cancelled` | Question needed / resolved, matched by form ID |
 | `session.text.ended` | Last bounded text preview on successful completion |
 | `session.deleted` event | `SessionEnd` |
 
 - Child sessions update the parent’s subagent count without showing a separate row.
-- For a session resumed after OpenCode restarts, the plugin asks `ctx.session.get` once for its folder and waits at most
-  500 ms.
+- For a session resumed after OpenCode restarts, the plugin looks up its folder and parent chain with `ctx.session.get`.
+  It visits at most 32 sessions within one 500 ms budget and stops on cycles.
 - It runs one helper at a time, so a fast tool's end cannot reach Bunlet before its start. At most 64 events wait. Any
   beyond that are dropped, like any other missed delivery.
 - It catches its own errors and never returns a value to OpenCode, so it cannot change a permission or a reply.
@@ -43,7 +43,7 @@ running or parsing the script.
 
 - Connect creates `bunlet.js` only when no file of that name exists. Any other file of that name is a conflict, and
   Bunlet leaves it untouched.
-- Repeating Connect on the current owned file changes nothing. Connect upgrades either exact earlier plugin after checking its launcher and ownership record. A file that names a helper inside an older Bunlet app moves to
+- Repeating Connect on the current owned file changes nothing. Connect upgrades an exact earlier plugin after checking its launcher and ownership record. A file that names a helper inside an older Bunlet app moves to
   the launcher.
 - Remove deletes the file only when it holds the exact bytes in the ownership record. An edited copy is a conflict
   and stays in place. Remove leaves the `plugins` folder.
@@ -69,7 +69,11 @@ running or parsing the script.
   collecting form fields, answers or permission resources. Calling the provider reply API would need a
   separately consented response channel and validation of the live request. A notification alone cannot do that.
 
-- **Use the first terminal event per turn.** An explicit failure uses the same session identity as success. Suppress duplicate idle events so the user receives one alert. Interruptions remain ordinary stops.
+- **Prefer explicit execution results over idle.** Idle may arrive before the failure for the same turn.
+  Wait up to 250 ms after the first idle before sending a fallback stop. A new turn or deletion flushes
+  that fallback immediately. Send only one result per turn. Interruptions remain ordinary stops. (2026-12-16)
+- **Resolve resumed ancestors within one budget.** A parent may itself be a child after restart.
+  Bound the traversal to keep incomplete or cyclic session data from delaying delivery indefinitely. (2026-12-16)
 
 - **0048. Own a whole OpenCode plugin file and delete it on removal.** OpenCode reads plugins from scripts, not from a
   hooks file. Writing `plugins/bunlet.js` leaves `opencode.json`, which may be JSONC, untouched, and owning the whole
