@@ -36,6 +36,8 @@ enum OpenCodePlugin {
         switch SHA256.hash(data: normalized).map({ String(format: "%02x", $0) }).joined() {
         case "56122bee7af36af6863dd4db66f120715ed66ab5b6bd602d9f74e83e39af11a2": return 6
         case "e4205baeaf139776359a39a8c8c9c7670adf47102a1d7dc7060148bb8c35b960": return 7
+        case "70256e4b93bf07ee9af0912d4457ddced0e4f88b8d7d6040fceeee08e726c853": return 10
+        case "0627b01a894402244ea336c10693056a9ee7b7183e4cb378029ee4d8023e7c1d": return 10
         default: return nil
         }
     }
@@ -108,16 +110,27 @@ enum OpenCodePlugin {
         // A session resumed after OpenCode restarts sent no session.created, so ask once for its folder.
         const locate = (id) => {
           if (!lookups.has(id)) {
+            let expired = false;
             const lookup = (async () => {
-              try {
-                const session = await ctx.session.get({ sessionID: id });
-                if (text(session?.parentID)) children.set(id, session.parentID);
-                const folder = text(session?.location?.directory);
-                if (folder?.startsWith("/") && !folders.has(id)) folders.set(id, folder);
-              } catch {}
+              const seen = new Set();
+              let current = id;
+              while (!expired && current && !seen.has(current) && seen.size < 32) {
+                seen.add(current);
+                try {
+                  const session = await ctx.session.get({ sessionID: current });
+                  if (expired) return;
+                  if (text(session?.parentID)) children.set(current, session.parentID);
+                  const folder = text(session?.location?.directory);
+                  if (folder?.startsWith("/") && !folders.has(current)) folders.set(current, folder);
+                } catch {}
+                current = children.get(current);
+              }
             })();
-            const limit = new Promise((resolve) => setTimeout(resolve, lookupLimitMs));
-            lookups.set(id, Promise.race([lookup, limit]));
+            let timer;
+            const limit = new Promise((resolve) => {
+              timer = setTimeout(() => { expired = true; resolve(); }, lookupLimitMs);
+            });
+            lookups.set(id, Promise.race([lookup, limit]).finally(() => clearTimeout(timer)));
           }
           return lookups.get(id);
         };
@@ -140,12 +153,25 @@ enum OpenCodePlugin {
           send(payload);
         };
         // OpenCode can report the end of one turn several ways; the row needs one Stop.
+        const idleTimers = new Map();
         const stop = (id, failed = false) => {
+          clearTimeout(idleTimers.get(id));
+          idleTimers.delete(id);
           if (stopped.has(id)) return;
           stopped.add(id);
           const reply = replies.get(id);
           replies.delete(id);
           emit(failed ? "StopFailure" : "Stop", id, !failed && reply ? { reply } : {});
+        };
+        // Idle can precede an explicit execution result. Keep it as a bounded fallback.
+        const idle = (id) => {
+          if (stopped.has(id) || idleTimers.has(id)) return;
+          idleTimers.set(id, setTimeout(() => stop(id), 250));
+        };
+        const begin = (id) => {
+          if (idleTimers.has(id)) stop(id);
+          stopped.delete(id);
+          replies.delete(id);
         };
         const tool = (e) => {
           const name = text(e.tool);
@@ -163,8 +189,7 @@ enum OpenCodePlugin {
           } catch {}
         };
         await hook(ctx.session, "prompt", (e) => {
-          stopped.delete(e.sessionID);
-          replies.delete(e.sessionID);
+          begin(e.sessionID);
           const prompt = text(typeof e.prompt === "object" ? e.prompt?.text : e.prompt) ?? text(e.text);
           emit("UserPromptSubmit", e.sessionID, prompt ? { prompt: prompt.slice(0, promptLimit) } : {});
         });
@@ -208,8 +233,7 @@ enum OpenCodePlugin {
               if (!children.has(id) && !stopped.has(id) && text(data.text)) replies.set(id, data.text.slice(0, promptLimit));
               return;
             case "session.execution.started":
-              replies.delete(id);
-              stopped.delete(id);
+              begin(id);
               return;
             case "session.execution.failed":
               stop(id, true);
@@ -219,13 +243,16 @@ enum OpenCodePlugin {
               stop(id);
               return;
             case "session.execution.succeeded":
-            case "session.idle":
               stop(id);
               return;
+            case "session.idle":
+              idle(id);
+              return;
             case "session.status":
-              if (data.status?.type === "idle") stop(id);
+              if (data.status?.type === "idle") idle(id);
               return;
             case "session.deleted":
+              if (idleTimers.has(id)) stop(id);
               emit("SessionEnd", id).finally(() => {
                 folders.delete(id);
                 lookups.delete(id);
@@ -246,6 +273,8 @@ enum OpenCodePlugin {
         })();
         return async () => {
           abort.abort();
+          for (const timer of idleTimers.values()) clearTimeout(timer);
+          idleTimers.clear();
           for (const cleanup of cleanups) {
             try { await cleanup(); } catch {}
           }
