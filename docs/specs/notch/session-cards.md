@@ -28,13 +28,11 @@ The island and the floating monitor use the same row. An approval with a verifie
 adds one preview line below the prompt: the command (`$ git push origin main`), file path, URL or search, else the tool
 name. A long line is cut in the middle so its end stays visible, and a chevron expands it to selectable text. Below it
 are **Allow once**, **Always allow** (only when Claude sends suggestions, as a quiet outline button whose tooltip names
-the rule it saves) and **Deny**. Only the approval the shortcuts answer shows keycaps: the selected row's approval,
-else the first one in the island. A narrow host drops the keycaps before a label would truncate. Clicking a button
-never returns to the session. After a click, the row echoes the choice, for example `Allowed once. Sending…`. An
+the rule it saves) and **Deny** where it affects only one request. OpenCode offers **Allow once**. Only the approval the shortcuts answer shows keycaps: the selected row's approval,
+else the first one in the island. A narrow host drops the keycaps before a label would truncate. The open-arrow button returns the request to the agent and opens the session when navigation is available. Decision buttons keep the island open. After a click, the row echoes the choice, for example `Allowed once. Sending…`. An
 approval that expired or was answered in the terminal leaves the row.
 
-A verified Claude question shows a preview and **Answer** in the island. A question without a local channel, or an approval Bunlet cannot answer, adds one line instead: `Question · answer in the terminal` or
-`Bash · approve in the terminal`, with an open-arrow icon. Click the row to return to the session and answer there.
+A [Bunlet tool question](../actions/local-responses.md#decisions) appears above the sessions with the agent name, short request ID and **Answer**. A verified Claude Code or OpenCode question shows a preview and **Answer** in the island. A question without a local channel, or an approval Bunlet cannot answer, adds one line instead: the question or tool name and **Open in** followed by the agent name, with an open-arrow icon. Without navigation it says **Review in**. Click the row to return to the session and answer there.
 
 **Workspace and activity.** Opening a row in a visible list, starting a turn or toggling details refreshes the
 local branch. Linked checkouts show **Worktree**. Detached HEAD shows a short commit ID. If Git metadata is

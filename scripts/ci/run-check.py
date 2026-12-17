@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Run a foundation check with bounded logs and its original exit status."""
 
+import argparse
 import json
 import os
 from pathlib import Path
@@ -13,10 +14,16 @@ def main() -> None:
     reports = root / 'reports'
     reports.mkdir(parents=True, exist_ok=True)
     job = os.environ['GITHUB_JOB']
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--helper', action='store_true', help='check the extracted Build archive')
+    if parser.parse_args().helper:
+        if job != 'build':
+            parser.error('--helper requires the Build job')
+        job = 'helper'
     commands = {
         'workflow': [str(root / 'tools/actionlint'),
                      *map(str, sorted(Path('.github/workflows').glob('*.yml')))],
-        'tests': ['swift', 'test', '--scratch-path', str(root / 'test-build'), '--enable-code-coverage',
+        'tests': ['swift', 'test', '--no-parallel', '--scratch-path', str(root / 'test-build'), '--enable-code-coverage',
                   '--event-stream-output-path', str(reports / 'tests.jsonl'), '--event-stream-version', '6.3'],
         'build': ['bash', 'scripts/run.sh', '--build-only'],
         'contract': [sys.executable, 'scripts/check-event-contract.py'],
@@ -57,7 +64,7 @@ def main() -> None:
     try:
         (reports / (job + '-exit-code.txt')).write_text(str(status) + '\n')
         metadata_path = reports / 'metadata.json'
-        if metadata_path.exists():
+        if metadata_path.exists() and job != 'helper':
             value = json.loads(metadata_path.read_text())
             value['check_exit_code'] = status
             if job == 'workflow':

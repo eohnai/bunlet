@@ -1,10 +1,19 @@
 import Foundation
 
 public enum Agent: String, Codable, CaseIterable, Sendable {
-    /// Cursor, Antigravity and OpenCode are observation only: no local actions.
     case codex, claude, cursor, antigravity, opencode
 
     /// Cursor's app and its CLI both report sessions here, so one name covers both.
+    /// Only these providers can resolve an existing permission prompt.
+    public var supportsApprovals: Bool {
+        switch self {
+        case .claude, .codex, .opencode: true
+        case .cursor, .antigravity: false
+        }
+    }
+
+    public var usesQuestionTool: Bool { self == .codex || self == .cursor || self == .antigravity }
+
     public var displayName: String {
         switch self {
         case .codex: "Codex"

@@ -1,9 +1,8 @@
-import CryptoKit
 import Foundation
 
 /// The plugin file Bunlet owns in `~/.config/opencode/plugins/` (decision 0048). OpenCode loads every script in that
 /// folder, so Bunlet never edits `opencode.json`. The script hands each event to the hook launcher, which applies the
-/// same field limits as every other agent. It catches its own errors and never answers OpenCode.
+/// same field limits as every other agent. Interactive replies use a separate, consent-gated helper.
 enum OpenCodePlugin {
     /// The first line identifies Bunlet's file to the connection check without running or parsing it.
     static let marker = "// Bunlet observation plugin."
@@ -22,29 +21,12 @@ enum OpenCodePlugin {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.withoutEscapingSlashes]
         let literal = String(decoding: try encoder.encode(helper), as: UTF8.self)
-        return Data((header + "const helper = \(literal);\n" + body).utf8)
+        return Data((header + "const helper = \(literal);\n" + forms + responses + body).utf8)
     }
 
-    // Only recognize exact previous releases after checking the recorded helper literal.
-    static func legacyCount(_ script: Data, helper: String) throws -> Int? {
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = [.withoutEscapingSlashes]
-        let literal = String(decoding: try encoder.encode(helper), as: UTF8.self)
-        let prefix = Data((header + "const helper = " + literal + ";\n").utf8)
-        guard script.starts(with: prefix) else { return nil }
-        let normalized = Data((header + "const helper = \"\";\n").utf8) + script.dropFirst(prefix.count)
-        switch SHA256.hash(data: normalized).map({ String(format: "%02x", $0) }).joined() {
-        case "56122bee7af36af6863dd4db66f120715ed66ab5b6bd602d9f74e83e39af11a2": return 6
-        case "e4205baeaf139776359a39a8c8c9c7670adf47102a1d7dc7060148bb8c35b960": return 7
-        case "70256e4b93bf07ee9af0912d4457ddced0e4f88b8d7d6040fceeee08e726c853": return 10
-        case "0627b01a894402244ea336c10693056a9ee7b7183e4cb378029ee4d8023e7c1d": return 10
-        default: return nil
-        }
-    }
-
-    private static let header = """
+    static let header = """
     \(marker) Connect writes this file and Remove deletes it. Bunlet does not remove an edited copy.
-    // It sends session, prompt, tool and stop events to Bunlet's hook helper and never answers OpenCode.
+    // The separate approval channel can return one explicit Allow once after consent.
     import { spawn } from "node:child_process";
 
     """
@@ -93,6 +75,7 @@ enum OpenCodePlugin {
     export default {
       id: "bunlet",
       async setup(ctx) {
+        const responses = responseChannel(ctx);
         const folders = new Map();
         const lookups = new Map();
         const children = new Map();
@@ -158,6 +141,7 @@ enum OpenCodePlugin {
           clearTimeout(idleTimers.get(id));
           idleTimers.delete(id);
           if (stopped.has(id)) return;
+          responses.cancel(id);
           stopped.add(id);
           const reply = replies.get(id);
           replies.delete(id);
@@ -166,9 +150,12 @@ enum OpenCodePlugin {
         // Idle can precede an explicit execution result. Keep it as a bounded fallback.
         const idle = (id) => {
           if (stopped.has(id) || idleTimers.has(id)) return;
+          // Wait for a definitive result, but never grant a permission from the idle turn.
+          responses.cancel(id);
           idleTimers.set(id, setTimeout(() => stop(id), 250));
         };
         const begin = (id) => {
+          responses.cancel(id);
           if (idleTimers.has(id)) stop(id);
           stopped.delete(id);
           replies.delete(id);
@@ -223,6 +210,10 @@ enum OpenCodePlugin {
               const form = event.type.startsWith("form.");
               const opening = event.type === "form.created" || event.type === "permission.asked";
               const key = text(form ? (opening ? data.form?.id : data.id) : (opening ? data.id : data.requestID));
+              if (key) {
+                if (!opening) responses.cancel(id, key, form);
+                else if (!stopped.has(id) && !idleTimers.has(id)) responses.offer(id, key, form);
+              }
               if (key && !stopped.has(id)) emit(opening ? "PermissionRequest" : "PostToolUse", id, {
                 tool_name: form ? "AskUserQuestion" : "Permission",
                 tool_use_id: (form ? "form:" : "permission:") + key,
@@ -252,6 +243,7 @@ enum OpenCodePlugin {
               if (data.status?.type === "idle") idle(id);
               return;
             case "session.deleted":
+              responses.cancel(id);
               if (idleTimers.has(id)) stop(id);
               emit("SessionEnd", id).finally(() => {
                 folders.delete(id);
@@ -272,6 +264,7 @@ enum OpenCodePlugin {
           } catch {}
         })();
         return async () => {
+          responses.cancel();
           abort.abort();
           for (const timer of idleTimers.values()) clearTimeout(timer);
           idleTimers.clear();

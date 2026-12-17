@@ -14,6 +14,16 @@ public final class ActionTransport: @unchecked Sendable {
     private var source: DispatchSourceRead?
     private var connections: [UUID: ActionConnection] = [:]
 
+    private var enabled: Set<Agent> = []
+    private var questions: Set<Agent> = []
+
+    public func setEnabledProviders(_ providers: Set<Agent>, questions: Set<Agent> = []) {
+        lock.withLock {
+            enabled = providers
+            self.questions = questions
+        }
+    }
+
     public init(endpoint: BridgeEndpoint = .standard) { self.endpoint = endpoint }
 
     public func start(onOffer: @escaping OfferHandler, onReceipt: @escaping ReceiptHandler,
@@ -30,8 +40,14 @@ public final class ActionTransport: @unchecked Sendable {
                 guard self.lock.withLock({ self.generation == current }) else { return }
                 guard let fd = try? ActionSocketIO.accept(listener.descriptor) else { return }
                 let id = UUID()
-                let connection = ActionConnection(id: id, descriptor: fd, onOffer: onOffer, onReceipt: onReceipt) {
-                    [weak self] id, dispatched in
+                let allowsProbe: @Sendable (Agent, LocalActionKind) -> Bool = { [weak self] agent, kind in
+                    guard let self else { return false }
+                    return self.lock.withLock {
+                        self.generation == current && (kind == .permission ? self.enabled : self.questions).contains(agent)
+                    }
+                }
+                let connection = ActionConnection(id: id, descriptor: fd, onOffer: onOffer, onReceipt: onReceipt,
+                                                  allowsProbe: allowsProbe) { [weak self] id, dispatched in
                     guard let self else { return }
                     let live = self.lock.withLock {
                         self.connections.removeValue(forKey: id)
@@ -85,15 +101,19 @@ private final class ActionConnection: @unchecked Sendable {
     private let onOffer: ActionTransport.OfferHandler
     private let onReceipt: ActionTransport.ReceiptHandler
     private let onClose: ActionTransport.CloseHandler
+    private let allowsProbe: @Sendable (Agent, LocalActionKind) -> Bool
+    private var probe: (Agent, LocalActionKind)?
     private var phase: Phase = .offer
     private var dispatched = false
     private var reader: DispatchSourceRead?
     private var timer: DispatchSourceTimer?
 
     init(id: UUID, descriptor: Int32, onOffer: @escaping ActionTransport.OfferHandler,
-         onReceipt: @escaping ActionTransport.ReceiptHandler, onClose: @escaping ActionTransport.CloseHandler) {
+         onReceipt: @escaping ActionTransport.ReceiptHandler, allowsProbe: @escaping @Sendable (Agent, LocalActionKind) -> Bool,
+         onClose: @escaping ActionTransport.CloseHandler) {
         self.id = id
         self.descriptor = descriptor
+        self.allowsProbe = allowsProbe
         self.onOffer = onOffer
         self.onReceipt = onReceipt
         self.onClose = onClose
@@ -129,13 +149,29 @@ private final class ActionConnection: @unchecked Sendable {
 
     func close() { queue.async { [self] in finish() } }
 
+    private static func requestedAccess(_ data: Data) -> (Agent, LocalActionKind)? {
+        if data == OpenCodeHookActionAdapter.probe { return (.opencode, .permission) }
+        if data == OpenCodeHookActionAdapter.formProbe { return (.opencode, .question) }
+        return Agent.allCases.first { $0.usesQuestionTool && QuestionTool.probe($0) == data }.map { ($0, .question) }
+    }
+
     private func readable() {
         guard phase != .closed else { return }
         do {
             let frame = try ActionSocketIO.read(descriptor, timeoutMs: ActionSocketIO.handshakeMs)
             switch phase {
             case .offer:
+                if let (agent, kind) = Self.requestedAccess(frame) {
+                    guard probe == nil, allowsProbe(agent, kind) else { return finish() }
+                    probe = (agent, kind)
+                    timer?.schedule(deadline: .now() + .seconds(1))
+                    try ActionSocketIO.write(descriptor, frame: OpenCodeHookActionAdapter.ready)
+                    return
+                }
                 let offer = try ActionProtocol.decode(frame, as: ActionOffer.self)
+                if let (agent, kind) = probe {
+                    guard agent == offer.provider, kind == offer.kind, allowsProbe(agent, kind) else { return finish() }
+                } else if offer.provider == .opencode || offer.isToolQuestion { return finish() }
                 guard ActionProtocol.valid(offer, nowMs: Int64(Date().timeIntervalSince1970 * 1000)) else { throw BridgeError.invalidMessage }
                 timer?.schedule(deadline: .now() + .nanoseconds(Int(ActionProtocol.lifetimeNs(for: offer.kind))))
                 phase = .waiting

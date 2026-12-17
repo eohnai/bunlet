@@ -46,7 +46,7 @@ See the [token counting policy](telemetry/statistics.md#decisions).
 
 ## Actions
 
-- [Local responses](actions/local-responses.md) describes which agents' approvals Bunlet can answer, and why questions and follow-ups stay in the agent.
+- [Local responses](actions/local-responses.md) covers one-time approvals, native questions, the optional Bunlet question tool and handoff.
 - [Replies while the screen is locked](../ROADMAP.md#replies-while-locked) is an open proposal.
 
 ## Pet

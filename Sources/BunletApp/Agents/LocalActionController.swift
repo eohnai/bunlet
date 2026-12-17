@@ -23,18 +23,18 @@ final class LocalActionController: AppFeatureService {
     /// terminal prompt appears without waiting.
     @ObservationIgnored private var consented: Set<Agent>
 
-    @ObservationIgnored private var answerQuestions: Bool
+    @ObservationIgnored private var questionAgents: Set<Agent>
 
     private let wallMs: () -> Int64
 
     init(store: ActionStore, sessions: SessionStore, endpoint: BridgeEndpoint = .standard, consented: Set<Agent> = [],
-         answerQuestions: Bool = false, wallMs: @escaping () -> Int64 = { Int64(Date().timeIntervalSince1970 * 1000) }) {
+         questionAgents: Set<Agent> = [], wallMs: @escaping () -> Int64 = { Int64(Date().timeIntervalSince1970 * 1000) }) {
         self.wallMs = wallMs
         self.store = store
         self.sessions = sessions
         transport = ActionTransport(endpoint: endpoint)
         self.consented = consented
-        self.answerQuestions = answerQuestions
+        self.questionAgents = questionAgents
     }
 
     /// Monitored agents that also have consent.
@@ -75,7 +75,7 @@ final class LocalActionController: AppFeatureService {
                                 onClose: { inbox.receive(.closed($0, $1)) },
                                 onCapacity: { inbox.receive(.capacity) })
             store.setReceiverAvailable(true)
-            status = "Documented hook channel listening; runtime support unverified."
+            status = "Listening for local responses."
             observation = ObservationLoop({ [sessions] in sessions.sessions }) { [weak self] _ in self?.refreshEvidence() }
             refreshEvidence()
         } catch {
@@ -112,40 +112,54 @@ final class LocalActionController: AppFeatureService {
 
     func setIslandAvailable(_ available: Bool) {
         islandAvailable = available
-        if !available { releaseQuestions() }
+        updateAvailability()
     }
 
-    private func releaseQuestions() {
-        for request in store.snapshots where request.offer.kind == .question &&
-            (request.phase == .available || request.phase == .awaitingEvidence) {
+    private var answeringQuestions: Set<Agent> {
+        guard islandAvailable else { return [] }
+        return providers.intersection(questionAgents).filter { $0.usesQuestionTool || consented.contains($0) }
+    }
+
+    private func updateQuestionAccess() {
+        let allowed = answeringQuestions
+        transport.setEnabledProviders(answering, questions: allowed)
+        for request in store.snapshots where !accepts(request.offer) &&
+            (request.phase == .available || request.phase == .awaitingEvidence || request.phase == .sending) {
             cancel(request.id)
         }
     }
 
     func accepts(_ offer: ActionOffer) -> Bool {
-        answering.contains(offer.provider) && (offer.kind == .permission ||
-            (offer.kind == .question && offer.provider == .claude && islandAvailable && answerQuestions))
+        switch offer.kind {
+        case .permission: offer.provider.supportsApprovals && answering.contains(offer.provider)
+        case .question: answeringQuestions.contains(offer.provider)
+        case .followUp: false
+        }
     }
 
-    func setConsent(_ agents: Set<Agent>, answerQuestions: Bool = false) {
+    var toolQuestions: [ActionSnapshot] {
+        store.snapshots.filter { $0.offer.isToolQuestion && $0.phase == .available }
+    }
+
+    func setConsent(_ agents: Set<Agent>, questionAgents: Set<Agent> = []) {
         consented = agents
-        self.answerQuestions = answerQuestions
-        if !answerQuestions { releaseQuestions() }
+        self.questionAgents = questionAgents
         updateAvailability()
         refreshEvidence()
     }
 
     private func updateAvailability() {
-        if runtimeActive && !answering.isEmpty {
+        updateQuestionAccess()
+        if runtimeActive && (!answering.isEmpty || !answeringQuestions.isEmpty) {
             startReceiver()
         } else {
             stopReceiver()
-            status = consented.isEmpty ? "Local responses disabled. Connect actions to opt in." : "Local responses paused with agent monitoring."
+            status = consented.isEmpty && questionAgents.isEmpty ? "Local responses disabled. Connect actions to opt in." : "Local responses paused with agent monitoring."
         }
     }
 
     func refreshEvidence() {
-        let allowed = generation == nil ? Set<Agent>() : answering
+        let allowed = generation == nil ? Set<Agent>() : answering.union(answeringQuestions)
         let close = store.reconcile(sessions: sessions.sessions, providers: allowed, nowNs: nowNs())
         for link in close { transport.close(link: link) }
         scheduleExpiry()

@@ -1,3 +1,4 @@
+import CryptoKit
 import EventBridge
 import Foundation
 
@@ -59,9 +60,9 @@ public enum OpenCodePluginPlanner {
         let owner = try JSONDecoder().decode(HookSetupOwnership.self, from: data)
         let script = try OpenCodePlugin.source(helper: target.helperPath)
         guard let saved = owner.groups[pluginKey], owner.groups.count == 1 else { throw HookPlanningFailure.ownershipConflict }
-        let legacy = try OpenCodePlugin.legacyCount(saved, helper: target.helperPath)
+        let recognized = try saved == script || isPreviousPlugin(saved, helper: target.helperPath)
         guard document.rawValue(at: [.key("version")]) == Data("1".utf8), owner.version == 1,
-              owner.agent == .opencode, owner.target.sameLocation(as: target), saved == script || legacy != nil,
+              owner.agent == .opencode, owner.target.sameLocation(as: target), recognized,
               owner.createdConfiguration, !owner.createdHooksContainer, owner.createdEvents.isEmpty else {
             throw HookPlanningFailure.ownershipConflict
         }
@@ -78,6 +79,38 @@ public enum OpenCodePluginPlanner {
         guard data.starts(with: Data(OpenCodePlugin.marker.utf8)) else { return .unavailable(.unsupportedShape) }
         return .recognizedShape(eventCount: OpenCodePlugin.eventCount, commandCount: 1)
     }
+
+    // Only recognize exact previous releases after checking the recorded helper literal.
+    private static func isPreviousPlugin(_ script: Data, helper: String) throws -> Bool {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.withoutEscapingSlashes]
+        let literal = String(decoding: try encoder.encode(helper), as: UTF8.self)
+        let origin = script.starts(with: OpenCodePlugin.header.utf8) ? OpenCodePlugin.header : legacyHeader
+        let prefix = Data((origin + "const helper = " + literal + ";\n").utf8)
+        guard script.starts(with: prefix) else { return false }
+        let normalized = Data((origin + "const helper = \"\";\n").utf8) + script.dropFirst(prefix.count)
+        let digest = SHA256.hash(data: normalized).map { String(format: "%02x", $0) }.joined()
+        return previousPlugins.contains(digest)
+    }
+
+    private static let previousPlugins: Set<String> = [
+        "56122bee7af36af6863dd4db66f120715ed66ab5b6bd602d9f74e83e39af11a2",
+        "e4205baeaf139776359a39a8c8c9c7670adf47102a1d7dc7060148bb8c35b960",
+        "70256e4b93bf07ee9af0912d4457ddced0e4f88b8d7d6040fceeee08e726c853",
+        "0627b01a894402244ea336c10693056a9ee7b7183e4cb378029ee4d8023e7c1d",
+        // Last observation-only build and first approval build, respectively.
+        "b2e0b58dc293fa7125029e4fe4ddc8d5798b42c9d9b74fed5371b669acd42831",
+        "6ae343788eb243bf255e3c7577d1c8cbfcb3b11c48e70d197494572eee695bc1",
+        "57d5290017720ac727b8ab6e1f607f1a76b5bde23f1d9c0f6ae9606789c7dd2f",
+        "ae7537c59d46d3e28fae49728ed8c09fd7a2cef90bd11f14ab4835b0323f964e"
+    ]
+
+    private static let legacyHeader = """
+    \(OpenCodePlugin.marker) Connect writes this file and Remove deletes it. Bunlet does not remove an edited copy.
+    // It sends session, prompt, tool and stop events to Bunlet's hook helper and never answers OpenCode.
+    import { spawn } from "node:child_process";
+
+    """
 
     private static func ownership(_ script: Data, input: HookSetupInput) throws -> Data {
         let owner = HookSetupOwnership(version: 1, agent: .opencode, installationID: input.installationID,

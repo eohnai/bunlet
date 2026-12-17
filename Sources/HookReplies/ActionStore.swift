@@ -66,7 +66,7 @@ public final class ActionStore {
         let reserved = Set(records.values.compactMap { record -> RequestIdentity? in
             guard record.decisionID != nil else { return nil }
             return RequestIdentity(session: SessionKey(agent: record.offer.provider, sessionID: record.offer.sessionID),
-                                   turn: Data(record.offer.turnID.utf8), event: record.observedRequestID.map { Data($0.utf8) })
+                                   turn: record.offer.turnID.map { Data($0.utf8) }, event: record.observedRequestID.map { Data($0.utf8) })
         })
         for id in Array(records.keys) {
             guard var record = records[id] else { continue }
@@ -92,7 +92,7 @@ public final class ActionStore {
                 } else {
                     record.phase = .available
                     record.observedRequestID = match.eventID
-                    let key = RequestIdentity(session: match.session, turn: Data(record.offer.turnID.utf8),
+                    let key = RequestIdentity(session: match.session, turn: record.offer.turnID.map { Data($0.utf8) },
                                               event: match.eventID.map { Data($0.utf8) })
                     if reserved.contains(key) {
                         record.phase = .unavailable
@@ -130,7 +130,7 @@ public final class ActionStore {
 
     public func setAnswer(_ answer: String, question: String, for id: UUID) {
         guard var record = records[id], record.phase == .available,
-              record.offer.questions.contains(where: { $0.question.utf8.elementsEqual(question.utf8) }) else { return }
+              record.offer.questions.contains(where: { $0.allowsCustom && $0.question.utf8.elementsEqual(question.utf8) }) else { return }
         let value = bounded(answer, limit: ActionProtocol.answerLimit)
         if value == answer { record.clippedQuestions.remove(question) } else { record.clippedQuestions.insert(question) }
         record.answers.removeAll { $0.question.utf8.elementsEqual(question.utf8) }
@@ -151,7 +151,8 @@ public final class ActionStore {
         record.selections[question] = selected
         record.clippedQuestions.remove(question)
         record.answers.removeAll { $0.question.utf8.elementsEqual(question.utf8) }
-        record.answers.append(ActionAnswer(question: question, answer: selected.joined(separator: ", ")))
+        record.answers.append(ActionAnswer(question: question, answer: selected.joined(separator: ", "),
+                                           selectedLabels: record.offer.provider != .claude ? selected : nil))
         records[id] = record
         publish()
     }
@@ -214,16 +215,23 @@ public final class ActionStore {
     }
 
     private func matching(_ offer: ActionOffer, sessions: [SessionSnapshot]) -> (session: SessionKey, eventID: String?)? {
+        // Only OpenCode admits a missing turn. Its permission ID is mandatory and session-scoped.
+        func matchesTurn(_ turn: String?) -> Bool {
+            guard let expected = offer.turnID else { return offer.provider == .opencode && turn == nil }
+            return turn?.utf8.elementsEqual(expected.utf8) == true
+        }
         let key = SessionKey(agent: offer.provider, sessionID: offer.sessionID)
+        // A tool call owns its reply socket. It never targets an observed session.
+        if offer.isToolQuestion { return (key, offer.id.uuidString) }
         guard let session = sessions.first(where: { $0.key == key }), !session.hasTerminalRestriction,
               session.status != .ended,
-              session.currentTurnID?.utf8.elementsEqual(offer.turnID.utf8) == true else { return nil }
+              matchesTurn(session.currentTurnID) else { return nil }
         if offer.kind == .followUp {
             return session.status == .responseReady && session.pendingRequests.isEmpty ? (key, nil) : nil
         }
         let kind: SessionRequestKind = offer.kind == .question ? .questionNeeded : .approvalNeeded
         let requests = session.pendingRequests.filter { request in
-            request.kind == kind && request.turnID?.utf8.elementsEqual(offer.turnID.utf8) == true &&
+            request.kind == kind && matchesTurn(request.turnID) &&
             request.toolName.utf8.elementsEqual((offer.toolName ?? "").utf8) &&
             (offer.toolUseID.map { tool in request.toolUseID?.utf8.elementsEqual(tool.utf8) == true } ?? (request.toolUseID == nil))
         }
@@ -259,7 +267,7 @@ public final class ActionStore {
 
 private struct RequestIdentity: Hashable {
     let session: SessionKey
-    let turn: Data
+    let turn: Data?
     let event: Data?
 }
 

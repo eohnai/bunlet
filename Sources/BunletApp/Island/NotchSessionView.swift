@@ -29,8 +29,9 @@ struct NotchSessionView: View {
 
     private var sessions: [SessionSnapshot] { settings?.visibleSessions(sessionStore.sessions) ?? sessionStore.sessions }
     private var list: IslandSessionList { windowState.sessionList(sessions, settings: settings) }
+    private var tools: [ActionSnapshot] { actions?.toolQuestions ?? [] }
     private var attentionCount: Int {
-        sessions.filter { IslandPhase.dominant([$0]) == .attention }.count
+        tools.count + sessions.filter { IslandPhase.dominant([$0]) == .attention }.count
     }
 
     var body: some View {
@@ -123,10 +124,10 @@ struct NotchSessionView: View {
     @ViewBuilder private var panelLayer: some View {
         if case .question(let id) = windowState.destination, let actions {
             let offer = actions.store.snapshots.first { $0.id == id }?.offer
-            let key = offer.map { SessionKey(agent: $0.provider, sessionID: $0.sessionID) }
+            let key = offer?.isToolQuestion == true ? nil : offer.map { SessionKey(agent: $0.provider, sessionID: $0.sessionID) }
             let card = sessions.first { $0.key == key }.map { NotchPresentation.card(for: $0, among: sessions) }
             QuestionView(model: QuestionViewModel(id: id, controller: actions),
-                         session: card, otherWaiting: sessions.filter { $0.key != key && !$0.pendingRequests.isEmpty }.count,
+                         session: card, otherWaiting: sessions.filter { $0.key != key && !$0.pendingRequests.isEmpty }.count + tools.filter { $0.id != id }.count,
                          windowState: windowState, requestFocus: beginInput,
                          height: max(0, min(500, windowState.windowHeight - 12) - headerHeight),
                          back: {
@@ -154,6 +155,12 @@ struct NotchSessionView: View {
             Rectangle().fill(IslandPalette.divider).frame(height: 1).padding(.horizontal, 16)
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
+                    ForEach(tools) { request in
+                        ToolQuestionRow(request: request, reminding: windowState.reminderID == request.id) {
+                            windowState.destination = .question(request.id)
+                            beginInput()
+                        }
+                    }
                     notices
                     if NotchPresentation.shouldTickPromptTimers(expanded: expanded && isVisible && !isSleeping,
                                                               sessions: list.rows) {
@@ -220,7 +227,7 @@ struct NotchSessionView: View {
             Text("Some events were lost. A session can show an old state until its next event.")
                 .font(BunletFont.label).foregroundStyle(IslandPalette.attention).padding(.horizontal, 6)
         }
-        if sessions.isEmpty {
+        if sessions.isEmpty && tools.isEmpty {
             IslandEmptyState(connect: onOpenFeatures)
         }
     }

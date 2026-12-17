@@ -57,13 +57,12 @@ struct ProviderSetupView: View {
                 }
             }
             .disabled(controller.operation != nil)
-            if controller.agent == .codex { approvalControls }
+            SettingsGroup(title: "Local Responses") {
+                SettingsBlock(last: true) { responseControls }
+            }
             if controller.agent == .claude {
                 if let quota { claudeLimits(quota) }
                 oldStatusLine
-                SettingsGroup(title: "Local Responses") {
-                    SettingsBlock(last: true) { responseControls }
-                }
             }
         }
         .alert("\(confirmationTitle) \(controller.providerName)?",
@@ -77,16 +76,6 @@ struct ProviderSetupView: View {
         } message: {
             confirmationMessage
         }
-    }
-
-    private var approvalControls: some View {
-        SettingsGroup(title: "Approvals") {
-            SettingsMenuRow(title: "Codex approval location", last: true, selection: Binding(
-                get: { monitoring.actionAgents.contains(.codex) },
-                set: { controller.start($0 ? .connectActions : .removeActions) }
-            ), options: [("ChatGPT or terminal", false), ("Bunlet", true)])
-        }
-        .disabled(controller.operation != nil)
     }
 
     private func trustLabel(_ trust: HookTrust) -> String {
@@ -178,51 +167,6 @@ struct ProviderSetupView: View {
         }
     }
 
-    private var responseControls: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                Button("Connect actions…") { controller.requestConfirmation(.connectActions) }
-                Button("Check actions") { controller.start(.checkActions) }
-                Button("Remove actions…") { controller.requestConfirmation(.removeActions) }
-            }
-            .disabled(controller.operation != nil)
-            Text("Answer Claude Code's approvals in the island with Allow once, Always allow or Deny. Claude still shows its own prompt, and the first answer wins. Follow-ups stay in Claude Code.")
-                .font(.caption).foregroundStyle(.secondary)
-            Button(monitoring.actionsEnabled ? "Pause local responses" : "Resume local responses") {
-                monitoring.setActionsEnabled(!monitoring.actionsEnabled)
-            }
-            .disabled(controller.operation != nil)
-            Text(monitoring.actionsEnabled ? "Local response consent enabled; Claude monitoring must also be on." : "Local response consent off.")
-                .font(.caption).foregroundStyle(.secondary)
-            Toggle("Answer questions in Bunlet", isOn: Binding(
-                get: { monitoring.answerQuestions }, set: { monitoring.setAnswerQuestions($0) }
-            ))
-            .disabled(!monitoring.actionsEnabled || controller.operation != nil)
-            Text("Claude waits up to 30 minutes. Bunlet can remind you once after five minutes. Choose Answer in Claude to hand it back immediately.")
-                .font(.caption).foregroundStyle(.secondary)
-            if monitoring.actionWriteIssue {
-                Text("Local responses are disabled for this run; their preference could not be saved. Retry before reopening.")
-                    .font(.caption).foregroundStyle(.red)
-            }
-            if let inspection = controller.actionInspection {
-                LabeledContent("Owned interactive hooks", value: ownership(inspection.ownership))
-                LabeledContent("Interactive helper", value: helper(inspection.health.helper))
-                if let reason = inspection.installationUnavailable {
-                    Text(ProviderSetupController.explanation(reason, agent: .claude)).font(.caption).foregroundStyle(.secondary)
-                }
-            }
-            if let localActions {
-                Text(localActions.status).font(.caption).foregroundStyle(.secondary)
-                ForEach(localActions.store.snapshots.filter { $0.offer.kind == .permission }) { action in
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("Session: \(action.offer.sessionID)").font(.caption).textSelection(.enabled)
-                        LocalActionView(snapshot: action, controller: localActions)
-                    }
-                }
-            }
-        }
-    }
-
     private var removing: Bool { controller.confirmation?.removes == true }
     private var confirmationTitle: String {
         switch controller.confirmation {
@@ -278,7 +222,7 @@ struct ProviderSetupView: View {
         }
     }
 
-    private func helper(_ evidence: IntegrationHelperAvailability) -> String {
+    func helper(_ evidence: IntegrationHelperAvailability) -> String {
         switch evidence {
         case .notChecked: "Not checked"
         case .available: "Available"
@@ -286,7 +230,7 @@ struct ProviderSetupView: View {
         }
     }
 
-    private func ownership(_ evidence: OwnedProviderHooks) -> String {
+    func ownership(_ evidence: OwnedProviderHooks) -> String {
         switch evidence {
         case .notOwned: "Not installed"
         case .owned: "Entries match"

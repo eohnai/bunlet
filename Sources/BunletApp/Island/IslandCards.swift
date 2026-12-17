@@ -116,7 +116,7 @@ struct SessionRowActions {
 
     init(session: SessionSnapshot, offers: [ActionSnapshot], canAnswerQuestions: Bool = false) {
         questions = canAnswerQuestions ? offers.filter { action in
-            action.offer.kind == .question && action.phase == .available &&
+            action.offer.kind == .question && !action.offer.isToolQuestion && action.phase == .available &&
                 SessionKey(agent: action.offer.provider, sessionID: action.offer.sessionID) == session.key &&
                 session.pendingRequests.contains { $0.eventID == action.observedRequestID }
         } : []
@@ -136,6 +136,7 @@ struct SessionRowActions {
 /// A waiting request Bunlet cannot answer. Clicking the row returns to the session, where the user answers it.
 struct TerminalRequestLine: View {
     let request: SessionRequest
+    let agent: Agent
     var opensSession = true
 
     var body: some View {
@@ -143,7 +144,7 @@ struct TerminalRequestLine: View {
         HStack(spacing: 4) {
             Text(question ? "Question" : request.toolName)
                 .foregroundStyle(IslandPalette.attention)
-            Text(question ? "· answer in the terminal" : "· approve in the terminal")
+            Text((opensSession ? "· Open in " : "· Review in ") + agent.displayName)
                 .foregroundStyle(IslandPalette.mutedText)
             // The row itself is the control: this glyph says a click opens the session.
             if opensSession {
@@ -262,5 +263,24 @@ struct RowActionIcon: View {
         .buttonStyle(.plain)
         .onHover { hovering = $0 }
         .accessibilityLabel(label)
+    }
+}
+
+extension NotchPanelController {
+    static func observeShortcutInputs(settings: BunletSettings, actions: LocalActionController?,
+                                      sessions: SessionStore, windowState: NotchWindowState,
+                                      onChange: @escaping @MainActor () -> Void) -> ObservationLoop<[String]> {
+        // Typed parts keep the Command Line Tools compiler from timing out on one long expression.
+        ObservationLoop({ () -> [String] in
+            let enabled: [String] = settings.enabledShortcuts.map(\.rawValue).sorted()
+            let modifier: [String] = [settings.shortcutModifier.rawValue]
+            let keys: [String] = BunletSettings.Shortcut.allCases.map { settings.key(for: $0)?.rawValue ?? "" }
+            let visible = windowState.sessionList(settings.visibleSessions(sessions.sessions), settings: settings).rows
+            let permission = answerablePermission(actions?.store.snapshots ?? [], visible: visible,
+                                                  selected: windowState.selectedSession)
+            let configuration = enabled + modifier + keys + [permission?.id.uuidString ?? ""]
+            let canSwitch = windowState.expanded && visible.count > 1
+            return configuration + [String(windowState.answering), String(canSwitch), String(visible.isEmpty)]
+        }) { _ in onChange() }
     }
 }

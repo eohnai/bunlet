@@ -10,8 +10,8 @@ from pathlib import Path
 import sys
 
 MAX_INPUT = 16 * 1024
-JOBS = {"workflow": "Workflow", "tests": "Tests", "build": "Build",
-        "contract": "Contract", "helper": "Helper"}
+JOBS = {"workflow": "Workflow", "tests": "Tests", "build": "Build", "contract": "Contract"}
+NATIVE = {"tests", "build"}
 KNOWN_RESULTS = {"success", "failure", "cancelled", "skipped"}
 
 
@@ -24,7 +24,7 @@ def unique_jobs(pairs: list[tuple[str, object]]) -> dict:
     return result
 
 
-def required_result(raw: str | None) -> tuple[bool, list[str]]:
+def required_result(raw: str | None, scope: str = 'full') -> tuple[bool, list[str]]:
     results: dict = {}
     reason = ""
     try:
@@ -38,6 +38,8 @@ def required_result(raw: str | None) -> tuple[bool, list[str]]:
         reason = "missing or malformed job results"
     if not reason and results.keys() != JOBS.keys():
         reason = "unexpected job set"
+    if scope not in ('full', 'docs', 'verified'):
+        reason = "missing or unknown CI scope"
     labels: list[str] = []
     all_success = not reason
     for key, name in JOBS.items():
@@ -49,7 +51,8 @@ def required_result(raw: str | None) -> tuple[bool, list[str]]:
             label = results[key]
         else:
             label = "unknown"
-        all_success = all_success and label == "success"
+        expected = "skipped" if scope != 'full' and key in NATIVE else "success"
+        all_success = all_success and label == expected
         labels.append(f"{name}: {label}")
     labels.append("Required: success" if all_success else "Required: failure")
     if reason:
@@ -59,7 +62,13 @@ def required_result(raw: str | None) -> tuple[bool, list[str]]:
 
 def write_reports() -> int:
     reports = Path(os.environ['RUNNER_TEMP']) / 'notch-pet-ci/reports'
-    success, lines = required_result(os.environ.get('CI_JOB_RESULTS'))
+    scope = os.environ.get('CI_SCOPE', '')
+    event = os.environ.get('GITHUB_EVENT_NAME')
+    if ((scope == 'verified' and event != 'push')
+            or (scope == 'docs' and event not in ('push', 'pull_request'))):
+        scope = ''
+    success, lines = required_result(os.environ.get('CI_JOB_RESULTS'), scope)
+    skipped = NATIVE if scope in ('docs', 'verified') else set()
 
     def load_object(key):
         raw = os.environ.get(key, '')
@@ -72,7 +81,7 @@ def write_reports() -> int:
 
     try:
         receipts = load_object('CI_EVIDENCE_RESULTS')
-        evidence_ok = receipts.keys() == JOBS.keys() and all(value == 'true' for value in receipts.values())
+        evidence_ok = receipts == {key: '' if key in skipped else 'true' for key in JOBS}
     except (ValueError, RecursionError):
         receipts, evidence_ok = {}, False
     try:
@@ -85,11 +94,14 @@ def write_reports() -> int:
     (reports / 'required.log').write_text(text)
     (reports / 'required-exit-code.txt').write_text(str(status) + '\n')
     with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as summary:
+        summary.write('CI scope: ' + (scope if scope in ('docs', 'verified', 'full') else 'invalid') + '\n\n')
         summary.write('## Required result\n\n| Job | Result | Evidence |\n|---|---|---|\n')
         for key, name in JOBS.items():
             state = states.get(key)
             label = state if type(state) is str and state in KNOWN_RESULTS else 'unknown'
             available = 'complete' if receipts.get(key) == 'true' else 'missing/unavailable'
+            if key in skipped and label == 'skipped':
+                available = 'not required'
             summary.write('| ' + name + ' | ' + label + ' | ' + available + ' |\n')
         summary.write('\nOverall Required: ' + ('success' if status == 0 else 'failure') + '\n')
     print(text)

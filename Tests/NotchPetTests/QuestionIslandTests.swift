@@ -27,7 +27,7 @@ struct QuestionIslandTests {
         controller.setEnabledProviders([.claude])
         controller.setIslandAvailable(true)
         #expect(!controller.accepts(offer))
-        controller.setConsent([.claude], answerQuestions: true)
+        controller.setConsent([.claude], questionAgents: [.claude])
         #expect(controller.accepts(offer))
         let now = DispatchTime.now().uptimeNanoseconds
         try #require(store.receive(offer, link: UUID(), nowMs: 1000, nowNs: now))
@@ -163,12 +163,12 @@ struct QuestionIslandTests {
         defer { defaults.removePersistentDomain(forName: key) }
         let prefs = ProviderMonitoringModel(defaults: defaults) { _ in }
         prefs.setActionsEnabled(true)
-        #expect(!prefs.answerQuestions)
-        prefs.setAnswerQuestions(true)
+        #expect(prefs.questionAgents.isEmpty)
+        prefs.setAnswerQuestions(true, for: .claude)
         let reopened = ProviderMonitoringModel(defaults: defaults) { _ in }
-        #expect(reopened.answerQuestions && reopened.actionsEnabled)
-        reopened.setAnswerQuestions(false)
-        #expect(!reopened.answerQuestions && reopened.actionsEnabled)
+        #expect(reopened.questionAgents == [.claude] && reopened.actionsEnabled)
+        reopened.setAnswerQuestions(false, for: .claude)
+        #expect(reopened.questionAgents.isEmpty && reopened.actionsEnabled)
     }
 
     @Test func verifiedChannelDeliversOnlyTheChosenAnswer() async throws {
@@ -179,7 +179,7 @@ struct QuestionIslandTests {
         // Freeze only controller validation time. The socket still checks real arrival time.
         let now = Int64(Date().timeIntervalSince1970 * 1000)
         let controller = LocalActionController(store: store, sessions: sessions, endpoint: endpoint,
-                                               consented: [.claude], answerQuestions: true, wallMs: { now })
+                                               consented: [.claude], questionAgents: [.claude], wallMs: { now })
         controller.setEnabledProviders([.claude])
         controller.setIslandAvailable(true)
         controller.start()

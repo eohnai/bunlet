@@ -24,9 +24,9 @@ resolve through `AppSettingsPage.fromSaved(_:)`, so Settings reopens the right p
   - **Quit Bunlet**, which quits as the menu bar's Quit does.
 - **Agents:** one row per agent shows its badge, status dot, status text, chevron, divider and monitoring switch.
   Clicking any agent row drills directly into its connection setup, collapsible **Diagnostics** evidence and lifecycle
-  actions (with **All agents** returning to the list). **Check** runs a read-only probe for the selected agent. Claude
-  Code also shows **Usage Limits**, **Local Responses** with a separate [question switch](../actions/local-responses.md#decisions) (off by default) and, while an old wrapper is left, **Old Status Line**. Codex
-  shows **Codex approval location**. **Remove all hook configuration** sits below Session Monitoring.
+  actions (with **All agents** returning to the list). **Check** runs a read-only probe for the selected agent. Every agent shows **Local Responses** with [approval controls or native guidance](../actions/local-responses.md#decisions).
+  Every agent shows **Answer questions in Bunlet**, off by default. Codex, Grok Build and Antigravity show **Copy MCP configuration** for manual setup.
+  Claude Code also shows **Usage Limits** and, while an old wrapper is left, **Old Status Line**. **Remove all hook configuration** sits below Session Monitoring.
   [Integration health](../sessions/integration-health.md) describes the evidence.
 - **Island & Display:**
   - Island Location: which display shows the island, and **Show Notch**.

@@ -9,6 +9,7 @@ struct LocalActionView: View {
     var settings: BunletSettings? = nil
     /// Only the approval the shortcuts answer shows keycaps, so a keycap never promises the wrong row.
     var isShortcutTarget = false
+    var onOpen: (() -> Void)?
     @State private var expanded = false
 
     var body: some View {
@@ -22,7 +23,7 @@ struct LocalActionView: View {
                         approvalButtons(keycaps: isShortcutTarget).fixedSize(horizontal: true, vertical: false)
                         approvalButtons(keycaps: false)
                     }
-                } else if let status = Self.status(choice: snapshot.choice, phase: snapshot.phase) {
+                } else if let status = Self.status(choice: snapshot.choice, phase: snapshot.phase, viaPlugin: snapshot.offer.provider == .opencode) {
                     Text(status)
                         .font(BunletFont.caption)
                         .foregroundStyle(snapshot.phase == .uncertain ? IslandPalette.attention : IslandPalette.mutedText)
@@ -115,10 +116,25 @@ struct LocalActionView: View {
                 .buttonStyle(IslandButtonStyle(kind: .allowAlways))
                 .help(Self.ruleDescription(snapshot.offer.permissionSuggestions))
             }
-            Button { controller.send(snapshot.id, choice: .deny) } label: {
-                actionLabel("Deny", shortcut: keycaps ? .deny : nil)
+            if snapshot.offer.canDeny {
+                Button { controller.send(snapshot.id, choice: .deny) } label: {
+                    actionLabel("Deny", shortcut: keycaps ? .deny : nil)
+                }
+                .buttonStyle(IslandButtonStyle(kind: .deny))
             }
-            .buttonStyle(IslandButtonStyle(kind: .deny))
+            if let onOpen {
+                let title = "Open in " + snapshot.offer.provider.displayName
+                Button {
+                    controller.cancel(snapshot.id)
+                    onOpen()
+                } label: {
+                    Label(title, systemImage: "arrow.up.forward.app")
+                        .labelStyle(.iconOnly)
+                }
+                .buttonStyle(IslandButtonStyle(kind: .jump))
+                .fixedSize()
+                .help(title)
+            }
         }
     }
 
@@ -163,7 +179,15 @@ struct LocalActionView: View {
     // MARK: Status
 
     /// After a click the buttons go, and the row echoes the choice so the user can confirm what was sent.
-    static func status(choice: ActionChoice?, phase: ActionPhase) -> String? {
+    static func status(choice: ActionChoice?, phase: ActionPhase, viaPlugin: Bool = false) -> String? {
+        if viaPlugin {
+            switch phase {
+            case .sending: return "Sending Allow once…"
+            case .helperAcknowledged: return "Sent to OpenCode plugin. Waiting for OpenCode."
+            case .uncertain: return "Delivery uncertain. Check OpenCode before trying again."
+            default: return nil
+            }
+        }
         let chosen = switch choice {
         case .approveOnce: "Allowed once."
         case .allowAlways: "Always allowed."
