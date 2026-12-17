@@ -17,9 +17,9 @@ def main() -> None:
         'tests': ['metadata.json', 'tests.log', 'tests-exit-code.txt', 'tests.jsonl', 'test-summary.json',
                   'coverage-tool.log', 'coverage/coverage.json', 'coverage/summary.json',
                   'coverage/summary.md', 'coverage/metadata.json', 'coverage/html/index.html'],
-        'build': ['metadata.json', 'expected-identity.json', 'build.log', 'build-exit-code.txt', 'archive.log', 'build-manifest.json'],
+        'build': ['metadata.json', 'expected-identity.json', 'build.log', 'build-exit-code.txt', 'archive.log',
+                  'build-manifest.json', 'verification.log', 'helper.log', 'helper-exit-code.txt'],
         'contract': ['metadata.json', 'contract.log', 'contract-exit-code.txt'],
-        'helper': ['metadata.json', 'expected-identity.json', 'verification.log', 'helper.log', 'helper-exit-code.txt'],
         'required': ['metadata.json', 'required.log', 'required-exit-code.txt'],
     }[job]
     def valid_report(name, value):

@@ -142,6 +142,9 @@ def validate_app(entries: dict, payloads: dict[str, bytes]) -> None:
     require(info.get("CFBundleDisplayName") == "Bunlet" and info.get("CFBundleName") == "Bunlet",
             "invalid app display name")
     resource_root = f"{APP}/Contents/Resources/NotchPet_Pet.bundle"
+    # SwiftPM can emit a flat bundle or a macOS Contents/Resources layout.
+    if resource_root + "/Contents" in entries:
+        resource_root += "/Contents/Resources"
     manifest = payloads.get(resource_root + "/manifest.json")
     require(manifest is not None and len(manifest) <= MAX_MANIFEST, "missing Pet manifest")
     pet = json_object(manifest)

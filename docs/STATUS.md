@@ -2,6 +2,9 @@
 
 ## Now
 
+[CI](specs/automation/ci.md) keeps draft code checks and combines Build and helper verification. The reduced
+macOS checks for documentation and matching PR merges still need confirmation on GitHub.
+
 `feat/actions-local-responses` shares the question editor across five agents. Claude Code and OpenCode use native channels. Codex, Grok Build and Antigravity require opt-in and manual registration of the Bunlet MCP tool.
 The [response spec](specs/actions/local-responses.md) covers agent differences and native handoff.
 [PR #88](https://github.com/eohnai/bunlet/pull/88) targets main after #87 merged. The combined plugin keeps resumed child grouping and retires approvals at idle while waiting for an explicit result.
