@@ -24,7 +24,7 @@ Workflow, Contract and Required run on Linux. Workflow selects the scope for Tes
 | Job | Runner | Limit | Work |
 | --- | --- | --- | --- |
 | Workflow | ubuntu-24.04 | 5 min | Selects scope, tests CI rules, checks Swift sizes and validates workflows with pinned actionlint |
-| Tests | macos-26, Xcode 26.5 | 20 min | Runs the full Swift suite, exports test results and production coverage |
+| Tests | macos-26, Xcode 26.5 | 20 min | Runs the full Swift suite serially and exports test results and production coverage |
 | Build | macos-26, Xcode 26.5 | 15 min | Packages, verifies, extracts and uploads the archive, then tests its helper with fictional input |
 | Contract | ubuntu-24.04 | 5 min | Runs `scripts/check-event-contract.py` |
 | Required | ubuntu-24.04 | 2 min | Checks each result and evidence receipt against the selected scope |
@@ -77,6 +77,9 @@ coverage, read test results and compute the Required result. Build archives are 
   Keep separate helper evidence and exercise the verified archive. Local Xcode 27.1 places pet resources under
   `Contents/Resources`, so validation accepts that layout alongside the flat one. (2026-12-17)
 
+- **Run Swift tests serially in CI.** The Tests job uses `swift test --no-parallel` so slow Settings renders and
+  process launches in other tests are less likely to delay quota reads and question replies past their deadlines.
+  This costs some test time and keeps production timeouts and assertions intact. (2026-12-17)
 - **0014. Use separate GitHub Actions jobs and one strict Required result.** The user chose comprehensive CI for this
   learning project. A minimal build-and-test job would leave out coverage, compatibility, reusable artifacts,
   cancellation and native checks. [Revised for Build and helper checks](#decisions) on 2026-12-17. (2026-10-31)

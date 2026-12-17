@@ -18,4 +18,5 @@ The [response spec](specs/actions/local-responses.md) covers agent differences a
 
 ## Blockers
 
-- The published draft needs a new CI run after the coverage export fix. Live island interaction and agent client checks remain open.
+- [PR #88’s Tests job](https://github.com/eohnai/bunlet/actions/runs/49854313582/job/153621806770) failed in the Antigravity and Codex quota tests before coverage export. The [serial test run](specs/automation/ci.md#decisions) and coverage export still need confirmation on CI’s Xcode 26.5 runner.
+- Live island interaction and agent client checks remain open.

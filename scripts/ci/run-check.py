@@ -23,7 +23,7 @@ def main() -> None:
     commands = {
         'workflow': [str(root / 'tools/actionlint'),
                      *map(str, sorted(Path('.github/workflows').glob('*.yml')))],
-        'tests': ['swift', 'test', '--scratch-path', str(root / 'test-build'), '--enable-code-coverage',
+        'tests': ['swift', 'test', '--no-parallel', '--scratch-path', str(root / 'test-build'), '--enable-code-coverage',
                   '--event-stream-output-path', str(reports / 'tests.jsonl'), '--event-stream-version', '6.3'],
         'build': ['bash', 'scripts/run.sh', '--build-only'],
         'contract': [sys.executable, 'scripts/check-event-contract.py'],
