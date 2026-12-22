@@ -30,7 +30,6 @@ jobs:
       BUNLET_ENABLE_SPARKLE: '1'
       BUNLET_BUILD_CONFIGURATION: release
       SPARKLE_PUBLIC_KEY: PvnCTFBxYX4Lhsm8TGqLBhcgkbjLGhx0ytOxHUouwmc=
-      RELEASE_REPO: eohnai/bunlet-releases
     defaults:
       run:
         shell: bash
@@ -105,7 +104,7 @@ jobs:
           unset SPARKLE_SIGNING_KEY
           assets="$RUNNER_TEMP/bunlet-release"
           tools="$RUNNER_TEMP/sparkle/bin"
-          releases="$GITHUB_SERVER_URL/$RELEASE_REPO/releases"
+          releases="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases"
           python3 scripts/package-update.py \
             --app "$BUNLET_BUILD_DIRECTORY/Bunlet.app" --output "$assets" \
             --version "$BUNLET_VERSION" --build "$BUNLET_BUILD_NUMBER" \
@@ -140,29 +139,24 @@ jobs:
 
       - name: Create or refresh the draft release
         env:
-          SOURCE_TOKEN: ${{ github.token }}
-          RELEASES_TOKEN: ${{ secrets.BUNLET_RELEASES_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
         run: |
-          if [[ -z "$RELEASES_TOKEN" ]]; then
-            echo "::error::Set BUNLET_RELEASES_TOKEN in the release environment."
-            exit 1
-          fi
           assets="$RUNNER_TEMP/bunlet-release"
           zip="$assets/Bunlet-$BUNLET_VERSION-$BUNLET_BUILD_NUMBER-macOS-arm64.zip"
-          if draft="$(GH_TOKEN="$RELEASES_TOKEN" gh release view "$RELEASE_TAG" --repo "$RELEASE_REPO" --json isDraft --jq .isDraft)"; then
+          if draft="$(gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft)"; then
             if [[ "$draft" != true ]]; then
-              echo "::error::This tag already has a published release in $RELEASE_REPO."
+              echo "::error::This tag already has a published release in $GITHUB_REPOSITORY."
               exit 1
             fi
-            GH_TOKEN="$RELEASES_TOKEN" gh release upload "$RELEASE_TAG" --repo "$RELEASE_REPO" --clobber "$zip" "$assets/appcast.xml"
+            gh release upload "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --clobber "$zip" "$assets/appcast.xml"
           else
-            GH_TOKEN="$RELEASES_TOKEN" gh release create "$RELEASE_TAG" --repo "$RELEASE_REPO" \
-              --draft --title "Bunlet $BUNLET_VERSION" --notes "Bunlet $BUNLET_VERSION (build $BUNLET_BUILD_NUMBER)." \
+            gh release create "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" \
+              --draft --target "$GITHUB_SHA" --title "Bunlet $BUNLET_VERSION" --notes "Bunlet $BUNLET_VERSION (build $BUNLET_BUILD_NUMBER)." \
               "$zip" "$assets/appcast.xml"
           fi
           # Tag only after the build, signature checks and draft upload pass, so a failed run leaves no tag behind.
           # A tag created with github.token does not start the tag-push trigger again.
           if ! git rev-parse -q --verify "refs/tags/$RELEASE_TAG" > /dev/null; then
-            GH_TOKEN="$SOURCE_TOKEN" gh api "repos/$GITHUB_REPOSITORY/git/refs" \
+            gh api "repos/$GITHUB_REPOSITORY/git/refs" \
               -f ref="refs/tags/$RELEASE_TAG" -f sha="$GITHUB_SHA" > /dev/null
           fi
