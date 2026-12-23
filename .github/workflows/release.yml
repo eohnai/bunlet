@@ -73,7 +73,7 @@ jobs:
 
       - name: Test and build the Sparkle app
         run: |
-          swift test --scratch-path "$BUNLET_BUILD_DIRECTORY/build"
+          swift test --no-parallel --scratch-path "$BUNLET_BUILD_DIRECTORY/build"
           bash scripts/run.sh --build-only
 
       - name: Download the pinned Sparkle tools
