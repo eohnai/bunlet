@@ -54,12 +54,11 @@ struct BunletMarkView: View {
     }
 
     @MainActor
-    static func menuBarTemplateImage(pointSize: CGFloat = 17) -> NSImage {
+    static func menuBarTemplateImage(pointSize: CGFloat = 19) -> NSImage {
         let image = NSImage(size: NSSize(width: pointSize, height: pointSize), flipped: true) { bounds in
             guard let context = NSGraphicsContext.current?.cgContext else { return false }
-            let inset = bounds.insetBy(dx: 0.5, dy: 0.5)
             context.setFillColor(NSColor.black.cgColor)
-            context.addPath(BunletMarkShape().path(in: inset).cgPath)
+            context.addPath(BunletMarkShape().path(in: bounds).cgPath)
             context.fillPath(using: .evenOdd)
             return true
         }

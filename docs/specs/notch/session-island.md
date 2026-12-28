@@ -129,6 +129,9 @@ row shown in the panel is selected. With every group collapsed, there is no sele
 
 ## Decisions
 
+- **Size the menu bar rabbit by its visible height.** The 19-point template uses the margins in the artwork.
+  The previous 17-point template added padding that made the rabbit look smaller than nearby icons. (2026-12-28)
+
 - **Use the White Holland Lop for the app icon and interface.** Matching the [built-in pet](../pets/pet.md#decisions)
   gives Bunlet one recognizable silhouette. The cocoa background separates the ivory ears from a light desktop.
   At 16 and 32 pixels, omit the nose and mouth to keep the eyes clear. (2026-12-26)
