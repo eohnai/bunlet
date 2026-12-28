@@ -129,11 +129,14 @@ row shown in the panel is selected. With every group collapsed, there is no sele
 
 ## Decisions
 
+- **Use pastel blue for the app icon.** The lighter background gives the rabbit a softer appearance.
+  Use darker blue eyes so they stay visible at small sizes. This replaces the cocoa background chosen on 2026-12-26. (2026-12-28)
+
 - **Size the menu bar rabbit by its visible height.** The 19-point template uses the margins in the artwork.
   The previous 17-point template added padding that made the rabbit look smaller than nearby icons. (2026-12-28)
 
 - **Use the White Holland Lop for the app icon and interface.** Matching the [built-in pet](../pets/pet.md#decisions)
-  gives Bunlet one recognizable silhouette. The cocoa background separates the ivory ears from a light desktop.
+  gives Bunlet one recognizable silhouette. The [pastel blue icon](#brand) replaced the original cocoa background on 2026-12-28.
   At 16 and 32 pixels, omit the nose and mouth to keep the eyes clear. (2026-12-26)
 
 - **Reuse the island window for questions.** Showing the editor can precede macOS keyboard activation, so the panel delegate controls shortcut availability. A shared container measures the active page so a departing question cannot shrink the background behind the list. Both pages use one width and clip to the animated island outline. Keep focus and hit testing in the panel controller. Track the
@@ -205,7 +208,7 @@ use Bunlet's Warm Hardware Companion design.
 
 ### Brand
 
-The app icon shows an ivory Holland Lop on cocoa. The menu bar and Settings use a monochrome version.
+The app icon shows an ivory Holland Lop with blue eyes and a pink nose on pastel blue (`#A8DDF7`). The menu bar and Settings use a monochrome version.
 The closed pill, session rows and empty state use the same silhouette. Idle is ivory, working is blue and response-ready is green.
 The rabbit lifts both ears for attention and lowers its right ear for failure. See [session colors and alerts](session-cards.md).
 The [desktop pet](../pets/pet.md#decisions) is the animated White Holland Lop.
