@@ -86,19 +86,25 @@ never held open. Bunlet never types into a terminal pane.
 
 ## Open work
 
-- [ ] Verify the MCP question tool with real Codex, Grok Build and Antigravity clients, including cancellation and handoff.
+### Implementation
+
 - [x] Share approval controls across agents and support opt-in OpenCode Allow once with a live request recheck.
-- [ ] Verify OpenCode 2 with simultaneous native prompts, handoff, expiry, disconnect and a plugin upgrade.
 - [x] Map OpenCode forms to the existing question editor where the fields and reply types match.
-- [ ] Verify a real OpenCode 2 form with questions off and on, including native resolution, handoff, multi-select values and submission.
 - [ ] Check whether Codex App Server can hand existing sessions' questions to Bunlet with the user's consent.
 - [ ] Recheck Grok Build and Antigravity for native pending requests that support a single, targeted reply.
+- [ ] Decide whether Connect should stop installing the `Stop` group. Removing
+  them changes the owned scope that existing setups check.
+
+### Verification
+
+- [ ] Verify the MCP question tool with real Codex, Grok Build and Antigravity clients, including cancellation and handoff.
+- [ ] Verify OpenCode 2 with simultaneous native prompts, handoff, expiry, disconnect and a plugin upgrade.
+- [ ] Verify a real OpenCode 2 form with questions off and on, including native resolution, handoff, multi-select values and submission.
 - [ ] Confirm a real Codex PermissionRequest accepts both Allow once and Deny replies from Bunlet.
 - [ ] Exercise suggestion-backed Always allow on a real Claude request and check its tooltip names the rule.
 - [ ] Check terminal fallback with questions off, then verify Submit and Answer in Claude with questions on.
-- [ ] Decide whether Connect should stop installing the `Stop` group. Removing
-  them changes the owned scope that existing setups check.
 - [ ] With two sessions in one folder, confirm expiry, cancellation and disconnect cannot deliver a reply to the other session.
+
 - Proposed, not accepted: reply through a paired Telegram bot while the screen is locked
   ([0038](../../ROADMAP.md#replies-while-locked)).
 

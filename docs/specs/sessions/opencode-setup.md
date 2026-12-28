@@ -66,9 +66,14 @@ running or parsing the script.
 
 ## Open work
 
+### Implementation
+
 - [x] Preserve idle recovery and resumed ancestor grouping with local approvals. Upgrade exact owned copies of either earlier plugin.
-- [ ] Check return navigation from a real terminal session.
 - [ ] Find the OpenCode desktop app's bundle identifier and decide whether to return to it on click.
+
+### Verification
+
+- [ ] Check return navigation from a real terminal session.
 
 ## Decisions
 

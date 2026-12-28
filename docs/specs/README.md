@@ -7,7 +7,11 @@ See the [documentation rules](../../AGENTS.md#documentation) for what to update.
 The [architecture guide](../ARCHITECTURE.md) maps features to modules.
 The [contributor guide](../../CONTRIBUTING.md) explains how to build Bunlet.
 
-[Current work](../STATUS.md) · [Proposed features](../ROADMAP.md)
+[Current work](../STATUS.md) · [Implementation](../implementation/README.md) · [Verification](../verification/README.md) · [Proposed features](../ROADMAP.md)
+
+Keep each checkbox in its feature spec under **Open work**. When a spec has both kinds of work, use separate
+**Implementation** and **Verification** headings. Link each section from the corresponding table.
+Keep a change and its own tests together under Implementation. Put independent checks under Verification.
 
 ## Sessions
 
