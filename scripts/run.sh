@@ -19,6 +19,7 @@ binary_dir="$(swift build --package-path "$project_dir" --scratch-path "$build_d
 mkdir -p "$app_dir/Contents/MacOS"
 mkdir -p "$app_dir/Contents/Resources"
 cp "$project_dir/Resources/Info.plist" "$app_dir/Contents/Info.plist"
+cp "$project_dir/Resources/Bunlet.icns" "$app_dir/Contents/Resources/"
 cp "$binary_dir/NotchPet" "$app_dir/Contents/MacOS/NotchPet"
 cp "$binary_dir/NotchPetHook" "$app_dir/Contents/MacOS/NotchPetHook"
 cp "$binary_dir/NotchPetStatusLine" "$app_dir/Contents/MacOS/NotchPetStatusLine"

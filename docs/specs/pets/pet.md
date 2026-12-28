@@ -70,7 +70,8 @@ changes, wake and Space changes.
 
 - **Use the White Holland Lop for the built-in pet.** Its distinct animations let users see session reactions
   without importing artwork. This updates the artwork in 0020. Keeping the built-in selection ID preserves
-  saved choices. The island and menu bar keep the lionhead mark. (2026-12-15)
+  saved choices. (2026-12-15)
+  The [Holland Lop mark](../notch/session-island.md#decisions) replaced the original lionhead mark on 2026-12-26.
 
 - **0013. Ship one native app with an independent pet module and optional agent setup.** The pet must work for people
   without coding agents. A separate download would add another release path (replaced 2026-11-12 by 0020). (2026-10-30)

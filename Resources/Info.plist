@@ -10,6 +10,8 @@
     <string>Bunlet</string>
     <key>CFBundleExecutable</key>
     <string>NotchPet</string>
+    <key>CFBundleIconFile</key>
+    <string>Bunlet.icns</string>
     <key>CFBundleIdentifier</key>
     <string>local.notchpet.dev</string>
     <key>CFBundleInfoDictionaryVersion</key>

@@ -10,7 +10,7 @@ One transparent window sits at the top center of the notched screen. It is 760 p
 panel width needs more room, up to the screen's width. Only the black shape
 inside it takes the pointer. `IslandGeometry` computes the frame.
 
-- **Closed:** a pill as tall as the notch with Bunlet's lionhead rabbit phase mark, the session count, and a label on screens without a
+- **Closed:** a pill as tall as the notch with Bunlet's Holland Lop phase mark, the session count, and a label on screens without a
   notch. On a notched screen it reaches up to 1 pt below the safe area, to hide the step where the cutout meets the
   sides. Edges align to display pixels at the screen's backing scale. On a notched screen the body is 56 points
   wider than the notch, with or without sessions: 241 points on a 185-point notch and 235 on a 179-point one. The top
@@ -129,6 +129,10 @@ row shown in the panel is selected. With every group collapsed, there is no sele
 
 ## Decisions
 
+- **Use the White Holland Lop for the app icon and interface.** Matching the [built-in pet](../pets/pet.md#decisions)
+  gives Bunlet one recognizable silhouette. The cocoa background separates the ivory ears from a light desktop.
+  At 16 and 32 pixels, omit the nose and mouth to keep the eyes clear. (2026-12-26)
+
 - **Reuse the island window for questions.** Showing the editor can precede macOS keyboard activation, so the panel delegate controls shortcut availability. A shared container measures the active page so a departing question cannot shrink the background behind the list. Both pages use one width and clip to the animated island outline. Keep focus and hit testing in the panel controller. Track the
   destination separately from text editing because reading options also needs protection from timers.
   See [question consent and delivery](../actions/local-responses.md#decisions).
@@ -198,8 +202,9 @@ use Bunlet's Warm Hardware Companion design.
 
 ### Brand
 
-The white lionhead rabbit mark (`BunletMark`) appears in the closed pill, session rows, empty state, menu bar and Settings.
-Its ears indicate idle, working, attention, response-ready and failed states.
+The app icon shows an ivory Holland Lop on cocoa. The menu bar and Settings use a monochrome version.
+The closed pill, session rows and empty state use the same silhouette. Idle is ivory, working is blue and response-ready is green.
+The rabbit lifts both ears for attention and lowers its right ear for failure. See [session colors and alerts](session-cards.md).
 The [desktop pet](../pets/pet.md#decisions) is the animated White Holland Lop.
 
 ### How to review UI changes

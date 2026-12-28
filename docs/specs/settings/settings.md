@@ -45,7 +45,7 @@ resolve through `AppSettingsPage.fromSaved(_:)`, so Settings reopens the right p
     session start, task complete, task fails and action needed. Each event uses its macOS sound by default. **Choose File** accepts
     WAV or AIFF files up to five seconds and 2 MiB. Preview and alerts share the same sound and volume.
     The island's sound button switches sound on or off too.
-- **Pet:** represented by Bunlet's lionhead rabbit mark in the sidebar. Contains the **Show pet on desktop** switch, pet
+- **Pet:** represented by Bunlet's [Holland Lop mark](../notch/session-island.md#decisions) in the sidebar. Contains the **Show pet on desktop** switch, pet
   size from 50% to 150%, and the **Custom Pet** library. Users can import artwork or use **Create with AI** to copy
   a prompt and import a generated PNG. [Custom pet artwork](../pets/custom-artwork.md#decisions)
   describes the formats. Below Custom Pet, Idle, Play, Sleep, Running, Attention, Complete and Drag loop
