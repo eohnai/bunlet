@@ -99,8 +99,6 @@ struct TokenActivityTests {
         for dark in [false, true] {
             let width: CGFloat = dark ? 590 : 430
             let view = VStack(alignment: .leading, spacing: 16) {
-                TodayTokensButton(today: "370", action: {})
-                    .foregroundStyle(IslandPalette.primaryText).padding(12).background(.black, in: RoundedRectangle(cornerRadius: 14))
                 Text("Statistics").font(.title2.bold())
                 StatisticsSettingsPage(tokens: tokens, defaults: defaults, isActive: true, monitor: MacMetricsMonitor())
             }.frame(width: width).padding(18).background(SettingsStyle.window).environment(\.colorScheme, dark ? .dark : .light)

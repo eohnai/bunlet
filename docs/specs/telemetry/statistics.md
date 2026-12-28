@@ -34,9 +34,8 @@ The page shows Claude Code and Codex for today, the last 7 days or the last 30 d
 output. **Cached** is context the agent read again from its cache, usually most of the total. The daily chart follows the selected 7- or 30-day period. Hover to see the count for a day. A period with no counts shows a dash. If a file holds counts in an unknown form, the page says that totals are too
 low.
 
-While counting is on, **Island & Display → Activity bar → Today’s tokens** shows both agents' total including
-cached tokens left of the notch. Clicking the count opens this page. The [activity bar](../notch/session-island.md#decisions)
-can show speed and estimated cost. Developer checks and service status are below the charts.
+The [Tokens page](../notch/token-page.md) shares totals, recent output speed and optional cost with Statistics.
+[Sessions](../notch/session-island.md#decisions) shows subscription quotas separately. Developer checks and service status are below the charts.
 
 **Activity** ranks models by total tokens. The first four appear by default. Earlier totals and responses without
 a usable model name appear under **Unattributed**. **Output tok/s** divides newly reported output in the last 180
@@ -78,8 +77,8 @@ Cursor, actual charges, totals per project or session, and compressed Codex file
 ## Open work
 
 - [ ] Enable local counting and check the Statistics page shows each agent's totals.
-- [ ] With today's tokens enabled in Display, finish a reply and watch the island count rise.
-- [ ] Turn local counting off and confirm the island token count disappears.
+- [ ] Finish a reply and compare the Tokens page with Statistics.
+- [ ] Turn local counting off and confirm the Tokens page hides totals.
 - Codex compresses old session files. Whether it can compress one before Bunlet reads its end is not known.
 
 ## Decisions

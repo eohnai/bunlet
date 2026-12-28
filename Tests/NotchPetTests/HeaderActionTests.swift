@@ -12,36 +12,98 @@ import Testing
 @Suite(.serialized)
 @MainActor
 struct HeaderActionTests {
-    @Test func clickingTodaysTokensOpensStatistics() async throws {
-        let header = try Header(tokensToday: 38_200_000)
-        defer { header.cleanUp() }
-        try await header.clickToday()
-        #expect(header.log.entries == ["settings", "statistics"])
-    }
-
     @Test(arguments: [CGFloat(500), CGFloat(724)])
-    func stripOpensStatisticsWithoutEnablingCounting(width: CGFloat) async throws {
-        let header = try Header(tokensToday: 0, countingIsOn: false, panelWidth: width)
+    func headerNeverOpensUsageAndEmptyQuotasNeedNoSampler(width: CGFloat) async throws {
+        let header = try Header(tokensToday: 38_200_000, panelWidth: width)
         defer { header.cleanUp() }
         try await header.waitUntilReady()
         let original = header.state.panelContentHeight
-        header.settings.activity.selected = [.cpu]
         header.settings.activity.enabled = true
-        for _ in 0..<200 where header.state.panelContentHeight == original {
-            try await Task.sleep(for: .milliseconds(10))
-        }
-        #expect(header.state.panelContentHeight == original + IslandActivityStrip.height)
-        try await header.click(fromRight: width / 2, belowHeader: 16)
-        for _ in 0..<200 where header.log.entries.last != "statistics" {
-            try await Task.sleep(for: .milliseconds(10))
-        }
+        try await header.clickToday()
+        #expect(header.log.entries == ["settings"])
+        #expect(header.settings.macMetrics.history.count == 0)
+        #expect(header.state.panelContentHeight == original)
+    }
+
+    @Test(arguments: [CGFloat(500), CGFloat(800)])
+    func pageArrowsAndCountingConsent(width: CGFloat) async throws {
+        let header = try Header(tokensToday: 250, countingIsOn: false, panelWidth: width)
+        defer { header.cleanUp() }
+        try await header.waitUntilReady()
+        try await header.click(fromRight: 28, belowHeader: IslandPageBar.height / 2)
+        for _ in 0..<100 where header.state.page != .tokens { try await Task.sleep(for: .milliseconds(10)) }
+        #expect(header.state.page == .tokens)
+        #expect(!header.state.sessionsActive)
+        try await Task.sleep(for: .milliseconds(400))
+        let bodyHeight = header.state.panelMaxHeight - header.state.headerHeight - IslandPageBar.height
+        try await header.click(fromRight: width / 2, belowHeader: IslandPageBar.height + bodyHeight / 2 + 22)
+        for _ in 0..<100 where header.log.entries.last != "statistics" { try await Task.sleep(for: .milliseconds(10)) }
         #expect(header.log.entries == ["settings", "statistics"])
         #expect(!header.defaults.bool(forKey: TokenStatistics.switchKey))
-        header.settings.activity.enabled = false
-        for _ in 0..<200 where header.state.panelContentHeight != original {
-            try await Task.sleep(for: .milliseconds(10))
+        try await header.click(fromRight: width - 28, belowHeader: IslandPageBar.height / 2)
+        for _ in 0..<100 where !header.state.sessionsActive { try await Task.sleep(for: .milliseconds(10)) }
+        #expect(header.state.sessionsActive)
+    }
+
+    @Test func quotaRowStaysMountedDuringDrag() async throws {
+        let header = try Header(tokensToday: 38_200_000, panelWidth: 500)
+        defer { header.cleanUp() }
+        try await header.waitUntilReady()
+        let state = header.state
+        let original = state.panelContentHeight
+        let now = Int64(Date.now.timeIntervalSince1970 * 1000)
+        for entry in NotchAllowancePresentation.previewEntries(nowMs: now) {
+            if let reading = entry.source?.observation { _ = header.usage.apply(reading) }
         }
-        #expect(header.state.panelContentHeight == original)
+        header.settings.activity.enabled = true
+        for _ in 0..<100 where state.panelContentHeight == original { try await Task.sleep(for: .milliseconds(10)) }
+        let height = original + IslandActivityStrip.height
+        #expect(state.panelContentHeight == height)
+        #expect(header.settings.macMetrics.history.count == 0)
+        for step in ["sessions", "halfway"] {
+            if step == "halfway" {
+                _ = state.track(phase: .began, dx: -250, dy: 0, time: CACurrentMediaTime())
+            }
+            try await Task.sleep(for: .milliseconds(350))
+            #expect(state.panelContentHeight == height)
+            if let folder = ProcessInfo.processInfo.environment["BUNLET_PREVIEW_DIR"] {
+                let host = try #require(header.window.contentView)
+                let bitmap = try #require(host.bitmapImageRepForCachingDisplay(in: host.bounds))
+                host.cacheDisplay(in: host.bounds, to: bitmap)
+                try #require(bitmap.representation(using: .png, properties: [:]))
+                    .write(to: URL(fileURLWithPath: folder).appendingPathComponent("swipe-\(step).png"))
+            }
+        }
+        _ = state.track(phase: .ended, dx: 0, dy: 0, time: CACurrentMediaTime())
+        #expect(state.page == .tokens)
+        #expect(state.panelContentHeight == height)
+    }
+
+    @Test func systemPageOwnsOnlyItsVisibleSubscription() async throws {
+        let header = try Header(tokensToday: 0, countingIsOn: false, panelWidth: 500)
+        defer { header.cleanUp() }
+        try await header.waitUntilReady()
+        let monitor = header.settings.macMetrics
+        #expect(monitor.history.count == 0)
+        for target in [IslandPage.tokens, .system] {
+            try await header.click(fromRight: 28, belowHeader: IslandPageBar.height / 2)
+            for _ in 0..<100 where header.state.page != target { try await Task.sleep(for: .milliseconds(10)) }
+            try #require(header.state.page == target)
+        }
+        for _ in 0..<300 where monitor.history.count < 2 { try await Task.sleep(for: .milliseconds(10)) }
+        #expect(monitor.history.count >= 2)
+        #expect(!header.settings.activity.enabled)
+        #expect(!header.defaults.bool(forKey: "statistics.macMetrics"))
+        #expect(!header.defaults.bool(forKey: TokenStatistics.switchKey))
+        let statistics = UUID()
+        monitor.setActive(true, for: statistics)
+        try await header.click(fromRight: 472, belowHeader: IslandPageBar.height / 2)
+        for _ in 0..<100 where header.state.page != .tokens { try await Task.sleep(for: .milliseconds(10)) }
+        #expect(header.state.page == .tokens)
+        #expect(monitor.history.count >= 2)
+        monitor.setActive(false, for: statistics)
+        for _ in 0..<100 where monitor.metrics != nil { try await Task.sleep(for: .milliseconds(10)) }
+        #expect(monitor.history.count == 0)
     }
 
     @Test func withoutTokensThereIsNothingThatOpensStatistics() async throws {
@@ -72,14 +134,6 @@ struct HeaderActionTests {
         }
     }
 
-    /// At the narrowest panel the buttons keep their places and nothing is drawn or clickable under the notch.
-    @Test func theTokenCountFitsInANarrowPanel() async throws {
-        let header = try Header(tokensToday: 138_200_000, panelWidth: 500)
-        defer { header.cleanUp() }
-        try await header.clickToday()
-        #expect(header.log.entries == ["settings", "statistics"])
-    }
-
     @MainActor
     private final class Log {
         private(set) var entries: [String] = []
@@ -94,6 +148,7 @@ struct HeaderActionTests {
         let defaults: UserDefaults
         let settings: BunletSettings
         let log = Log()
+        let usage = UsageStore()
         let state = NotchWindowState()
         let window: NSWindow
 
@@ -113,11 +168,12 @@ struct HeaderActionTests {
             state.setExpanded(true)
             state.hasNotch = true
             state.notchWidth = 179
+            state.windowWidth = max(state.windowWidth, panelWidth + 40)
             state.panelMaxWidth = panelWidth
             state.headerHeight = 33
             _ = NSApplication.shared
             let log = self.log
-            let view = NotchSessionView(sessionStore: SessionStore(), usageStore: UsageStore(),
+            let view = NotchSessionView(sessionStore: SessionStore(), usageStore: usage,
                                         features: FeatureSettingsModel { _, _ in [] }, onOpenFeatures: {},
                                         windowState: state, onExpand: { _ in }, isVisible: true, isSleeping: false,
                                         tokens: tokens, onOpenSettings: { log.add("settings") },

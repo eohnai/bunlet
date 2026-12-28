@@ -15,12 +15,127 @@ final class NotchWindowState {
     }
 
     var reminderID: UUID?
-    var destination: Destination = .sessions
+    var destination: Destination = .sessions {
+        didSet { if answering { resetNavigation() } }
+    }
+    private(set) var page = IslandPage.sessions
+    var tokenPeriod = StatisticsSettingsPage.Period.today
+    var reducePageMotion = false {
+        didSet { if reducePageMotion { cancelMotion() } }
+    }
+    private(set) var settling: PageSpring?
+    private(set) var heldHeight: CGFloat?
+    private var departing: IslandPage?
+    func showing(_ item: IslandPage) -> Bool { page == item || departing == item }
+    private var dragPosition: CGFloat?
+    @ObservationIgnored private var swipe: IslandSwipe?
+    var moving: Bool { heldHeight != nil }
+    var sessionsActive: Bool { expanded && !answering && page == .sessions && !moving }
+
+    func prepareForAlert(_ notification: IslandNotification) -> Bool {
+        guard !answering else { return false }
+        if case .attention = notification { selectPage(.sessions) }
+        return page == .sessions
+    }
+
+    func position(at time: TimeInterval) -> CGFloat {
+        if reducePageMotion { return CGFloat(page.rawValue) }
+        return dragPosition ?? settling?.position(at: time) ?? CGFloat(page.rawValue)
+    }
+
+    func selectPage(_ target: IslandPage) {
+        guard expanded, !answering else { return }
+        cancelMotion()
+        page = target
+    }
+
+    private func cancelMotion() {
+        swipe = nil
+        dragPosition = nil
+        settling = nil
+        heldHeight = nil
+        departing = nil
+    }
+
+    private func resetNavigation() {
+        cancelMotion()
+        page = .sessions
+    }
+
+    private func holdHeight() {
+        if heldHeight == nil {
+            heldHeight = max(0, panelContentHeight - headerHeight - IslandPageBar.height)
+        }
+    }
+
+    func navigate(to target: IslandPage, velocity: CGFloat? = nil, at time: TimeInterval = CACurrentMediaTime()) {
+        guard expanded, !answering else { return }
+        let current = position(at: time)
+        let destination = CGFloat(target.rawValue)
+        guard !reducePageMotion, abs(destination - current) > 0.0001 else {
+            selectPage(target)
+            return
+        }
+        holdHeight()
+        let speed = velocity ?? settling?.velocity(at: time) ?? 0
+        departing = page
+        settling = PageSpring(start: time, from: current, to: destination, speed: speed)
+        dragPosition = nil
+        swipe = nil
+        page = target
+    }
+
+    func finish(_ spring: PageSpring) {
+        guard settling?.start == spring.start else { return }
+        settling = nil
+        heldHeight = nil
+        departing = nil
+    }
+
+    func scroll(_ event: NSEvent) -> Bool {
+        guard expanded, !answering, event.hasPreciseScrollingDeltas, event.momentumPhase.isEmpty else { return false }
+        return track(phase: event.phase, dx: event.scrollingDeltaX, dy: event.scrollingDeltaY, time: event.timestamp)
+    }
+
+    func track(phase: NSEvent.Phase, dx: CGFloat, dy: CGFloat, time: TimeInterval) -> Bool {
+        guard expanded, !answering, panelWidth > 0 else { return false }
+        if phase.contains(.began) { swipe = IslandSwipe() }
+        guard var gesture = swipe else { return false }
+        if phase.contains(.ended) || phase.contains(.cancelled) {
+            swipe = nil
+            guard gesture.horizontal else { return false }
+            let cancel = phase.contains(.cancelled)
+            let target = cancel ? page : gesture.target(page: gesture.anchor ?? page, width: panelWidth, time: time)
+            navigate(to: target, velocity: cancel ? 0 : -gesture.speed(at: time) / panelWidth, at: time)
+            return true
+        }
+        let wasHorizontal = gesture.horizontal
+        if gesture.move(dx: dx, dy: dy, time: time) {
+            if !wasHorizontal {
+                holdHeight()
+                let current = position(at: time)
+                let anchor = IslandPage(rawValue: Int(current.rounded())) ?? page
+                gesture.anchor = anchor
+                gesture.origin = (CGFloat(anchor.rawValue) - current) * panelWidth
+                settling = nil
+            }
+            let anchor = gesture.anchor ?? page
+            dragPosition = CGFloat(anchor.rawValue) - gesture.offset(page: anchor, width: panelWidth) / panelWidth
+        }
+        swipe = gesture
+        return gesture.horizontal
+    }
+
     var answering: Bool { destination != .sessions }
 
     func setExpanded(_ value: Bool) {
         expanded = value
-        if !value { destination = .sessions; reminderID = nil }
+        if !value {
+            destination = .sessions
+            resetNavigation()
+            tokenPeriod = .today
+            reminderID = nil
+        }
     }
 
     func hostingHeight(_ listHeight: CGFloat) -> CGFloat {

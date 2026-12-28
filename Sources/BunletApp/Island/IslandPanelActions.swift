@@ -2,12 +2,16 @@ import SwiftUI
 
 struct IslandPanelActions: View {
     let settings: BunletSettings?
+    var openTimer: () -> Void = {}
     let onOpenSettings: () -> Void
     let clear: (() -> Void)?
 
     var body: some View {
         HStack(spacing: 6) {
             if let settings {
+                if settings.keepAwake.needsAttention {
+                    IslandIconButton(systemImage: "timer", label: "Open Keep Awake", action: openTimer)
+                }
                 SessionGroupingMenu(settings: settings, clear: clear)
                 IslandIconButton(systemImage: settings.soundEnabled ? "speaker.wave.2" : "speaker.slash",
                                  label: settings.soundEnabled ? "Mute sounds" : "Turn on sounds") {

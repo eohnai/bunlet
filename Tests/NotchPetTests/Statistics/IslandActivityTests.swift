@@ -6,79 +6,37 @@ import Testing
 
 @MainActor
 struct IslandActivityTests {
-    @Test func builtInPresetsKeepCostOptionalAndHideTheEditor() throws {
-        _ = NSApplication.shared
-        let suite = "PresetLayout-\(UUID())"
-        let defaults = try #require(UserDefaults(suiteName: suite))
-        defer { defaults.removePersistentDomain(forName: suite) }
-        let settings = BunletSettings(defaults: defaults)
-        let limits: [ActivityItem] = [.claude, .codex, .antigravity]
-        func height(_ preset: ActivityPreset) -> CGFloat {
-            settings.activity.preset = preset
-            return NSHostingView(rootView: ActivityBarSettings(settings: settings).frame(width: 591)).fittingSize.height
-        }
-        let editor = height(.custom)
-        for (preset, extras) in [(ActivityPreset.minimal, [ActivityItem]()), (.balanced, [.memory, .output]),
-                                 (.developer, [.cpu, .gpu, .memory, .output])] {
-            let compact = height(preset)
-            #expect(compact < editor - 250)
-            #expect(settings.activity.items == limits + extras)
-        }
-        settings.activity.preset = .custom
-        settings.activity.selected.insert(.cost)
-        #expect(settings.activity.items.contains(.cost))
-    }
-
-    @Test func independentChoicesPersistAndEmptyStripDisappears() throws {
+    @Test func quotaSelectionOrderAndVisibilityPersist() throws {
         let suite = "Activity-\(UUID())"
         let defaults = try #require(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
         let settings = BunletSettings(defaults: defaults)
-        #expect(settings.activity.preset == .balanced)
-        settings.activity.preset = .developer
-        settings.activity.move(.memory, to: .claude)
-        settings.activity.selected.remove(.cpu)
+        #expect(settings.activity.items == [.claude, .codex, .antigravity])
+        settings.activity.move(.antigravity, to: .claude)
+        settings.activity.selected.remove(.claude)
         let saved = BunletSettings(defaults: defaults)
         #expect(saved.activity == settings.activity)
-        #expect(saved.activity.preset == .custom)
-        #expect(saved.activity.available(providers: [.codex], counting: false, priced: false) == [.memory, .codex, .gpu])
+        #expect(saved.activity.available(providers: [.codex, .claude]) == [.codex])
+        #expect(saved.activity.items == [.antigravity, .codex])
         saved.activity.enabled = false
-        #expect(saved.activity.items.isEmpty && !saved.activity.needsMac)
-        saved.activity = IslandActivityOptions()
-        #expect(BunletSettings(defaults: defaults).activity.preset == .balanced)
+        #expect(BunletSettings(defaults: defaults).activity.items.isEmpty)
         defaults.removePersistentDomain(forName: suite)
-        defaults.set(false, forKey: "island.activity.enabled")
         defaults.set(false, forKey: "island.topRow.claudeLimits")
         #expect(IslandActivityOptions(defaults: defaults).items == [.codex, .antigravity])
     }
 
-    @Test func customPresetRemembersChangesAcrossPresetsAndRelaunch() throws {
+    @Test func legacyMetricsDisappearWithoutRestoringHiddenProviders() throws {
         let suite = "ActivityPresets-\(UUID())"
         let defaults = try #require(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
-        var options = IslandActivityOptions()
-        options.preset = .minimal
-        let limits = options.items
-        options.preset = .custom
-        #expect(options.items == limits)
-        #expect(options.preset == .custom)
-        options.selected.insert(.memory)
-        options.move(.memory, to: .claude)
-        options.preset = .balanced
-        options.save(to: defaults)
-        var loaded = IslandActivityOptions(defaults: defaults)
-        #expect(loaded.preset == .balanced)
-        loaded.preset = .developer
-        loaded.preset = .custom
-        #expect(loaded.items == [.memory] + limits)
-        loaded.preset = .minimal
-        loaded.selected.remove(.claude)
-        #expect(loaded.preset == .custom)
-        #expect(loaded.items == [.codex, .antigravity])
-        defaults.set(["order": ["cpu", "codex"], "selected": ["cpu", "codex"]], forKey: "island.activity.bar")
-        let legacy = IslandActivityOptions(defaults: defaults)
-        #expect(legacy.preset == .custom)
-        #expect(legacy.items == [.cpu, .codex])
+        for preset in ["Minimal", "Balanced", "Developer", "Custom"] {
+            defaults.set(["preset": preset, "order": ["cpu", "codex", "claude"],
+                          "selected": ["cpu", "codex", "memory", "claude"]], forKey: "island.activity.bar")
+            let options = IslandActivityOptions(defaults: defaults)
+            #expect(options.items == (preset == "Custom" ? [.codex, .claude] : ActivityItem.allCases))
+        }
+        defaults.set(["selected": ["cpu", "cost", "gpu", "output"]], forKey: "island.activity.bar")
+        #expect(IslandActivityOptions(defaults: defaults).items.isEmpty)
     }
 
     @Test func customSettingsPreviewWithAllThreeLimits() throws {
@@ -87,10 +45,7 @@ struct IslandActivityTests {
         let defaults = try #require(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
         let settings = BunletSettings(defaults: defaults)
-        settings.activity.preset = .developer
-        settings.activity.preset = .custom
         settings.usageValue = .used
-        #expect(settings.activity.preset == .custom)
         let content = ActivityBarSettings(settings: settings).frame(width: 591)
             .fixedSize().environment(\.colorScheme, .dark).background(Color(nsColor: .windowBackgroundColor))
         let host = NSHostingView(rootView: content)
@@ -132,14 +87,13 @@ struct IslandActivityTests {
         #expect(metrics.memoryText == "18.4 / 32 GiB")
         let content = VStack(spacing: 0) {
             HStack {
-                TodayTokensButton(today: "38.2K", action: {})
                 Spacer()
                 IslandIconButton(systemImage: "speaker.wave.2", label: "Sound", action: {})
                 IslandIconButton(systemImage: "gearshape", label: "Settings", action: {})
             }.padding(.horizontal, 16).frame(height: 33)
             ActivityLine(items: ActivityItem.allCases, entries: NotchAllowancePresentation.previewEntries(nowMs: 0),
-                         nowMs: 0, metrics: metrics, speed: "32.4", cost: 1.24, showsUsed: false,
-                         progress: true, toggle: {}, action: {})
+                         nowMs: 0, showsUsed: false,
+                         progress: true, toggle: {})
             Rectangle().fill(IslandPalette.divider).frame(height: 1).padding(.horizontal, 16)
         }
         .frame(width: width).padding(.bottom, 12).foregroundStyle(IslandPalette.primaryText)
@@ -151,6 +105,15 @@ struct IslandActivityTests {
         #expect(host.bounds.size == CGSize(width: width, height: 33 + IslandActivityStrip.height + 13))
         let bitmap = try #require(host.bitmapImageRepForCachingDisplay(in: host.bounds))
         host.cacheDisplay(in: host.bounds, to: bitmap)
+        // Find the first badge within the quota row, excluding the header and divider.
+        let scale = CGFloat(bitmap.pixelsWide) / width
+        let rows = Int(35 * scale)..<Int(64 * scale)
+        let firstPixel = try #require((0..<bitmap.pixelsWide).first { x in
+            rows.contains { y in
+                (bitmap.colorAt(x: x, y: y)?.usingColorSpace(.deviceRGB)?.redComponent ?? 0) > 0.1
+            }
+        })
+        #expect(abs(CGFloat(firstPixel) / scale - 16) <= 1)
         if let folder = ProcessInfo.processInfo.environment["BUNLET_ACTIVITY_PREVIEWS"] {
             let file = URL(fileURLWithPath: folder).appendingPathComponent("strip-\(Int(width)).png")
             try #require(bitmap.representation(using: .png, properties: [:])).write(to: file)

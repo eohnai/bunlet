@@ -2,6 +2,11 @@
 
 ## Now
 
+The [island](specs/notch/island-pages.md) opens on Sessions. Swipe or click to see [Tokens](specs/notch/token-page.md), [System](specs/notch/system-graphs.md) and [Keep Awake](specs/notch/keep-awake.md).
+The optional [quota badges](specs/notch/allowance-strip.md) align with the session list. The Settings preview uses the same inset.
+Check slow swipes, quick reversals, keyboard focus and live alerts on a Mac. Compare System with Statistics across sleep and wake. Check the timer shortcut, menu Stop and quit during a run.
+Temperature access and closed-lid support remain open.
+
 [CI](specs/automation/ci.md) keeps draft code checks and combines Build and helper verification. The reduced
 macOS checks for documentation and matching PR merges still need confirmation on GitHub.
 
@@ -16,7 +21,7 @@ The [response spec](specs/actions/local-responses.md) covers agent differences a
 
 1. Check [OpenCode](specs/sessions/opencode-setup.md#open-work) in a disposable OpenCode 2 setup. Verify reconnect, restart, one-time approval, native and local question answers, multi-select values, handoff, nested sessions, terminal return and removal.
 2. With no pending replies, quit the older build and run `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer bash scripts/run.sh`. Check Claude and Codex approvals, Claude questions, two-session routing and handoff. Verify Grok Build and Antigravity return navigation and native responses.
-3. Check the Holland Lop icon in Finder and the menu bar. Review the [island](specs/notch/session-island.md#open-work), floating monitor, activity bar, pet docking and Settings in light and dark appearance.
+3. Check the Holland Lop icon in Finder and the menu bar. Review the [island](specs/notch/session-island.md#open-work), floating monitor, quota bars, pet docking and Settings in light and dark appearance.
 4. Verify [question tool](specs/actions/local-responses.md#open-work) setup and delivery in Codex, Grok Build and Antigravity. Check simultaneous calls, cancellation, native fallback and deadlines.
 
 ## Blockers

@@ -61,12 +61,10 @@ struct IslandSurfaceTests {
             }
             .padding(.horizontal, 16)
             .frame(height: 33)
-            ActivityLine(items: [.claude, .cpu, .gpu, .memory],
+            ActivityLine(items: [.claude],
                          entries: NotchAllowancePresentation.entries(activeProviders: [.claude], snapshots: [], nowMs: 0),
                          nowMs: 0,
-                         metrics: MacMetrics(cpuPercent: 21, gpuPercent: 35,
-                                             memoryUsedBytes: 40_909_563_494, memoryTotalBytes: 51_539_607_552),
-                         speed: "—", cost: nil, showsUsed: false, progress: true, toggle: {}, action: {})
+                         showsUsed: false, progress: true, toggle: {})
             Rectangle().fill(IslandPalette.divider).frame(height: 1).padding(.horizontal, 16)
             VStack(alignment: .leading, spacing: 6) {
                 SessionGroupHeader(section: IslandSessionList.Section(id: .project("/fictional/session"),

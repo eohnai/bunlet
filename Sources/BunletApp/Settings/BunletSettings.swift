@@ -24,6 +24,7 @@ final class BunletSettings {
     static let petBaseSize = 128.0
 
     @ObservationIgnored private let defaults: UserDefaults
+    @ObservationIgnored let keepAwake = KeepAwakeController()
     @ObservationIgnored let macMetrics = MacMetricsMonitor()
 
     let pins = SessionPins()
@@ -38,8 +39,6 @@ final class BunletSettings {
     var panelMaxWidth: Double { didSet { defaults.set(panelMaxWidth, forKey: Key.panelMaxWidth) } }
     var notchWidthExtra: Double { didSet { defaults.set(notchWidthExtra, forKey: Key.notchWidthExtra) } }
     var islandDisplay: IslandDisplay { didSet { defaults.set(islandDisplay.rawValue, forKey: Key.islandDisplay) } }
-    /// Today's tokens in the island's top row, while token counting is on (decision 0040).
-    var showTokenCount: Bool { didSet { defaults.set(showTokenCount, forKey: Key.showTokenCount) } }
     var activity: IslandActivityOptions {
         didSet { activity.save(to: defaults) }
     }
@@ -91,7 +90,6 @@ final class BunletSettings {
         panelMaxWidth = scalar(Key.panelMaxWidth, in: Self.panelWidthRange, fallback: IslandMetrics.panelMaxWidth)
         notchWidthExtra = scalar(Key.notchWidthExtra, in: Self.notchWidthRange, fallback: Self.defaultNotchWidthExtra)
         islandDisplay = defaults.string(forKey: Key.islandDisplay).flatMap(IslandDisplay.init(rawValue:)) ?? .main
-        showTokenCount = bool(Key.showTokenCount, true)
         activity = IslandActivityOptions(defaults: defaults)
         alerts = SessionAlerts(defaults: defaults)
         media = CompanionMedia(defaults: defaults)
@@ -254,7 +252,7 @@ final class BunletSettings {
         static let panelMaxWidth = "island.panelMaxWidth"
         static let notchWidthExtra = "island.notchWidthExtra"
         static let islandDisplay = "island.display"
-        static let showTokenCount = "island.topRow.tokenCount"
+
         static let soundEnabled = "sound.enabled"
         static let soundVolume = "sound.volume"
         static let soundEvents = "sound.events"

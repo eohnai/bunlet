@@ -59,6 +59,11 @@ and unknown targets separately. Preserve the user's mute, snooze and Focus choic
 Try a separate section only if finding pinned sessions inside large groups remains difficult.
   Preserve one row per session and keep pending requests ahead of pins.
 
+## Island pages
+
+Verify navigation, [Tokens](specs/notch/token-page.md) and [System graphs](specs/notch/system-graphs.md) on a Mac.
+Verify [Keep Awake](specs/notch/keep-awake.md) across sleep and quit. Temperature sensors and closed lids remain open.
+
 ## Keep out of the island
 
 The session list shows which requests need attention. Leave out a second inbox, away summaries and an overview dashboard.

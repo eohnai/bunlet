@@ -274,6 +274,13 @@ private struct CompanionMenu: View {
 
     var body: some View {
         Button("Open Sessions", action: controller.openSessions)
+        let awake = controller.preferences.keepAwake
+        if awake.active {
+            Button("Stop Keep Awake", action: awake.stop)
+        }
+        if !awake.pending.isEmpty {
+            Button("Retry Keep Awake Cleanup", action: awake.retry)
+        }
         Button("Settings…", action: controller.showSettings)
             .keyboardShortcut(",")
         Divider()

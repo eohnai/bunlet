@@ -33,6 +33,13 @@ The [contributor guide](../../CONTRIBUTING.md) explains how to build Bunlet.
 - [Desktop behavior and focus](notch/desktop-recovery.md) covers displays, Spaces, fullscreen and sleep.
 - [Resource efficiency](notch/resource-efficiency.md) lists proposed idle budgets for the M2 MacBook Air. Measurements are pending.
 
+### Island pages
+
+1. [Island pages](notch/island-pages.md) covers navigation and live System readings.
+2. [Tokens](notch/token-page.md) shows opt-in counts by agent and model.
+3. [System graphs](notch/system-graphs.md) shows the last minute of activity and the Mac thermal state.
+4. [Keep Awake](notch/keep-awake.md) prevents idle sleep for a set time or until stopped.
+
 ## Usage
 
 Bunlet reads local transcripts only when token counting is on. It never reads credentials.

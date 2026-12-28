@@ -35,8 +35,8 @@ resolve through `AppSettingsPage.fromSaved(_:)`, so Settings reopens the right p
   - Sizing (with a header **Reset** button): **Maximum panel height** (200 to 700 points), **Maximum panel width** (500
     to 800 points, default 724), and **Notch width** (0 to 30 points added to the closed pill, default 0). Saved values
     are kept.
-  - The [activity bar](../notch/session-island.md#decisions) controls today's tokens, limit display, pace,
-    presets and the order and visibility of readings. Balanced is the default. The preview uses sample data.
+  - [Session quotas](../notch/session-island.md#decisions) controls the row, agent visibility, order, limit display and pace.
+    The preview uses sample data.
 - **Alerts & Sound:**
   - Panel Alerts: expand when a session ends or when action is needed, focus-aware suppression, haptic feedback,
     collapse when the pointer leaves, and reminder duration (3, 5, 10 or 30 seconds).
@@ -78,9 +78,9 @@ the existing resource names and preference keys, and the `NotchPet` folder in Ap
 
 ## Decisions
 
-- **Keep four activity presets visible.** Balanced is the default. Selecting Custom restores the saved layout or
-  copies the current preset on first use. Only Custom shows the individual toggles and reordering controls. A separate
-  reset would duplicate Balanced and risk erasing a saved layout. Sizing keeps its own Reset control.
+- **Replace activity presets with agent choices.** All former built-in presets showed the same quotas.
+  Preserve the active Custom selection and order for supported agents. Ignore obsolete metrics and header preferences.
+  See [Sessions](../notch/session-island.md#decisions). (2026-12-28)
 
 - **Keep custom media local and optional.** Bunlet validates files before replacing its own copies under
   `Application Support/NotchPet/Media`. It stores one file per event or closed island state so users can move the

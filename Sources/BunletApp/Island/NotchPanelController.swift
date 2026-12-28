@@ -60,6 +60,7 @@ final class NotchPanelController: NSObject, AppFeatureService, NSWindowDelegate 
         panel = ActionNotchPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel],
                                 backing: .buffered, defer: false)
         super.init()
+        panel.islandState = state
         panel.title = "Bunlet Sessions"
         panel.isOpaque = false
         panel.backgroundColor = .clear
@@ -197,7 +198,6 @@ final class NotchPanelController: NSObject, AppFeatureService, NSWindowDelegate 
             self.scheduleIdleCheck()
             self.updateVisibility()
         }
-        // Hiding in fullscreen follows which app is in front.
         workspace.publisher(for: NSWorkspace.didActivateApplicationNotification)
             .receive(on: DispatchQueue.main).sink { [weak self] _ in
                 MainActor.assumeIsolated {
@@ -262,8 +262,8 @@ final class NotchPanelController: NSObject, AppFeatureService, NSWindowDelegate 
         if !panel.isVisible { setExpanded(true) }
     }
 
-    /// Explicit menu/Settings action, enabling native keyboard navigation without waiting for an alert.
     func openSessions() {
+        state.selectPage(.sessions)
         setHiddenForPet(false)
         setExpanded(true)
         updateVisibility()
@@ -459,15 +459,14 @@ final class NotchPanelController: NSObject, AppFeatureService, NSWindowDelegate 
     /// ⌃I works everywhere. Panel keys exist only while the panel is open, and ⌃Y/⌃N only while
     /// a permission can be answered here, so they don't take keys from the terminal the rest of the time.
     private func updateHotKeys() {
-        // Keys can change in Settings, so register from a clean slate each time.
         hotKeys.unregisterAll()
         let live = running && !sleeping
         let open = live && !hiddenForPet && state.expanded
         bind(.toggleIsland, when: live) { [weak self] in self?.toggleIsland() }
         if let onTogglePet { bind(.togglePet, when: live, action: onTogglePet) }
-        // While the panel has keyboard focus its own Escape handling applies.
         guard !state.answering else { return }
         bind(.collapse, when: open && !state.hasKeyboardFocus) { [weak self] in self?.setExpanded(false) }
+        guard state.sessionsActive else { return }
         let answerable = open && availablePermission != nil
         bind(.approve, when: answerable) { [weak self] in self?.answerPermission(.approveOnce) }
         bind(.deny, when: answerable && availablePermission?.offer.canDeny == true) { [weak self] in self?.answerPermission(.deny) }
@@ -486,7 +485,7 @@ final class NotchPanelController: NSObject, AppFeatureService, NSWindowDelegate 
     }
 
     private func focusNextSession() {
-        guard !state.answering else { return }
+        guard state.sessionsActive else { return }
         let list = state.sessionList(visibleSessions, settings: settings)
         state.selectedSession = list.next(after: state.selectedSession)
     }
@@ -500,12 +499,12 @@ final class NotchPanelController: NSObject, AppFeatureService, NSWindowDelegate 
     }
 
     private func answerPermission(_ choice: ActionChoice) {
-        guard !state.answering, let actions, let request = availablePermission else { return }
+        guard state.sessionsActive, let actions, let request = availablePermission else { return }
         actions.send(request.id, choice: choice)
     }
 
     private func jumpToFocusedSession() {
-        guard !state.answering, let navigation else { return }
+        guard state.sessionsActive, let navigation else { return }
         let key = state.sessionList(visibleSessions, settings: settings).selection(state.selectedSession)
         guard let key, navigation.jump(to: key) else { return }
         setExpanded(false)
@@ -569,6 +568,7 @@ final class NotchPanelController: NSObject, AppFeatureService, NSWindowDelegate 
                                         focusAwareSuppression: settings.focusAwareSuppression,
                                         frontmostBundleID: NSWorkspace.shared.frontmostApplication?.bundleIdentifier)
         else { return }
+        guard state.prepareForAlert(notification) else { return }
         if panelRows.contains(where: { $0.key == notification.key }) { state.selectedSession = notification.key }
         if !state.expanded {
             setExpanded(true)

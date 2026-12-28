@@ -121,4 +121,32 @@ extension KeepAwakeTests {
         try await Task.sleep(for: .milliseconds(250))
         #expect(controller.active)
     }
+
+    @Test(arguments: [500, 800])
+    func renderPage(width: Int) async throws {
+        _ = NSApplication.shared
+        let state = NotchWindowState()
+        state.setExpanded(true)
+        state.selectPage(.awake)
+        let controller = KeepAwakeController(requests: Requests())
+        defer { controller.stop() }
+        if width == 500 { controller.start(.preset(60)) }
+        let view = VStack(spacing: 0) {
+            IslandPageBar(state: state)
+            KeepAwakePage(controller: controller, visible: true, beginInput: {}).frame(height: 215)
+        }
+        .frame(width: CGFloat(width)).background(.black)
+        .foregroundStyle(IslandPalette.primaryText).environment(\.colorScheme, .dark)
+        let host = NSHostingView(rootView: view)
+        host.frame.size = host.fittingSize
+        host.layoutSubtreeIfNeeded()
+        try await Task.sleep(for: .milliseconds(100))
+        #expect(host.fittingSize == CGSize(width: width, height: 247))
+        if let folder = ProcessInfo.processInfo.environment["BUNLET_PREVIEW_DIR"] {
+            let bitmap = try #require(host.bitmapImageRepForCachingDisplay(in: host.bounds))
+            host.cacheDisplay(in: host.bounds, to: bitmap)
+            try #require(bitmap.representation(using: .png, properties: [:]))
+                .write(to: URL(fileURLWithPath: folder).appendingPathComponent("awake-\(width).png"))
+        }
+    }
 }
