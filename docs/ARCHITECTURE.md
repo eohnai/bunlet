@@ -176,6 +176,12 @@ pane or activates the app. Navigation never affects monitoring.
 There is no database ([0003](specs/sessions/session-state.md#decisions)). Runtime files, imported packs and
 captured session data stay outside the repository.
 
+## Launch environment
+
+`AppEnvironment` holds the preferences, storage folder, socket and agent access for one launch. A normal launch uses the
+person's own. In debug builds, `Verification/` supplies a temporary set and accepts test commands
+([app verification](specs/automation/app-verification.md#isolation)).
+
 ## Island pages
 
 `ActionNotchPanel` forwards trackpad events to `NotchWindowState`, which owns [page selection](specs/notch/island-pages.md#decisions).

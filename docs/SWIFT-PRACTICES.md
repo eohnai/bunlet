@@ -47,7 +47,7 @@ the work it starts.
   Example: `AgentPathLocator` implements executable search once, with explicit health/usage policies preserving the existing caller rules.
   **Not yet:** the 30-second delivery window is written in both `EventBridgeServer` and `SessionStore`.
 - Keep verification instrumentation in one type with one entry point.
-  **Not yet:** it is spread over `ServiceStartLedger`, `PetPanelController`, and `PetAppController`.
+  **Not yet:** island checks use `IslandVerification`. Pet evidence is still in `PetPanelController`, and service counts are in `ServiceStartLedger`.
 - Add no package dependency without a recorded decision. [Decision 0028](specs/settings/software-updates.md#decisions) enables Sparkle in updater packages.
 
 ## State and observation

@@ -8,8 +8,8 @@ import Usage
 
 @MainActor
 final class NotchPanelController: NSObject, AppFeatureService, NSWindowDelegate {
-    private let panel: ActionNotchPanel
-    private let state = NotchWindowState()
+    let panel: ActionNotchPanel
+    let state = NotchWindowState()
     private var hiddenForPet = false
     private var running = false
     private var playedLaunchSound = false
@@ -43,7 +43,7 @@ final class NotchPanelController: NSObject, AppFeatureService, NSWindowDelegate 
     private var settingsObservation: ObservationLoop<[String]>?
     private var shortcutObservation: ObservationLoop<[String]>?
     private var listObservation: ObservationLoop<IslandVisibility.ListState>?
-    private let hotKeys = HotKeyCenter()
+    let hotKeys = HotKeyCenter()
     private let navigation: TerminalNavigation?
 
     init(sessionStore: SessionStore, usageStore: UsageStore,

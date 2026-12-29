@@ -45,6 +45,14 @@ bash scripts/run.sh --build-only
 python3 scripts/check-event-bridge.py
 ```
 
+After an island change, check a running copy. This uses fictional sessions and leaves your own Bunlet and agents alone.
+
+```bash
+python3 scripts/verify-app.py
+```
+
+[App verification](docs/specs/automation/app-verification.md) lists what it covers and what still needs a check by hand.
+
 ## Project documentation
 
 Start with the [project status](docs/STATUS.md) for current work and the [spec index](docs/specs/README.md) for the

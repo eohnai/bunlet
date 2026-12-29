@@ -9,6 +9,9 @@ The optional [quota badges](specs/notch/allowance-strip.md) align with the sessi
 Check slow swipes, quick reversals, keyboard focus and live alerts on a Mac. Compare System with Statistics across sleep and wake. Check the timer shortcut, menu Stop and quit during a run.
 Temperature access and closed-lid support remain open.
 
+[App verification](specs/automation/app-verification.md) drives an isolated copy through all four pages and one question.
+Swipes, focus, real agents and sleep still need a check by hand.
+
 [CI](specs/automation/ci.md) keeps draft code checks and combines Build and helper verification. The reduced
 macOS checks for documentation and matching PR merges still need confirmation on GitHub.
 
@@ -29,4 +32,4 @@ The [response spec](specs/actions/local-responses.md) covers agent differences a
 ## Blockers
 
 - [PR #88’s Tests job](https://github.com/eohnai/bunlet/actions/runs/49854313582/job/153621806770) failed in the Antigravity and Codex quota tests before coverage export. The [serial test run](specs/automation/ci.md#decisions) and coverage export still need confirmation on CI’s Xcode 26.5 runner.
-- Live island interaction and agent client checks remain open.
+- Swipes, keyboard focus, sleep and agent client checks remain open.

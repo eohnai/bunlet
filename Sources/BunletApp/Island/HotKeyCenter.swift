@@ -19,6 +19,8 @@ final class HotKeyCenter {
     private static let signature: OSType = 0x424E_4C54 // "BNLT"
     private var registered: [UInt32: (ref: EventHotKeyRef, key: Key, action: () -> Void)] = [:]
     private var nextID: UInt32 = 1
+    /// A verification copy leaves shortcuts to the person's own Bunlet.
+    var isEnabled = true
     private var handler: EventHandlerRef?
 
     init() {
@@ -40,6 +42,7 @@ final class HotKeyCenter {
     /// Registers the key unless it is already registered. Returns false when another app owns it.
     @discardableResult
     func register(_ key: Key, action: @escaping () -> Void) -> Bool {
+        guard isEnabled else { return false }
         if let existing = registered.first(where: { $0.value.key == key }) {
             registered[existing.key]?.action = action
             return true

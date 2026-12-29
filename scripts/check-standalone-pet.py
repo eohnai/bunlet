@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Check the actual pet app with disposable preferences and window-only captures.
 
-Never quits an existing app instance or changes agent configuration. Requires a
+Never quits an existing app instance or changes hook launchers or agent configuration. Needs a debug build and a
 GUI session; capture access is needed unless --skip-capture is explicitly used.
 Fixtures and generated probes stay outside the repository. Visual inspection is
 reported as skipped in no-capture mode, never inferred from window metadata.
@@ -11,12 +11,20 @@ from __future__ import annotations
 
 import argparse
 import json
-import os
 from pathlib import Path
 import subprocess
+import sys
 import time
 import uuid
 
+sys.dont_write_bytecode = True
+import isolated_app
+
+
+# The pet window leaves this much room above the artwork for the session badge.
+BADGE_HEIGHT = 30
+# The pet starts inside the island. This saved placement puts it on the desktop, as dragging it out does.
+ON_DESKTOP = json.dumps({"displayID": 0, "x": 0.5, "y": 0.5, "detached": True}).encode().hex()
 
 CONTROL = r'''
 import AppKit
@@ -53,17 +61,22 @@ default: exit(2)
 '''
 
 
+def check_services(evidence: dict, name: str) -> None:
+    """Agent services always run. An isolated copy starts only its own temporary socket."""
+    started = {kind for kind, count in evidence["serviceStarts"].items() if count}
+    assert started <= {"eventReceiver"}, f"{name}: agent services ran: {started}"
+
+
 def run_case(app: Path, root: Path, control: Path, suite: str, name: str,
              skip_capture: bool = False) -> dict:
     case = root / name
     case.mkdir()
-    (case / "codex").mkdir()
-    (case / "claude").mkdir()
-    env = {key: value for key, value in os.environ.items()
-           if key in {"PATH", "TMPDIR", "DEVELOPER_DIR"}}
-    env.update(NOTCH_PET_PREFERENCES_SUITE=suite,
-               NOTCH_PET_EVIDENCE_DIR=str(case),
-               CODEX_HOME=str(case / "codex"), CLAUDE_CONFIG_DIR=str(case / "claude"))
+    with isolated_app.isolated_folder() as folder:
+        env = {**isolated_app.environment(folder, suite), "NOTCH_PET_EVIDENCE_DIR": str(case)}
+        return observe(app, case, control, name, env, skip_capture)
+
+
+def observe(app: Path, case: Path, control: Path, name: str, env: dict, skip_capture: bool) -> dict:
     activation_file = case / "focus-activations.json"
     monitor = subprocess.Popen([str(control), "watchFocus", str(activation_file)])
     monitor_deadline = time.monotonic() + 10
@@ -88,12 +101,12 @@ def run_case(app: Path, root: Path, control: Path, suite: str, name: str,
             assert evidence["pid"] == process.pid
             assert Path(evidence["executable"]).resolve() == executable.resolve()
             assert evidence["petVisible"] and evidence["artworkLoaded"]
-            assert evidence["presentation"] == "pet" and evidence["agentServicesEnabled"] is False
+            assert evidence["presentation"] == "pet"
             assert evidence["size"] >= 64 and evidence["size"] <= 256
             assert set(evidence["serviceStarts"]) == {
                 "eventReceiver", "usageReceiver", "providerProcess", "configurationProbe", "agentRefresh"
             }
-            assert all(value == 0 for value in evidence["serviceStarts"].values())
+            check_services(evidence, name)
             windows = json.loads(subprocess.check_output(
                 [str(control), "windows", str(process.pid)], text=True))
             (case / "windows.json").write_text(json.dumps(windows, indent=2))
@@ -101,7 +114,7 @@ def run_case(app: Path, root: Path, control: Path, suite: str, name: str,
             assert len(pet) == 1, f"{name}: pet window not independently observed"
             bounds = pet[0]["kCGWindowBounds"]
             assert abs(bounds["Width"] - evidence["size"]) <= 1
-            assert abs(bounds["Height"] - evidence["size"]) <= 1
+            assert abs(bounds["Height"] - evidence["size"] - BADGE_HEIGHT) <= 1
             if not skip_capture:
                 capture = case / "pet.png"
                 subprocess.run(["/usr/sbin/screencapture", "-x", "-o", "-l",
@@ -122,7 +135,7 @@ def run_case(app: Path, root: Path, control: Path, suite: str, name: str,
             assert process.returncode == 0, f"{name}: Quit failed"
             final = json.loads(evidence_file.read_text())
             assert final["phase"] == "terminated", f"{name}: normal Quit lifecycle not observed"
-            assert all(value == 0 for value in final["serviceStarts"].values())
+            check_services(final, name)
             return evidence
         finally:
             if monitor.poll() is None:
@@ -146,6 +159,8 @@ def main() -> None:
                         help="Run native checks without screenshots; visual acceptance remains skipped")
     args = parser.parse_args()
     app = args.app.resolve()
+    isolated_app.executable(app)
+    before = isolated_app.personal_setup()
     root = args.artifacts.resolve() / uuid.uuid4().hex
     repo = Path(__file__).resolve().parents[1]
     assert not root.is_relative_to(repo), "artifacts must stay outside the repository"
@@ -162,6 +177,7 @@ def main() -> None:
                    check=True, timeout=120)
     suite = "local.notchpet.verify." + uuid.uuid4().hex
     try:
+        subprocess.run(["/usr/bin/defaults", "write", suite, "pet.placement.v1", "-data", ON_DESKTOP], check=True)
         missing = run_case(app, root, control, suite, "missing-preferences", args.skip_capture)
         assert missing["size"] == 120, "missing preferences must use default size"
         subprocess.run(["/usr/bin/defaults", "write", suite, "pet.size", "-float", "180"], check=True)
@@ -173,7 +189,8 @@ def main() -> None:
         assert invalid["size"] == 120, "invalid preferences must use default size"
         checks = ["visible rabbit without agent panels/warnings", "usable default size",
                   "saved size survives Quit/relaunch", "invalid size fallback",
-                  "zero production agent-service starts", "keyboard focus preserved"]
+                  "no agent process, probe or setup started", "keyboard focus preserved"]
+        assert isolated_app.personal_setup() == before, "hook launchers or agent settings changed"
         report = {"checks": checks, "passed": 5 if args.skip_capture else 6,
                   "skipped": 1 if args.skip_capture else 0, "total": 6, "artifacts": str(root),
                   "visualInspectionRequired": True, "captureSkipped": args.skip_capture,
