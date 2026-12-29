@@ -1,5 +1,7 @@
 # Status
 
+[Implementation](implementation/README.md) · [Verification](verification/README.md)
+
 ## Now
 
 The [island](specs/notch/island-pages.md) opens on Sessions. Swipe or click to see [Tokens](specs/notch/token-page.md), [System](specs/notch/system-graphs.md) and [Keep Awake](specs/notch/keep-awake.md).

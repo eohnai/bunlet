@@ -44,10 +44,15 @@ These are targets to review against a first measurement, not results.
 
 ## Open work
 
+### Verification
+
 - [ ] Measure five-minute idle CPU and warm memory on the M2 Air in a release build and review the proposed budgets.
 - [ ] Profile visible animation, hidden surfaces, active agents, failures and event bursts.
-- [ ] Remove any unnecessary idle work found during profiling and repeat the measurement.
 - [ ] Repeat the 30-minute fixed workload and check memory, queues, threads and file descriptors for steady growth.
+
+### Implementation
+
+- [ ] Remove any unnecessary idle work found during profiling and repeat the measurement.
 
 ## Decisions
 
