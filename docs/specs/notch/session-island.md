@@ -25,14 +25,14 @@ inside it takes the pointer. `IslandGeometry` computes the frame.
   a text field is being edited. Keyboard focus alone, as after **Open Sessions**, does not count as typing. Escape
   collapses it.
 - **Open:** the panel is as wide as **Maximum panel width** (724 points by default, 500 to 800) and grows with its content up to 280 points by
-  default. A saved maximum height wins. Today's token count opens Statistics from the left of the notch when counting is on.
+  default. A saved maximum height wins.
   The right side holds the session menu, sound and Settings. Empty sides keep their width.
-- **Activity bar.** Under **Island & Display → Activity bar**, choose Minimal (available limits), Balanced
-  (adds RAM and output speed) or Developer (also CPU and GPU). Choose Custom to add estimated cost or reorder readings.
-  Custom starts from the selected preset and remembers edits across preset changes and launches. A single 32-point row stays above the scrolling list. It hides when empty.
-  [Quota cells](allowance-strip.md) switch between percent left and used. Compact cells omit countdowns and
-  show memory as a percentage. Other readings open [Statistics](../telemetry/statistics.md). Speed needs counting,
-  and cost needs a price. These settings do not turn on counting.
+- **Pages.** [Swipe or click](island-pages.md#decisions) between Sessions, [Tokens](token-page.md), [System](system-graphs.md) and [Keep Awake](keep-awake.md).
+  The question editor hides page controls.
+- **Session quotas.** Under **Island & Display → Session quotas**, turn **Show quota bars** on or off.
+  Choose agents, reorder them and select percent left or used. Show quota pace to compare usage with elapsed time.
+  A 32-point row of [quota badges](allowance-strip.md#decisions) aligns with the leading edge of the list. It hides when empty.
+  Token totals, cost and speed appear on Tokens. CPU, GPU and RAM readings appear on System.
 - **Alerts:** new approvals, questions and completions open the panel without taking focus. Completions, and requests
   with no local reply channel, close after the reminder duration (5 seconds by default) unless the pointer is inside or
   a text field is being edited. A completion does not open the panel
@@ -104,7 +104,7 @@ row shown in the panel is selected. With every group collapsed, there is no sele
   Skip it while the island is open. Keep the pending indicator until the session changes.
   See [question timing](../actions/local-responses.md#decisions).
 - New alerts never take keyboard focus. Open Sessions and Answer can take focus.
-- **Answer** replaces the list and activity bar with one scrollable question and fixed navigation. The editor
+- **Answer** replaces the list and quota row with one scrollable question and fixed navigation. The editor
   keeps the session list width and uses up to 500 points of height. The list height preference is unchanged.
   Hover and alert timers cannot close the editor. Approval, jump and session-switch shortcuts pause.
   Number keys and Return become available only when the island is the key window and the user is outside
@@ -146,9 +146,9 @@ row shown in the panel is selected. With every group collapsed, there is no sele
 - **Keep one visible order.** Project and agent groups share the same selection, pin set and shortcuts as the flat
   list. Preserve the previous flat or project preference on upgrade. Pending work stays ahead of ordinary pins so
   a pinned session cannot displace the next approval.
-- **Keep one activity bar.** The session list already shows pending work. Put history and developer checks in
-  Statistics to keep sessions visible. Share one Mac sampler across surfaces. Keep the default width at 724 points
-  and adapt the readings to available space without adding a second row. Keep the header stable as counters change.
+- **Keep only optional quotas on Sessions.** The [other pages](island-pages.md) already show tokens and Mac activity.
+  Removing the header count and repeated readings leaves space for sessions. Quotas still show subscription limits.
+  This replaces the mixed activity bar and its presets. (2026-12-28)
 - **Use a shared system type scale.** Project titles use 13 points, readings and previews 12, supporting labels 11.
   Tabular numerals keep timers and measurements steady without changing the typeface of words.
 

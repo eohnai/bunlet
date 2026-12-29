@@ -100,8 +100,7 @@ struct NotchSessionView: View {
         if !usageStore.snapshots(activeProviders: [.antigravity]).contains(where: { !$0.observation.windows.isEmpty }) {
             providers.remove(.antigravity)
         }
-        return settings.activity.available(providers: providers, counting: tokens?.isOn == true,
-                                           priced: tokens?.pricePerMillion != nil)
+        return settings.activity.available(providers: providers)
     }
 
     private var latestRunningPrompt: String? {
@@ -141,16 +140,18 @@ struct NotchSessionView: View {
                 .id(id)
                 .padding(.top, headerHeight)
         } else {
-            sessionsPanel
+            headerRow
+            IslandPages(state: windowState, tokens: tokens, monitor: settings?.macMetrics,
+                        awake: settings?.keepAwake, beginInput: beginInput, active: expanded && isVisible && !isSleeping,
+                        openStatistics: onOpenStatistics) { sessionsPanel }
         }
     }
 
     private var sessionsPanel: some View {
         VStack(spacing: 0) {
-            usageRow
             if let settings, !barItems.isEmpty {
-                IslandActivityStrip(settings: settings, items: barItems, usage: usageStore, tokens: tokens,
-                                    active: expanded && isVisible && !isSleeping, action: onOpenStatistics)
+                IslandActivityStrip(settings: settings, items: barItems, usage: usageStore,
+                                    active: sessionsVisible)
             }
             Rectangle().fill(IslandPalette.divider).frame(height: 1).padding(.horizontal, 16)
             ScrollView {
@@ -162,7 +163,7 @@ struct NotchSessionView: View {
                         }
                     }
                     notices
-                    if NotchPresentation.shouldTickPromptTimers(expanded: expanded && isVisible && !isSleeping,
+                    if NotchPresentation.shouldTickPromptTimers(expanded: sessionsVisible,
                                                               sessions: list.rows) {
                         TimelineView(.periodic(from: .now, by: 1)) { context in
                             sessionCards(at: Int64(context.date.timeIntervalSince1970 * 1000))
@@ -185,30 +186,27 @@ struct NotchSessionView: View {
 
     private var listMaxHeight: CGFloat {
         let strip = !barItems.isEmpty ? IslandActivityStrip.height : 0
-        return max(0, windowState.panelMaxHeight - headerHeight - 1 - strip)
+        return max(0, windowState.panelMaxHeight - headerHeight - IslandPageBar.height - 1 - strip)
     }
 
-    /// Sits beside the physical notch: today’s tokens on the left, session controls on the right.
-    private var usageRow: some View {
+    private var sessionsVisible: Bool {
+        expanded && isVisible && !isSleeping && windowState.showing(.sessions)
+    }
+
+    private var headerRow: some View {
         let inset: CGFloat = 16
         let contentWidth = max(0, windowState.panelWidth - 2 * inset)
         let notchWidth = windowState.hasNotch ? min(windowState.notchWidth, contentWidth) : 0
         let sideWidth = windowState.hasNotch ? (contentWidth - notchWidth) / 2 : nil
         return NotchTopRow(sideWidth: sideWidth, notchWidth: notchWidth) {
-            if expanded && isVisible && !isSleeping, settings?.showTokenCount != false, let tokens, tokens.isOn {
-                let total = tokens.total(on: .now)
-                if total > 0 {
-                    TodayTokensButton(today: StatisticsSettingsPage.format(total), action: onOpenStatistics)
-                        .padding(.trailing, windowState.hasNotch ? 6 : 0)
-                }
-            }
+            EmptyView()
         } trailing: { panelActions }
         .padding(.horizontal, inset)
         .frame(height: headerHeight)
     }
 
     private var panelActions: some View {
-        IslandPanelActions(settings: settings, onOpenSettings: onOpenSettings,
+        IslandPanelActions(settings: settings, openTimer: { windowState.selectPage(.awake) }, onOpenSettings: onOpenSettings,
                            clear: sessions.isEmpty ? nil : { settings?.removeFromList(sessions, current: sessionStore.sessions) })
     }
 
@@ -264,7 +262,7 @@ struct NotchSessionView: View {
                              nowMs: nowMs, isActive: windowState.selectedSession == snapshot.key,
                              detailsOpen: detailsKey == snapshot.key, reminderID: windowState.reminderID,
                              showsProject: section != .project(snapshot.projectPath ?? ""),
-                             animates: expanded && isVisible && !isSleeping,
+                             animates: sessionsVisible,
                              isPinned: settings?.pins.keys.contains(snapshot.key) == true,
                              onTogglePin: settings.map { settings in { settings.pins.toggle(snapshot.key) } },
                              onJump: navigation.map { navigation in { jump(to: snapshot.key, using: navigation) } },

@@ -280,7 +280,7 @@ extension NotchPanelController {
                                                   selected: windowState.selectedSession)
             let configuration = enabled + modifier + keys + [permission?.id.uuidString ?? ""]
             let canSwitch = windowState.expanded && visible.count > 1
-            return configuration + [String(windowState.answering), String(canSwitch), String(visible.isEmpty)]
+            return configuration + [String(windowState.answering), String(windowState.sessionsActive), String(canSwitch), String(visible.isEmpty)]
         }) { _ in onChange() }
     }
 }

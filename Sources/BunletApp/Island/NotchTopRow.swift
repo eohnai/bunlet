@@ -26,28 +26,6 @@ struct NotchTopRow<Leading: View, Trailing: View>: View {
     }
 }
 
-struct TodayTokensButton: View {
-    let today: String
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            ViewThatFits(in: .horizontal) {
-                Text("\(today) today")
-                Text(today)
-            }
-            .font(BunletFont.metric)
-            .foregroundStyle(IslandPalette.secondaryText)
-            .lineLimit(1)
-            .frame(height: 22)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .help("\(today) tokens today, including cached context. Open Statistics.")
-        .accessibilityLabel("\(today) Claude Code and Codex tokens today")
-    }
-}
-
 /// A 22-point panel icon button with warm hover feedback.
 struct IslandIconButton: View {
     let systemImage: String

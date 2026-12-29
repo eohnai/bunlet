@@ -1,19 +1,19 @@
 ---
-summary: The activity bar shows quota and elapsed time. Click a badge to switch between percent left and used.
+summary: Sessions shows optional quota bars and elapsed time. Click a badge to switch between percent left and used.
 ---
 
 # Quota badges
 
-The open island’s activity bar has one optional badge per agent. [Codex](../usage/codex-allowance.md) and
+The [Sessions page](session-island.md#decisions) has one optional badge per agent. [Codex](../usage/codex-allowance.md) and
 [Claude Code](../usage/claude-allowance.md) appear while the agent has a listed, non-ended session or a cached
 reading. Antigravity needs a reported limit. Cursor and OpenCode have no quota badges. All sessions for one agent
-share a badge.
+share a badge. The row starts 16 points from the leading edge in Sessions and the Settings preview.
 
 ## Reading a badge
 
-A badge such as `5h 96% 3h45m` shows the 5-hour allowance and time until reset. It uses the weekly window if the
+Each badge shows the agent and its percentage. Hover for the window and reset time. The default window is five hours. It uses the weekly window if the
 5-hour window is missing. For Codex, a single matching `codex/` bucket takes precedence. If the choice is ambiguous
-or neither window exists, the badge shows `5h unavailable` in gray. Antigravity has separate Gemini and Claude/GPT
+or neither window exists, the badge shows a dash. Antigravity has separate Gemini and Claude/GPT
 budgets. The badge shows the group with the least left in the selected window.
 
 Bunlet stores the reported percentage used. By default the badge shows how much remains, rounding down to avoid
@@ -22,10 +22,8 @@ updating the same Display setting. The color follows percent remaining. It stays
 
 The optional thin bar fills as the agent consumes quota. A vertical mark shows how much of the window has elapsed.
 When the fill passes the mark, usage is ahead of an even pace. A missing or inconsistent reset time hides the mark.
-Missing readings have no bar. The countdown and marker share the activity bar’s clock while the panel is open.
+Missing readings have no bar. A shared clock updates the reset time and marker on Sessions.
 
-The compact layout keeps the agent logo or short name and the percentage, with a dash for missing data. The full
-layout also shows the window and countdown. Today’s token count sits on the left of the top row.
 [Island dimensions](session-island.md#decisions) and [logo sources](../../../Sources/BunletApp/Resources/Logos/SOURCES.md).
 
 ## Last reading
@@ -36,20 +34,22 @@ Claude and Antigravity keep it only after a timeout or an unavailable process.
 
 When a Codex limit resets, the badge assumes 100% remains and drops the countdown until the next reading. Usage elsewhere
 can make that figure too high. When a Claude limit resets, the badge drops it and shows the weekly limit, or
-`5h unavailable` if that has passed too ([0041](../usage/claude-allowance.md#decisions)).
+a dash if that has passed too ([0041](../usage/claude-allowance.md#decisions)).
 Antigravity also hides expired windows until the next reading.
 
 ## Open work
 
-- [ ] Narrow the panel and check the compact badges and token count on screen.
+- [ ] Narrow the panel and check the compact quota badges on screen.
 - [ ] Close the last session for a provider and check the badge against its cached reading.
 - [ ] Observe a reset and check the badge against the provider-specific reset rules above.
 - [ ] Click a quota badge on screen and verify it switches percent left/used in sync with Display settings.
 
 ## Decisions
 
+- **Align badges with the session list.** The 16-point inset keeps the row's starting position fixed as agents appear
+  or disappear. This replaces the centered layout. (2026-12-28)
 - **Reserve color for low allowance.** A two-point track and short time marker keep the numbers prominent.
-  Contiguous limit and metric groups split across the 16-point rail with tight intra-group spacing, falling back to a divider in compact overflow. Single or interleaved custom groups stay centered without extra lines.
+  Native tooltips show reset details. (2026-12-28)
 
 - **Compare usage with time in the activity bar.** Always fill from zero used so the elapsed-time mark has
   the same meaning when the user switches the numeric display. The shared row
@@ -59,7 +59,7 @@ Antigravity also hides expired windows until the next reading.
   account-change failures. (2026-12-15)
 
 - **Keep the session list unobstructed.** The usage fill and elapsed-time mark show pace directly.
-  Moving the pointer across the bar opens no popup. This supersedes 0018. (2026-12-15)
+  Hover shows a brief native tooltip without opening a detail panel. This supersedes 0018. (2026-12-15)
 
 - **D6. Show remaining allowance by default.** Percent used follows the source format but leaves the subtraction to
   the user. Keep the source's used value and round the displayed remainder down. (2026-10-31)

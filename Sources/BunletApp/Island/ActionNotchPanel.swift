@@ -6,6 +6,13 @@ final class ActionNotchPanel: NSPanel {
 
     var previous: NSRunningApplication?
 
+    weak var islandState: NotchWindowState?
+
+    override func sendEvent(_ event: NSEvent) {
+        if event.type == .scrollWheel, islandState?.scroll(event) == true { return }
+        super.sendEvent(event)
+    }
+
     func requestInput() {
         if NSWorkspace.shared.frontmostApplication?.processIdentifier != ProcessInfo.processInfo.processIdentifier {
             previous = NSWorkspace.shared.frontmostApplication

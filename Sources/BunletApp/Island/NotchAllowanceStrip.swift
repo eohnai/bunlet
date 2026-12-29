@@ -59,6 +59,7 @@ struct ActivityQuotaCell: View {
         }
         .buttonStyle(.plain)
         .onHover { hovering = $0 }
+        .help("\(entry.provider.displayName) · \(spoken)")
         .accessibilityLabel("\(entry.provider.displayName), \(spoken)")
         .accessibilityHint("Switches between percent left and percent used")
     }

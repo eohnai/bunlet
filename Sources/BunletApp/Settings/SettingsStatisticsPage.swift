@@ -4,7 +4,7 @@ import SwiftUI
 
 /// Token totals per agent, and the switch that lets Bunlet read them from local session files (decision 0040).
 struct StatisticsSettingsPage: View {
-    private enum Period: Int, CaseIterable {
+    enum Period: Int, CaseIterable {
         case today = 1, week = 7, month = 30
 
         var title: String {

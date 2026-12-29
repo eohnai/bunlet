@@ -271,6 +271,7 @@ final class PetAppController: NSObject, NSApplicationDelegate {
         petLibrary.cancel()
         petReactions.stop()
         quietSessions.stop()
+        preferences.keepAwake.stop()
         tokens.stop()
         runtimes.apply([])
         pet?.writeEvidence(phase: "terminated", agentsEnabled: false, focusBefore: focusBefore)

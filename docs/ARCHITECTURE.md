@@ -101,7 +101,7 @@ follows whether the open island has at least two visible sessions.
 carry bounded recent activity and optional reported context. Visible rows use a cancellable `SessionWorkspace`
 lookup. Approval previews format the supplied input without reading project files.
 `SessionAlerts` applies quiet rules to sounds and panel expansion. [Notifications](specs/notch/attention.md)
-describes Focus authorization. Connection warnings reuse the session inactivity check and FocusSharing policy. The activity bar shares quota and token stores, including existing signed-in
+describes Focus authorization. Connection warnings reuse the session inactivity check and FocusSharing policy. The Sessions quota row reads the usage store, including existing signed-in
 [Antigravity CLI](specs/usage/antigravity-allowance.md) readings. The session card leaves tool transitions to
 the history view. Statistics reads retained daily totals and offers user-triggered public service checks.
 [Developer status](specs/notch/developer-status.md) observes local file replacements while visible.
@@ -130,7 +130,7 @@ Sessions share one task per provider. [Codex](specs/usage/codex-allowance.md) us
 Quota and account notifications trigger a full read. [Claude Code](specs/usage/claude-allowance.md) uses `get_usage`.
 [Antigravity](specs/usage/antigravity-allowance.md) uses `agy usage --json`.
 `UsageProcess` limits time and output. `UsageStore` keeps the latest reading in memory under the
-[quota cache rules](specs/notch/allowance-strip.md#last-reading). The activity bar shows usage and elapsed time.
+[quota cache rules](specs/notch/allowance-strip.md#last-reading). Quota bars show usage and elapsed time.
 
 `ProviderLogo` caches the five agents’ SVGs for the island, monitor and Settings. OpenCode uses a separate light variant.
 
@@ -143,10 +143,10 @@ Startup and calendar day changes expire old history through the same command loo
 
 **[Activity](specs/telemetry/statistics.md#decisions).** The same counter assigns response growth to validated models
 and holds recent output buckets in memory. The Codex file position preserves turn context between incremental reads.
-`TokenStatistics` derives period totals and optional estimates. `BunletSettings` holds the [activity bar](specs/notch/session-island.md#decisions)
-preferences and one `MacMetricsMonitor`. `IslandActivityOptions` saves the active preset separately from the custom item selection and order. Each visible surface requesting hardware readings registers separately.
+`TokenStatistics` derives period totals and optional estimates. `BunletSettings` holds the [quota row](specs/notch/session-island.md#decisions)
+preferences and one `MacMetricsMonitor`. `IslandActivityOptions` saves agent selection, order, visibility and pace. Each visible surface requesting hardware readings registers separately.
 The first starts a two-second `MacMetricsSampler` loop for Mach counters and optional GPU utilization from IOKit.
-The last to leave cancels it and clears the sample. Output speed uses the token counter independently.
+The last to leave cancels it and clears the last minute of in-memory samples. Output speed uses the token counter independently.
 
 **Replies.** `NotchPetActionHook` streams a held request to the app over its own socket
 ([local actions](contracts/local-actions-v1.md)). `LocalActionController` shows a native request, rechecks it against
@@ -175,6 +175,24 @@ pane or activates the app. Navigation never affects monitoring.
 
 There is no database ([0003](specs/sessions/session-state.md#decisions)). Runtime files, imported packs and
 captured session data stay outside the repository.
+
+## Island pages
+
+`ActionNotchPanel` forwards trackpad events to `NotchWindowState`, which owns [page selection](specs/notch/island-pages.md#decisions).
+`IslandSwipe` resolves direction and release speed. `PageSpring` drives the page offset and underline.
+`IslandPages` keeps the session list mounted and holds the panel height until the slide finishes.
+[Tokens](specs/notch/token-page.md#decisions) reads the shared counter. The [System page](specs/notch/system-graphs.md#decisions) plots timestamped samples from the shared Mac monitor.
+The menu and island share a [Keep Awake controller](specs/notch/keep-awake.md#decisions) through the app’s `BunletSettings`.
+`KeepAwakeController` owns the deadline and the wake and clock observers. `IdleSleepRequest` creates and releases IOKit assertions.
+`PetAppController` stops the run on quit. Bunlet stores no run or display preference on disk.
+
+## Open spikes
+
+- **Temperatures, two hours.** Can an unprivileged app identify separate CPU and GPU readings on the M2 Air?
+  Check units, sensor identity, missing values and sampling cost. Record evidence by chip in [System graphs](specs/notch/system-graphs.md#decisions).
+- **Closed lid, two hours.** Compare [Apple's external display setup](https://support.apple.com/en-us/102282) with standalone operation.
+  Check permissions, battery use, crash recovery and how to preserve another app's settings.
+  Use documentation and source review only. Record limits in [Keep Awake](specs/notch/keep-awake.md#decisions) before proposing any system change.
 
 ## Decisions
 
