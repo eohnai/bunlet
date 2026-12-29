@@ -15,7 +15,7 @@ struct AboutSettingsPage: View {
             SettingsGroup {
                 SettingsBlock {
                     HStack(spacing: 14) {
-                        BunletMarkView(color: SettingsStyle.text, size: 34, eyeColor: SettingsStyle.card)
+                        BunletMarkView(color: SettingsStyle.text, size: 34)
                             .padding(8)
                             .background(SettingsStyle.badgeFill, in: RoundedRectangle(cornerRadius: 12))
                         VStack(alignment: .leading, spacing: 2) {

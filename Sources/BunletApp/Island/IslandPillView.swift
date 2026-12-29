@@ -36,7 +36,7 @@ enum IslandPalette {
     static let opencode = Color(red: 0xE8 / 255, green: 0xC5 / 255, blue: 0x47 / 255)
 }
 
-/// Bunlet's lionhead rabbit phase mark. Running breathes softly when motion is allowed.
+/// Bunlet's Holland Lop rabbit phase mark. Running breathes softly when motion is allowed.
 struct IslandPhaseIcon: View {
     enum Kind: Equatable { case idle, running, attention, completed, failed, ended }
     let kind: Kind
@@ -139,7 +139,7 @@ private struct WorkingRabbitBreath: ViewModifier {
     }
 }
 
-/// The closed island: lionhead phase mark, optional label (no-notch screens only), visible session count.
+/// The closed island: Holland Lop phase mark, optional label (no-notch screens only), visible session count.
 /// During a downward drag, `pullProgress` (0...1) subtly shifts the rabbit downward as a peek hint.
 struct IslandPillView: View {
     let sessions: [SessionSnapshot]

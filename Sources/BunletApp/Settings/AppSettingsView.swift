@@ -217,7 +217,7 @@ private struct SidebarItem: View {
     private var sidebarIcon: some View {
         if page == .pet {
             BunletMarkView(color: selected ? Color.accentColor : SettingsStyle.icon,
-                           size: 16, eyeColor: SettingsStyle.window)
+                           size: 16)
         } else {
             Image(systemName: page.icon)
                 .font(.system(size: 14, weight: .medium))

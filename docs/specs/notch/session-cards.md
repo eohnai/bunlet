@@ -13,7 +13,7 @@ when Bunlet can identify the terminal or app. For tmux this shows tmux because t
 The prompt appears below the headline. A completed turn adds its reply preview ([0019](#decisions)). Paths inside the session
 folder are shown relative to it. A failed Claude or Antigravity turn shows **Failed** ([antigravity-setup](../sessions/antigravity-setup.md#decisions)).
 
-The phase icon is Bunlet's lionhead rabbit mark (`BunletMark`): calm sky blue with a soft breath while working,
+The phase icon is Bunlet's [Holland Lop mark](session-island.md#decisions): calm sky blue with a soft breath while working,
 perked warm amber with an alert pip while waiting for an approval or answer, calm emerald when the response is ready,
 and coral red with a drooped ear and alert pip when the turn failed ([0035](../sessions/session-state.md#decisions)).
 Status words appear only for failed (red) and ended. Every state is still in the row's accessibility label.
