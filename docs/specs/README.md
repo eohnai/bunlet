@@ -70,6 +70,7 @@ See the [token counting policy](telemetry/statistics.md#decisions).
 - [Settings](settings/settings.md) lists the controls on each page and how Bunlet saves preferences.
 - [Software updates](settings/software-updates.md) covers packaging a release and updating through Sparkle.
 - [Continuous integration](automation/ci.md) describes the GitHub Actions checks for pull requests and pushes to `main`.
+- [App verification](automation/app-verification.md) drives an isolated copy of Bunlet through the island.
 
 ## Contracts and interface rules
 

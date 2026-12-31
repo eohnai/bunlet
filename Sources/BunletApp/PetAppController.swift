@@ -15,14 +15,17 @@ final class PetAppController: NSObject, NSApplicationDelegate {
     var installed: Set<AppFeature> { features.installed }
     var monitoringEnabled: Bool { features.monitoringEnabled }
     var healthSnapshots: [IntegrationHealthSnapshot] { agents?.healthSnapshots ?? [] }
-    private let defaults = getenv("NOTCH_PET_PREFERENCES_SUITE")
-        .flatMap { UserDefaults(suiteName: String(cString: $0)) } ?? .standard
+    private let environment = AppEnvironment.current
+    private var defaults: UserDefaults { environment.defaults }
+    #if DEBUG
+    @ObservationIgnored private var verification: IslandVerification?
+    #endif
     @ObservationIgnored private let connectionWarnings = ConnectionWarnings()
     private let sessions = SessionStore()
     private let usage = UsageStore()
     private let updater = BunletUpdater()
     private let actionStore = ActionStore()
-    @ObservationIgnored private lazy var localActions: LocalActionController = LocalActionController(store: actionStore, sessions: sessions, consented: providerMonitoring.actionAgents,
+    @ObservationIgnored private lazy var localActions: LocalActionController = LocalActionController(store: actionStore, sessions: sessions, endpoint: environment.endpoint, consented: providerMonitoring.actionAgents,
         questionAgents: providerMonitoring.questionAgents)
     private(set) var codexSetup: ProviderSetupController?
     private(set) var claudeSetup: ProviderSetupController?
@@ -37,8 +40,10 @@ final class PetAppController: NSObject, NSApplicationDelegate {
     }
     @ObservationIgnored private lazy var navigation = TerminalNavigation(defaults: defaults, sessions: sessions)
     /// Token totals from local transcripts, read only while the user's switch is on (decision 0040).
-    @ObservationIgnored private lazy var tokens = TokenStatistics(defaults: defaults)
-    @ObservationIgnored private lazy var petLibrary = PetLibraryModel(defaults: defaults) { [weak self] presentation in
+    @ObservationIgnored private lazy var tokens = TokenStatistics(defaults: defaults, storeURL: environment.tokenStore,
+        folders: environment.tokenFolders)
+    @ObservationIgnored private lazy var petLibrary = PetLibraryModel(defaults: defaults,
+        root: environment.support?.appendingPathComponent("NotchPet/Pets", isDirectory: true)) { [weak self] presentation in
         self?.pet?.setArtwork(presentation)
     }
     @ObservationIgnored private var islandHiddenForPet = false
@@ -89,6 +94,7 @@ final class PetAppController: NSObject, NSApplicationDelegate {
                 tokens: self.tokens, settings: self.preferences, onOpenSettings: { [weak self] in self?.showSettings() },
                 onOpenStatistics: { [weak self] in self?.settings?.show(page: .statistics) },
                 onPillDragOut: { [weak self] in self?.pet?.beginPointerDrag() ?? false })
+            panel.hotKeys.isEnabled = self.environment.usesPersonalSetup
             self.notch = panel
             panel.onTogglePet = { [weak self] in
                 guard let pet = self?.pet, let detached = pet.desktopPetMode else { return }
@@ -99,6 +105,9 @@ final class PetAppController: NSObject, NSApplicationDelegate {
         .agents: { [weak self] in
             guard let self else { return nil }
             let service = AgentServices(sessionStore: self.sessions, usageStore: self.usage,
+                                        endpoint: self.environment.endpoint,
+                                        usage: self.environment.usesPersonalSetup ? nil
+                                            : AgentUsageController(store: self.usage, sessions: self.sessions, reads: [:]),
                                         enabledProviders: self.providerMonitoring.enabledProviders,
                                         actions: self.localActions)
             self.agents = service
@@ -109,14 +118,14 @@ final class PetAppController: NSObject, NSApplicationDelegate {
     private var focusBefore: pid_t = -1
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        updater.start()
+        if environment.usesPersonalSetup { updater.start() }
         focusBefore = NSWorkspace.shared.frontmostApplication?.processIdentifier ?? -1
         navigation.start()
         petLibrary.start()
         petReactions.start()
         quietSessions.start()
         tokens.start()
-        installHookLaunchers()
+        if environment.usesPersonalSetup { installHookLaunchers() }
         features.start()
         settings = PetSettingsController(defaults: defaults, features: features, settings: preferences, updater: updater,
             onRemoveAllHooks: { [weak self] in self?.removeAllHooks() }, onSizeChange: { [weak self] size in
@@ -138,6 +147,12 @@ final class PetAppController: NSObject, NSApplicationDelegate {
             readNavigation: { [weak self] in self?.navigation },
             readSessions: { [weak self] in self?.sessions.sessions ?? [] },
             readTokens: { [weak self] in self?.tokens })
+        #if DEBUG
+        if let folder = VerificationFolder.current, let notch {
+            verification = IslandVerification(folder: folder.url, panel: notch, actions: localActions, sessions: sessions)
+            verification?.start()
+        }
+        #endif
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in
             guard let self else { return }
             self.pet?.writeEvidence(phase: "launched", agentsEnabled: self.monitoringEnabled,
@@ -148,7 +163,7 @@ final class PetAppController: NSObject, NSApplicationDelegate {
     /// Points the hook launchers at this copy's helpers before automatic setup checks them (decision 0043).
     /// On failure, setup reports the helper as unavailable.
     private func installHookLaunchers() {
-        guard let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first,
+        guard let support = environment.support,
               let helpers = Bundle.main.executableURL?.deletingLastPathComponent() else { return }
         try? HookLaunchers.install(in: support.appendingPathComponent(HookLaunchers.folder), helpers: helpers)
     }
@@ -199,7 +214,7 @@ final class PetAppController: NSObject, NSApplicationDelegate {
             for setup in allSetups { setup.cancel() }
         }
         runtimeMonitoring = monitoring && installed.contains(.agents)
-        if installed.contains(.agents) {
+        if installed.contains(.agents), environment.usesPersonalSetup {
             if codexSetup == nil { codexSetup = makeProviderSetup(.codex) }
             if claudeSetup == nil { claudeSetup = makeProviderSetup(.claude) }
             if cursorSetup == nil { cursorSetup = makeProviderSetup(.cursor) }
@@ -218,7 +233,7 @@ final class PetAppController: NSObject, NSApplicationDelegate {
         var active = installed
         if !monitoring { active.remove(.agents) }
         runtimes.apply(active)
-        if runtimeMonitoring {
+        if runtimeMonitoring, environment.usesPersonalSetup {
             connectionWarnings.start(defaults: defaults, read: { [weak self] in
                 guard let self else { return [:] }
                 let health = self.healthSnapshots
