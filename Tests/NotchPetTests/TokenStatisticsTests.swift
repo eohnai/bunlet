@@ -72,6 +72,19 @@ struct TokenStatisticsTests {
         try #require(ready())
     }
 
+    /// macOS announces a new day on a background thread. Reaching the main actor's code from there ends the app.
+    @Test func aNewDayAnnouncedInTheBackgroundKeepsCounting() async throws {
+        let fixture = try Fixture()
+        defer { fixture.cleanUp() }
+        let statistics = fixture.statistics()
+        statistics.start()
+        defer { statistics.stop() }
+        statistics.setOn(true)
+        await Task.detached { NotificationCenter.default.post(name: .NSCalendarDayChanged, object: nil) }.value
+        try fixture.claude("after-midnight", output: 10)
+        try await wait { statistics.total(on: .now) > 0 }
+    }
+
     @Test func countingIsOffByDefaultAndSavesNothing() async throws {
         let fixture = try Fixture()
         defer { fixture.cleanUp() }
