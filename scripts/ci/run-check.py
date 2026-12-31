@@ -8,6 +8,8 @@ from pathlib import Path
 import subprocess
 import sys
 
+import swift_checks
+
 
 def main() -> None:
     root = Path(os.environ['RUNNER_TEMP']) / 'notch-pet-ci'
@@ -23,9 +25,9 @@ def main() -> None:
     commands = {
         'workflow': [str(root / 'tools/actionlint'),
                      *map(str, sorted(Path('.github/workflows').glob('*.yml')))],
-        'tests': ['swift', 'test', '--no-parallel', '--scratch-path', str(root / 'test-build'), '--enable-code-coverage',
+        'tests': [*swift_checks.test_command(root / 'test-build'), '--enable-code-coverage',
                   '--event-stream-output-path', str(reports / 'tests.jsonl'), '--event-stream-version', '6.3'],
-        'build': ['bash', 'scripts/run.sh', '--build-only'],
+        'build': swift_checks.BUILD,
         'contract': [sys.executable, 'scripts/check-event-contract.py'],
         'helper': [sys.executable, 'scripts/check-event-bridge.py', '--helper',
                    str(root / 'extracted/Bunlet.app/Contents/MacOS/NotchPetHook')],
@@ -36,6 +38,7 @@ def main() -> None:
     if job == 'build':
         (root / 'package').mkdir(parents=True, exist_ok=True)
         environment['TMPDIR'] = str(root / 'package')
+        environment.update(swift_checks.STRICT_BUILD)
     limit = 2 * 1024 * 1024
     log = reports / (job + '.log')
     tail = bytearray()

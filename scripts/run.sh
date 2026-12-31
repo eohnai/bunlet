@@ -11,9 +11,16 @@ dev_dir="${BUNLET_BUILD_DIRECTORY:-${TMPDIR:-/private/tmp}/notch-pet-dev}"
 build_dir="$dev_dir/build"
 app_dir="$dev_dir/Bunlet.app"
 configuration="${BUNLET_BUILD_CONFIGURATION:-debug}"
+strict_flags=()
+# CI and scripts/check.py set this. Everyday builds allow warnings while work is unfinished.
+if [[ "${BUNLET_WARNINGS_AS_ERRORS:-0}" == "1" ]]; then
+    strict_flags=(-Xswiftc -warnings-as-errors)
+fi
 
 # Keep compiler output on stderr so stdout contains only the app bundle path.
-swift build --package-path "$project_dir" --scratch-path "$build_dir" --configuration "$configuration" >&2
+# macOS ships Bash 3.2, which rejects a plain expansion of an empty array under set -u.
+swift build --package-path "$project_dir" --scratch-path "$build_dir" --configuration "$configuration" \
+    ${strict_flags[@]+"${strict_flags[@]}"} >&2
 binary_dir="$(swift build --package-path "$project_dir" --scratch-path "$build_dir" --configuration "$configuration" --show-bin-path)"
 
 mkdir -p "$app_dir/Contents/MacOS"
