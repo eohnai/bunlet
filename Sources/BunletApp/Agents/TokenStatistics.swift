@@ -95,8 +95,9 @@ final class TokenStatistics {
             for await command in stream { await self?.run(command, counter) }
             await counter.save()
         }
+        // macOS posts this on a background thread, and the closure belongs to the main actor.
         dayChanges = NotificationCenter.default.publisher(for: .NSCalendarDayChanged)
-            .sink { _ in continuation.yield(.expire) }
+            .receive(on: DispatchQueue.main).sink { _ in continuation.yield(.expire) }
         continuation.yield(.expire)
         continuation.yield(isOn ? .on(.now, interval) : .off)
         if isOn { watch() }
