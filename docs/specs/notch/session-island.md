@@ -134,6 +134,8 @@ row shown in the panel is selected. With every group collapsed, there is no sele
 
 - **Size the menu bar rabbit by its visible height.** The 19-point template uses the margins in the artwork.
   The previous 17-point template added padding that made the rabbit look smaller than nearby icons. (2026-12-28)
+  Center the visible rabbit in the template. The artwork has more room below it, which placed the rabbit
+  about 0.75 points above nearby icons. (2026-12-31)
 
 - **Use the White Holland Lop for the app icon and interface.** Matching the [built-in pet](../pets/pet.md#decisions)
   gives Bunlet one recognizable silhouette. The [pastel blue icon](#brand) replaced the original cocoa background on 2026-12-28.

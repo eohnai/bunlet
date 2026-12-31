@@ -57,8 +57,11 @@ struct BunletMarkView: View {
     static func menuBarTemplateImage(pointSize: CGFloat = 19) -> NSImage {
         let image = NSImage(size: NSSize(width: pointSize, height: pointSize), flipped: true) { bounds in
             guard let context = NSGraphicsContext.current?.cgContext else { return false }
+            let mark = BunletMarkShape().path(in: bounds).cgPath
+            // The artwork leaves more room below the rabbit than above it, so center what is visible.
+            context.translateBy(x: 0, y: bounds.midY - mark.boundingBoxOfPath.midY)
             context.setFillColor(NSColor.black.cgColor)
-            context.addPath(BunletMarkShape().path(in: bounds).cgPath)
+            context.addPath(mark)
             context.fillPath(using: .evenOdd)
             return true
         }

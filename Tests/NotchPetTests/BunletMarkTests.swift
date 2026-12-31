@@ -20,6 +20,10 @@ struct BunletMarkTests {
             }
         }
         #expect((27...28).contains(visibleRows.count))
+        // Equal space above and below lines the rabbit up with its neighbors, within one pixel.
+        let above = try #require(visibleRows.first)
+        let below = bitmap.pixelsHigh - 1 - (try #require(visibleRows.last))
+        #expect(abs(above - below) <= 1, "\(above) pixels above, \(below) below")
     }
 
     @Test(arguments: [BunletMarkShape.Posture.calm, .perked, .drooped])
