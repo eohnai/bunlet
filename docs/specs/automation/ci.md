@@ -38,6 +38,8 @@ coverage, read test results and compute the Required result. Build archives are 
 - Run `python3 scripts/check-swift-size.py` on tracked Swift files in `Sources/` and `Tests/`. A file with 251–300
   lines warns. A file above 300 fails unless it matches its temporary ceiling. A folder with 11 or more direct
   Swift files warns. The Workflow job runs the same command and annotates findings. [Size policy](#decisions)
+- Compiler warnings fail Tests and Build. `scripts/ci/swift_checks.py` holds the commands for CI and
+  `python3 scripts/check.py`, which runs the code checks on a Mac before a pull request. [Decision](#decisions)
 - Required accepts skipped Tests and Build only for Docs or Verified. It fails on missing or invalid scope,
   unexpected skips, failures, cancellations, missing results and malformed results.
 - No retries, test exclusions, `continue-on-error` or ignored exit codes hide a failure. Missing reports fail the run.
@@ -70,6 +72,9 @@ coverage, read test results and compute the Required result. Build archives are 
 
 ## Decisions
 
+- **Fail on compiler warnings in CI and `scripts/check.py`.** A warning that passes is easy to miss, and agents copy the
+  code that caused it. Everyday builds still allow warnings so unfinished code can run. A new Xcode can add warnings,
+  so fix them in the change that updates the pinned version. (2026-12-31)
 - **Keep draft feedback and avoid duplicate macOS work.** Run native checks on draft code pushes to catch
   regressions early. Cancel superseded pushes and reuse a successful PR result only for the same tested tree.
   Markdown still gets Linux checks and a Required result. (2026-12-17)

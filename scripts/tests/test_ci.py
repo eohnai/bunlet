@@ -13,6 +13,7 @@ CI = Path(__file__).resolve().parents[1] / 'ci'
 sys.path.insert(0, str(CI))
 sys.dont_write_bytecode = True
 import check_scope
+import swift_checks
 
 BASE = 'a' * 40
 HEAD = 'b' * 40
@@ -118,6 +119,24 @@ class RequiredTests(unittest.TestCase):
         self.check(1, states={'build': 'failure'})
         self.check(1, receipts={'build': ''})
         self.check(1, 'docs', receipts={'workflow': 'false'})
+
+
+
+class StrictSwiftTests(unittest.TestCase):
+    def test_ci_tests_and_build_fail_on_warnings(self):
+        for job in ['tests', 'build']:
+            with self.subTest(job=job), tempfile.TemporaryDirectory() as tmp:
+                # Stand-ins record how the real check starts Swift, without compiling anything.
+                record = Path(tmp) / 'record'
+                swift = Path(tmp) / 'swift'
+                swift.write_text(f'#!/bin/bash\nprintf "%s\\n" "$*" >> "{record}"\nexit 1\n')
+                swift.chmod(0o755)
+                env = dict(os.environ, RUNNER_TEMP=tmp, GITHUB_JOB=job, PYTHONDONTWRITEBYTECODE='1',
+                           PATH=f"{tmp}:{os.environ['PATH']}")
+                result = subprocess.run([sys.executable, str(CI / 'run-check.py')], env=env,
+                                        cwd=CI.parents[1], capture_output=True, text=True)
+                self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+                self.assertIn(' '.join(swift_checks.WARNINGS_AS_ERRORS), record.read_text())
 
 
 if __name__ == '__main__':

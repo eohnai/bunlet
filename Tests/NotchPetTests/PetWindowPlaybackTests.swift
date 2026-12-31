@@ -105,10 +105,10 @@ struct PetWindowPlaybackTests {
         var state: PetWindowPlaybackState? = PetWindowPlaybackState(
             window: window, windowNotifications: notifications, workspaceNotifications: workspace,
             readVisibility: { _ in visibility.reads += 1; return visibility.value })
-        weak var released = state
+        let remaining = { [weak state] in state }
         #expect(state != nil)
         state = nil
-        #expect(released == nil)
+        #expect(remaining() == nil)
         let readsBefore = visibility.reads
         notifications.post(name: NSWindow.didChangeOcclusionStateNotification, object: window)
         workspace.post(name: NSWorkspace.didWakeNotification, object: nil)
