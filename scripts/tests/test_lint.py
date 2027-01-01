@@ -32,6 +32,11 @@ BAD = {
     'swift_testing': ['import XCTest'],
     'stable_list_identity': ['ForEach(items.indices, id: \\.self) { Text(items[$0]) }',
                              'ForEach(Array(items.enumerated()), id: \\.offset) { Text($0.element) }'],
+    # Both setters are past code that the compiler could not build.
+    'binding_setter_closure': ['let a = Binding(get: { library.selectedID }, set: library.select)',
+                               '''let a = Binding(get: { focus.enabled },  // The saved choice
+                                          set: focus.setEnabled)'''],
+    'packaged_resources': ['let url = Bundle.module.resourceURL', 'Image("rabbit", bundle: .module)'],
     'force_unwrapping': ['let value = optional!'],
     'force_try': ['let value = try! read()'],
     'force_cast': ['let value = item as! String'],
@@ -53,6 +58,9 @@ GOOD = [
     '// withObservationTracking and import XCTest are only mentioned here',
     'let text = "import XCTest"',
     'import Testing',
+    'let a = Binding(get: { focus.enabled }, set: { focus.setEnabled($0) })',
+    'let a = Binding(get: { focus.enabled }, set: { focus.setEnabled($0) }); change(set: value)',
+    'let url = AppResourceDirectory.locate("A.bundle", in: .main, otherwise: Bundle.module.resourceURL)',
     'ForEach(items) { Text($0.name) }',
     'ForEach(Array(items.enumerated()), id: \\.element.id) { Text($0.element.name) }',
     'struct Card: View { @State private var open = false; var body: some View { Text("a") } }',
