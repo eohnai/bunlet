@@ -3,6 +3,7 @@ import Foundation
 import HookReplies
 import SessionState
 import Testing
+import Usage
 @testable import NotchPet
 
 @MainActor
@@ -59,6 +60,21 @@ struct VerificationTests {
         let center = HotKeyCenter()
         center.isEnabled = false
         #expect(!center.register(.controlI) {})
+    }
+
+    @Test(arguments: [true, false])
+    func onlyAnIslandThatFollowsTheMouseClosesOnAnOutsidePress(followsMouse: Bool) throws {
+        let suite = "bunlet-outside-press-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let island = NotchPanelController(sessionStore: SessionStore(), usageStore: UsageStore(),
+                                          features: FeatureSettingsModel(apply: { installed, _ in installed }),
+                                          onOpenFeatures: {}, settings: BunletSettings(defaults: defaults))
+        island.followsMouse = followsMouse
+        // The window stays hidden, so the real pointer is never inside the island.
+        island.state.setExpanded(true)
+        island.pressedOutsideIfNeeded()
+        #expect(island.state.expanded != followsMouse)
     }
 
     @Test func commandsChangeTheReportAndRejectBadInput() throws {

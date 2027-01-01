@@ -2,8 +2,8 @@
 """Drive a real copy of Bunlet through the island with fictional sessions.
 
 Opens each page, answers one question, checks the app's state after every step and saves
-screenshots. Your own Bunlet can keep running. Do not click while the check runs, because a
-click outside the island closes it.
+screenshots. Your own Bunlet can keep running. You can keep using the Mac, because the
+copy ignores the mouse.
 """
 
 from __future__ import annotations

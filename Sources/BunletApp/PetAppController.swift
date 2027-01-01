@@ -95,6 +95,7 @@ final class PetAppController: NSObject, NSApplicationDelegate {
                 onOpenStatistics: { [weak self] in self?.settings?.show(page: .statistics) },
                 onPillDragOut: { [weak self] in self?.pet?.beginPointerDrag() ?? false })
             panel.hotKeys.isEnabled = self.environment.usesPersonalSetup
+            panel.followsMouse = self.environment.usesPersonalSetup
             self.notch = panel
             panel.onTogglePet = { [weak self] in
                 guard let pet = self?.pet, let detached = pet.desktopPetMode else { return }
