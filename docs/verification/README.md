@@ -44,7 +44,6 @@ Follow the link to record each result in the feature spec. An open check alone s
 | [Claude allowance](../specs/usage/claude-allowance.md#open-work) | Older versions, plan types and signed-out behavior |
 | [Codex allowance](../specs/usage/codex-allowance.md#open-work) | Account switches and live changes |
 | [Settings](../specs/settings/settings.md#open-work) | Keyboard navigation, appearance and dismissal |
-| [Software updates](../specs/settings/software-updates.md#open-work) | Live update after the first public release |
 
 ## Island pages
 

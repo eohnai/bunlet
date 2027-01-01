@@ -4,6 +4,8 @@ summary: Settings → About → Check for Updates installs signed releases throu
 
 # Software updates
 
+Status: done
+
 ## Behavior
 
 Bunlet uses Sparkle for manual updates ([0028](#decisions)). **Settings →
@@ -37,7 +39,14 @@ protected file outside the repository.
 
 ## Open work
 
-- [ ] Verify **Check for Updates** after publishing the first new release in `eohnai/bunlet`.
+- [x] Verify **Check for Updates** after publishing the first new release in `eohnai/bunlet`.
+
+## Results
+
+Checked on 2027-01-01 with the published 0.5.1 release, built from `848fab4`.
+
+- **Check for Updates** installed 0.5.1 and Bunlet relaunched. The user confirmed this on their Mac.
+- Sparkle's install folder changed at 17:40:58, the same second the new version started.
 
 ## Known limitation
 

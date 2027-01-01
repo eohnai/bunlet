@@ -13,15 +13,13 @@ Temperature access and closed-lid support remain open.
 [App verification](specs/automation/app-verification.md) drives an isolated copy through all four pages and one question.
 Swipes, focus, real agents and sleep still need a check by hand.
 
-[CI](specs/automation/ci.md) keeps draft code checks and combines Build and helper verification. The reduced
-macOS checks for documentation and matching PR merges still need confirmation on GitHub.
+[CI](specs/automation/ci.md) checks draft code and skips the macOS jobs for documentation and matching PR merges.
 
-The [release workflow](specs/settings/software-updates.md) targets the public `eohnai/bunlet` repository again.
-The first published update still needs a live Sparkle check.
+The [release workflow](specs/settings/software-updates.md) publishes to the public `eohnai/bunlet` repository. Bunlet can update itself from there.
 
-`feat/actions-local-responses` shares the question editor across five agents. Claude Code and OpenCode use native channels. Codex, Grok Build and Antigravity require opt-in and manual registration of the Bunlet MCP tool.
+Five agents share one question editor. Claude Code and OpenCode use native channels. Codex, Grok Build and Antigravity require opt-in and manual registration of the Bunlet MCP tool.
 The [response spec](specs/actions/local-responses.md) covers agent differences and native handoff.
-[PR #88](https://github.com/eohnai/bunlet/pull/88) targets main after #87 merged. The combined plugin keeps resumed child grouping and retires approvals at idle while waiting for an explicit result.
+The OpenCode plugin keeps resumed child grouping and retires approvals at idle while waiting for an explicit result.
 
 ## Next
 
@@ -32,5 +30,5 @@ The [response spec](specs/actions/local-responses.md) covers agent differences a
 
 ## Blockers
 
-- [PR #88’s Tests job](https://github.com/eohnai/bunlet/actions/runs/49854313582/job/153621806770) failed in the Antigravity and Codex quota tests before coverage export. The [serial test run](specs/automation/ci.md#decisions) and coverage export still need confirmation on CI’s Xcode 26.5 runner.
+- The [OpenCode checks](specs/sessions/opencode-setup.md#open-work) need OpenCode 2. This Mac has no `opencode` command or app.
 - Swipes, keyboard focus, sleep and agent client checks remain open.
