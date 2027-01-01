@@ -25,7 +25,7 @@ Workflow, Contract and Required run on Linux. Workflow selects the scope for Tes
 | --- | --- | --- | --- |
 | Workflow | ubuntu-24.04 | 5 min | Selects scope, tests CI rules, checks Swift sizes and validates workflows with pinned actionlint |
 | Tests | macos-26, Xcode 26.5 | 20 min | Runs the full Swift suite serially and exports test results and production coverage |
-| Build | macos-26, Xcode 26.5 | 15 min | Packages, verifies, extracts and uploads the archive, then tests its helper with fictional input |
+| Build | macos-26, Xcode 26.5 | 15 min | Packages, verifies, extracts and uploads the archive, then tests its helper with fictional input. Lints Swift code first |
 | Contract | ubuntu-24.04 | 5 min | Runs `scripts/check-event-contract.py` |
 | Required | ubuntu-24.04 | 2 min | Checks each result and evidence receipt against the selected scope |
 
@@ -40,6 +40,9 @@ coverage, read test results and compute the Required result. Build archives are 
   Swift files warns. The Workflow job runs the same command and annotates findings. [Size policy](#decisions)
 - Compiler warnings fail Tests and Build. `scripts/ci/swift_checks.py` holds the commands for CI and
   `python3 scripts/check.py`, which runs the code checks on a Mac before a pull request. [Decision](#decisions)
+- `python3 scripts/lint.py` runs one pinned SwiftLint with the rules in `.swiftlint.yml`. The first run downloads it,
+  checks its SHA-256 and keeps it outside the repository. The run fails if SwiftLint skips a rule.
+  `scripts/tests/test_lint.py` proves that each rule fails on a bad example. [Decision](#decisions)
 - Required accepts skipped Tests and Build only for Docs or Verified. It fails on missing or invalid scope,
   unexpected skips, failures, cancellations, missing results and malformed results.
 - No retries, test exclusions, `continue-on-error` or ignored exit codes hide a failure. Missing reports fail the run.
@@ -57,7 +60,7 @@ coverage, read test results and compute the Required result. Build archives are 
 
 ## Open work
 
-- [ ] Add formatting and selected SwiftLint checks.
+- [ ] Add toolchain swift-format checks.
 - [ ] Split the files in the [size exception list](../../../scripts/swift-size-exceptions.json) by responsibility, lowering
   or removing each ceiling as its file shrinks.
 - [ ] Enforce coverage thresholds.
@@ -72,6 +75,10 @@ coverage, read test results and compute the Required result. Build archives are 
 
 ## Decisions
 
+- **Turn on only lint rules that catch real mistakes.** Each rule comes from a past bug or a rule in the
+  [Swift guide](../../SWIFT-PRACTICES.md) that nothing checked. SwiftLint's default set is mostly style, and its extra
+  errors would hide the important ones. Lint runs in Build because the custom rules need Xcode's SourceKit.
+  Formatting stays open. This starts [0015](#decisions). (2027-01-01)
 - **Fail on compiler warnings in CI and `scripts/check.py`.** A warning that passes is easy to miss, and agents copy the
   code that caused it. Everyday builds still allow warnings so unfinished code can run. A new Xcode can add warnings,
   so fix them in the change that updates the pinned version. (2026-12-31)

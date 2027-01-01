@@ -68,6 +68,8 @@ the work it starts.
 ## Concurrency
 
 - Change interface state only on the main actor.
+- Name the thread for each notification listener. macOS can post on a background thread, which crashes main actor code.
+  Example: `TokenStatistics` uses `.receive(on: DispatchQueue.main)` for the day change.
 - Keep one task handle for each repeatable action. Cancel the old task before you start a new one, and capture `self` weakly.
   Example: `AgentUsageController.start()`.
 - Treat `CancellationError` as a normal exit, not a failure. Do not show it to the user.
@@ -88,8 +90,9 @@ the work it starts.
 - Write one statement per line.
   **Not yet:** a few older lines still join two. Split them when you next change them.
 - Comment the reason for a rule, not what the code does.
-- Use toolchain swift-format and selected SwiftLint rules under [0015](specs/automation/ci.md#decisions).
-  **Not yet:** neither tool is configured. [Continuous integration](specs/automation/ci.md#open-work) tracks the work.
+- Run `python3 scripts/lint.py` for the selected SwiftLint rules under [0015](specs/automation/ci.md#decisions).
+  [Project instructions](../AGENTS.md#code-rules-and-what-enforces-them) list each rule and the check that enforces it.
+  **Not yet:** toolchain swift-format is not configured. [Continuous integration](specs/automation/ci.md#open-work) tracks the work.
   Keep existing code style until then. CI checks must not change source files.
 
 ## Tests

@@ -138,6 +138,10 @@ jobs:
     - *checkout_source
     - *run_metadata
     - *verify_macos
+    - name: Test Swift lint rules
+      run: python3 scripts/tests/test_lint.py
+    - name: Lint Swift code
+      run: python3 scripts/lint.py
     - name: Prepare independent artifact identity
       id: identity
       run: python3 scripts/ci/metadata.py --identity

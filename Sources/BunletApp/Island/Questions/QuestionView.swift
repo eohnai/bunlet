@@ -3,6 +3,7 @@ import SessionState
 import SwiftUI
 
 struct QuestionView: View {
+    // swiftlint:disable:next private_swiftui_state - keeps the page across parent updates, and .id(id) resets it per question
     @State var model: QuestionViewModel
     var session: NotchCardPresentation? = nil
     var otherWaiting = 0
@@ -99,6 +100,7 @@ struct QuestionView: View {
             }
             Text(question.question).font(.system(size: 16, weight: .semibold))
                 .fixedSize(horizontal: false, vertical: true).padding(.bottom, 4)
+            // swiftlint:disable:next stable_list_identity - a question's options never change, and .id(page) resets the list
             ForEach(question.options.indices, id: \.self) { index in
                 option(question, index: index)
             }

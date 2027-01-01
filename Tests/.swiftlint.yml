@@ -1,0 +1,2 @@
+# A failed unwrap in a test only stops that test run.
+disabled_rules: [force_unwrapping]
