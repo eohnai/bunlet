@@ -11,6 +11,7 @@ Default to Today. Keep the selection while the island stays open.
 Use the same local days and [counting rules](../telemetry/statistics.md#behavior) as Statistics.
 
 - Show the total including cached reads. Show estimated USD cost only when the user supplied a price.
+- Put the model list directly below the total, then the agents, then the daily chart.
 - List Claude Code and Codex in aligned rows with New, Cached and Total columns.
   Keep older unsplit counts in Total. Explain why the columns can differ.
 - For 7 and 30 days, draw one bar per day on a common scale starting at zero.
@@ -28,6 +29,8 @@ Keep exact counts available when space requires shorter numbers.
 
 ## Decisions
 
+- **Put models first.** At the default height, the 7-day view ended after the agents and hid the models.
+  The cost is that the daily chart needs scrolling. (2027-01-01)
 - **Share the Statistics counter.** Read `TokenStatistics` directly. A second reader could disagree with Statistics and would duplicate access to session files.
   Keep [consent and retention](../telemetry/statistics.md#decisions) unchanged. (2026-12-24)
 

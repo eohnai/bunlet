@@ -144,9 +144,9 @@ Startup and calendar day changes expire old history through the same command loo
 **[Activity](specs/telemetry/statistics.md#decisions).** The same counter assigns response growth to validated models
 and holds recent output buckets in memory. The Codex file position preserves turn context between incremental reads.
 `TokenStatistics` derives period totals and optional estimates. `BunletSettings` holds the [quota row](specs/notch/session-island.md#decisions)
-preferences and one `MacMetricsMonitor`. `IslandActivityOptions` saves agent selection, order, visibility and pace. Each visible surface requesting hardware readings registers separately.
-The first starts a two-second `MacMetricsSampler` loop for Mach counters and optional GPU utilization from IOKit.
-The last to leave cancels it and clears the last minute of in-memory samples. Output speed uses the token counter independently.
+preferences and one `MacMetricsMonitor`. `IslandActivityOptions` saves agent selection, order, visibility and pace. `PetAppController` starts the monitor at launch and stops it on quit.
+It runs a two-second `MacMetricsSampler` loop for Mach counters and optional GPU utilization from IOKit.
+Sleep cancels the loop and clears the last minute of in-memory samples. Wake starts it again. Output speed uses the token counter independently.
 
 **Replies.** `NotchPetActionHook` streams a held request to the app over its own socket
 ([local actions](contracts/local-actions-v1.md)). `LocalActionController` shows a native request, rechecks it against
@@ -186,7 +186,7 @@ person's own. In debug builds, `Verification/` supplies a temporary set and acce
 
 `ActionNotchPanel` forwards trackpad events to `NotchWindowState`, which owns [page selection](specs/notch/island-pages.md#decisions).
 `IslandSwipe` resolves direction and release speed. `PageSpring` drives the page offset and underline.
-`IslandPages` keeps the session list mounted and holds the panel height until the slide finishes.
+`IslandPages` keeps every page mounted at `NotchWindowState.pageHeight`. `IslandScroll` fades a page that continues below.
 [Tokens](specs/notch/token-page.md#decisions) reads the shared counter. The [System page](specs/notch/system-graphs.md#decisions) plots timestamped samples from the shared Mac monitor.
 The menu and island share a [Keep Awake controller](specs/notch/keep-awake.md#decisions) through the app’s `BunletSettings`.
 `KeepAwakeController` owns the deadline and the wake and clock observers. `IdleSleepRequest` creates and releases IOKit assertions.

@@ -12,8 +12,7 @@ struct MacMetricsSettings: View {
     }
 
     var body: some View {
-        MacMetricsPanel(enabled: $enabled, metrics: monitor.metrics)
-            .modifier(MacMetricsSubscription(monitor: monitor, active: enabled && isActive))
+        MacMetricsPanel(enabled: $enabled, metrics: enabled && isActive ? monitor.metrics : nil)
     }
 }
 
@@ -24,7 +23,7 @@ struct MacMetricsPanel: View {
     var body: some View {
         SettingsGroup(title: "This Mac") {
             SettingsToggleRow(title: "Show system activity",
-                              subtitle: "Samples the whole Mac every two seconds while Statistics is visible.",
+                              subtitle: "Shows CPU, GPU and memory for the whole Mac, updated every two seconds.",
                               last: !enabled, isOn: $enabled)
             if enabled {
                 SettingsBlock(last: true) { readings }

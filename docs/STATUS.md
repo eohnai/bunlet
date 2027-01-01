@@ -5,7 +5,8 @@
 ## Now
 
 The [island](specs/notch/island-pages.md) opens on Sessions. Swipe or click to see [Tokens](specs/notch/token-page.md), [System](specs/notch/system-graphs.md) and [Keep Awake](specs/notch/keep-awake.md).
-The optional [quota badges](specs/notch/allowance-strip.md) align with the session list. The Settings preview uses the same inset.
+Every page has one height. The optional [quota badges](specs/notch/allowance-strip.md) sit in the header on all pages.
+Check on a Mac that they stay clear of the camera, and that the opening motion and press highlights feel right.
 Check slow swipes, quick reversals, keyboard focus and live alerts on a Mac. Compare System with Statistics across sleep and wake. Check the timer shortcut, menu Stop and quit during a run.
 Temperature access and closed-lid support remain open.
 

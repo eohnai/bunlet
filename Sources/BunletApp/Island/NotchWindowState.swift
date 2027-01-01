@@ -24,12 +24,12 @@ final class NotchWindowState {
         didSet { if reducePageMotion { cancelMotion() } }
     }
     private(set) var settling: PageSpring?
-    private(set) var heldHeight: CGFloat?
+    /// Stored because the drag position changes with every trackpad event and would redraw each page.
+    private(set) var moving = false
     private var departing: IslandPage?
     func showing(_ item: IslandPage) -> Bool { page == item || departing == item }
     private var dragPosition: CGFloat?
     @ObservationIgnored private var swipe: IslandSwipe?
-    var moving: Bool { heldHeight != nil }
     var sessionsActive: Bool { expanded && !answering && page == .sessions && !moving }
 
     func prepareForAlert(_ notification: IslandNotification) -> Bool {
@@ -53,19 +53,13 @@ final class NotchWindowState {
         swipe = nil
         dragPosition = nil
         settling = nil
-        heldHeight = nil
+        moving = false
         departing = nil
     }
 
     private func resetNavigation() {
         cancelMotion()
         page = .sessions
-    }
-
-    private func holdHeight() {
-        if heldHeight == nil {
-            heldHeight = max(0, panelContentHeight - headerHeight - IslandPageBar.height)
-        }
     }
 
     func navigate(to target: IslandPage, velocity: CGFloat? = nil, at time: TimeInterval = CACurrentMediaTime()) {
@@ -76,7 +70,7 @@ final class NotchWindowState {
             selectPage(target)
             return
         }
-        holdHeight()
+        moving = true
         let speed = velocity ?? settling?.velocity(at: time) ?? 0
         departing = page
         settling = PageSpring(start: time, from: current, to: destination, speed: speed)
@@ -88,7 +82,7 @@ final class NotchWindowState {
     func finish(_ spring: PageSpring) {
         guard settling?.start == spring.start else { return }
         settling = nil
-        heldHeight = nil
+        moving = false
         departing = nil
     }
 
@@ -112,7 +106,7 @@ final class NotchWindowState {
         let wasHorizontal = gesture.horizontal
         if gesture.move(dx: dx, dy: dy, time: time) {
             if !wasHorizontal {
-                holdHeight()
+                moving = true
                 let current = position(at: time)
                 let anchor = IslandPage(rawValue: Int(current.rounded())) ?? page
                 gesture.anchor = anchor
@@ -150,9 +144,11 @@ final class NotchWindowState {
     var windowHeight: CGFloat = IslandMetrics.windowHeight
     /// Measured height of the open panel's content, reported by the view.
     var panelContentHeight: CGFloat = 300
-    /// Display → Maximum panel height.
+    /// Display → Panel height. Every page fills it, so changing pages never resizes the island.
     var panelMaxHeight: CGFloat = IslandMetrics.panelMaxHeight
     var panelMaxWidth: CGFloat = IslandMetrics.panelMaxWidth
+    /// The room below the page names and their divider.
+    var pageHeight: CGFloat { max(0, panelMaxHeight - headerHeight - IslandPageBar.height - 1) }
     var notchWidthExtra: CGFloat = 0
     var hasKeyboardFocus = false
     var selectedSession: SessionKey?

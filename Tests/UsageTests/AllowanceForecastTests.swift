@@ -22,6 +22,8 @@ struct AllowanceForecastTests {
         #expect(entry.elapsedFraction(at: -1) == nil)
         #expect(entry.elapsedFraction(at: 0) == 0)
         #expect(entry.elapsedFraction(at: duration / 2) == 0.5)
+        #expect(entry.markerFraction(showsUsed: true, at: duration / 4) == 0.25)
+        #expect(entry.markerFraction(showsUsed: false, at: duration / 4) == 0.75)
         #expect(entry.elapsedFraction(at: duration) == nil)
         entry.isReset = true
         #expect(entry.usedFraction == 0)
@@ -32,6 +34,8 @@ struct AllowanceForecastTests {
         let window = UsageWindow(id: "fixture", usedPercent: 25, durationMinutes: 300, resetsAtMs: nil)
         let entry = NotchAllowanceEntry(provider: .claude, source: nil, window: window)
         #expect(entry.usedFraction == 0.25)
+        #expect(entry.barFraction(showsUsed: true) == 0.25)
+        #expect(entry.barFraction(showsUsed: false) == 0.75)
         #expect(entry.elapsedFraction(at: 0) == nil)
         #expect(NotchAllowanceEntry(provider: .claude, source: nil, window: nil).usedFraction == nil)
     }

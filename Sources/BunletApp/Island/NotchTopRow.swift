@@ -26,6 +26,23 @@ struct NotchTopRow<Leading: View, Trailing: View>: View {
     }
 }
 
+/// The hover and press highlight behind header buttons. A press shows at once, before the action runs on release.
+struct IslandQuietButtonStyle: ButtonStyle {
+    let hovering: Bool
+    /// How far the highlight reaches past the label on each side, and how far it stops short above and below.
+    var outset: CGFloat = 0
+    var inset: CGFloat = 0
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label.background {
+            RoundedRectangle(cornerRadius: 6, style: .continuous)
+                .fill(IslandPalette.warmIvory.opacity(configuration.isPressed ? 0.22 : hovering ? 0.10 : 0))
+                .padding(.horizontal, -outset)
+                .padding(.vertical, inset)
+        }
+    }
+}
+
 /// A 22-point panel icon button with warm hover feedback.
 struct IslandIconButton: View {
     let systemImage: String
@@ -39,10 +56,8 @@ struct IslandIconButton: View {
                 .font(.system(size: 13, weight: .medium))
                 .frame(width: 22, height: 22)
                 .foregroundStyle(IslandPalette.primaryText.opacity(hovering ? 0.92 : 0.56))
-                .background(IslandPalette.warmIvory.opacity(hovering ? 0.10 : 0),
-                            in: RoundedRectangle(cornerRadius: 6, style: .continuous))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(IslandQuietButtonStyle(hovering: hovering))
         .onHover { hovering = $0 }
         .accessibilityLabel(label)
         .help(label)

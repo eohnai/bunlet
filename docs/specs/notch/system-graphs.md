@@ -10,9 +10,10 @@ Use the same 0 to 100% scale and time axis for all rows. Label the ends "60 s ag
 Use tabular digits. Keep units beside their values. At narrow widths, place secondary values below the percentages.
 
 Use the [shared sampler](../telemetry/statistics.md#decisions) every two seconds.
+Sample from launch until quit, including while the island is closed, so the page opens with the last minute.
 Keep at most 31 timestamped samples in memory. Plot elapsed time, leaving unsampled time blank.
 Leave a gap for each missing value. A measured zero belongs on the baseline.
-Clear history on sleep or when the last consumer leaves. Never poll to fill a hidden graph.
+Clear history on sleep and start again on wake. The graph fills for a minute after launch or wake.
 
 The footer shows [Mac thermal state](https://developer.apple.com/documentation/foundation/processinfo/thermalstate-swift.enum).
 It labels temperatures unavailable. Bunlet has no verified CPU or GPU sensor mapping yet.
@@ -24,7 +25,12 @@ Show a dash for a missing sensor. Stop sensor reads when System leaves the scree
 
 ## Decisions
 
-- **Hold history in `MacMetricsMonitor`.** All visible views share one buffer and one sampling loop.
+- **Sample while the page is closed.** People open System after noticing a slowdown, so the useful minute has already passed.
+  Clearing it on close removed that minute. Fifteen samples two seconds apart used 0.04% of one core on an M2 MacBook Air.
+  Battery use was not measured. A tolerance of half a second lets macOS group the wakeups.
+  Keeping old samples without new ones was rejected because it leaves a gap at the time in question.
+  This replaces sampling only for visible pages (2026-12-26). (2027-01-01)
+- **Hold history in `MacMetricsMonitor`.** All views share one buffer and one sampling loop.
   The buffer holds at most 31 readings. Nothing is written to disk. (2026-12-26)
 - **Break lines after three seconds.** This allows one second of scheduling delay without drawing through a missed sample.
   The newest sample anchors the time axis. (2026-12-26)
@@ -40,7 +46,7 @@ Long-term recording, background collection for graphs, elevated privileges and n
 ## Done when
 
 On a Mac, compare System with Statistics for a minute. The newest values agree for the same sample.
-A missing GPU reading leaves CPU and RAM intact. Closing all consumers stops sampling.
+A missing GPU reading leaves CPU and RAM intact. Close the island for a minute and reopen System. The graph is full.
 After wake, no line joins the old and new readings.
 
 ## Open work

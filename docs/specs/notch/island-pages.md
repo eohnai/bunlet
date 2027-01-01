@@ -11,16 +11,21 @@ Place a compact navigation row below the camera. Put a previous arrow and a next
 Show Sessions, Tokens, System and Keep Awake in that order.
 Move the underline with the pages. Give each arrow a native label naming its destination.
 Disable the outward arrow at each end. Keep the controls fixed while the body scrolls.
+Draw one divider below them for all pages.
+
+Every page fills the same **Panel height**, so changing pages never resizes the island. Use 16-point side margins.
+Content that does not fit scrolls. Fade the bottom edge while more than blank padding is below it.
+Center the empty Sessions message. Start other content at the top.
 
 Use the [island type and colors](session-island.md#interface-direction). At 500 points, reduce spacing before shortening labels.
 Keep focus rings visible. Use a solid background with Reduce Transparency.
-Keep [quota bars](allowance-strip.md) on Sessions. Leave the header free of usage numbers.
+Keep [quota bars](allowance-strip.md) in the header on every page.
 
 ### System page
 
 On System, show CPU and GPU utilization and RAM used as percentages.
 Show used and total RAM in GiB. The [graphs](system-graphs.md) cover the last minute. Use the [existing readings](../telemetry/statistics.md#behavior).
-Opening System requests readings only while the page is visible and the Mac is awake.
+Readings continue while the island is closed and the Mac is awake.
 Leave the Statistics sampling switch unchanged. Show "Measuring…" during startup and a dash for missing values.
 
 ## Input and interruptions
@@ -43,16 +48,18 @@ Leave the Statistics sampling switch unchanged. Show "Measuring…" during start
 - **Share the slide position with the underline.** Smooth recent trackpad speed over 35 ms so one final event has less influence.
   Project 140 ms ahead and change pages at 32% of the width. A paused drag uses distance alone.
   Start the spring with the release speed and resume interrupted drags at the visible position. (2026-12-28)
-- **Hold the panel height through the slide.** Changing the outline during a horizontal gesture makes the landing harder to follow.
-  Keep the outgoing content visible until the slide finishes. Then measure the destination. (2026-12-28)
+- **Keep one height on every page.** The island used to resize after the slide, which was a second movement once the page
+  had landed. The cost is empty space below a short session list. This replaces holding the height through the slide
+  and letting the selected page set it. Keep the outgoing content visible until the slide finishes. (2027-01-01)
+- **Fade the bottom edge when more is below.** With a fixed height, a page can end on a full row and look complete. (2027-01-01)
 
-- **Request readings only while System is visible and awake.** This keeps Statistics independent.
-  The [shared monitor](system-graphs.md#decisions) avoids duplicate sampling. (2026-12-26)
+- **Share one monitor between System and Statistics.** This avoids duplicate sampling. Readings were limited to visible
+  pages until [continuous sampling](system-graphs.md#decisions) replaced that on 2027-01-01. (2026-12-26)
 
 - **Use one island with swipe and click navigation.** Both inputs reach the same pages. A separate window would require another focus and dismissal policy. (2026-12-23)
 - **Put Tokens second.** One swipe from Sessions shows agent usage. System follows Tokens. (2026-12-24)
 - **Keep page selection in `NotchWindowState`.** The question editor stays independent so page changes cannot replace a draft.
-  Keep Sessions mounted to preserve scroll position. The selected page sets the resting height. (2026-12-24)
+  Keep Sessions mounted to preserve scroll position. (2026-12-24)
 - **Use named buttons.** Users can jump directly to a page without guessing its position. (2026-12-24)
 
 ## Done when

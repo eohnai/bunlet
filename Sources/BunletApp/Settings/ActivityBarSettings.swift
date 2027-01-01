@@ -12,7 +12,7 @@ struct ActivityBarSettings: View {
                     SettingsBlock {
                         VStack(alignment: .leading, spacing: 8) {
                             preview
-                            SettingsFootnote("Sample limits. Drag agents to change their order on Sessions.")
+                            SettingsFootnote("Sample limits. Drag agents to change their order in the island.")
                         }
                     }
                 }
@@ -34,7 +34,7 @@ struct ActivityBarSettings: View {
                 }
                 SettingsMenuRow(title: "Limits", selection: $settings.usageValue,
                                 options: BunletSettings.UsageValue.allCases.map { ($0.title, $0) })
-                SettingsToggleRow(title: "Show quota pace", subtitle: "The bar shows usage. The tick shows elapsed time.",
+                SettingsToggleRow(title: "Show quota pace", subtitle: "The bar matches the percentage. The tick marks an even pace.",
                                   last: true, isOn: $settings.activity.progress)
             }
         }
@@ -45,6 +45,7 @@ struct ActivityBarSettings: View {
         return ActivityLine(items: settings.activity.items, entries: NotchAllowancePresentation.previewEntries(nowMs: now),
                             nowMs: now, showsUsed: settings.usageValue == .used,
                             progress: settings.activity.progress, toggle: {})
+            .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 16)
             .background(.black, in: RoundedRectangle(cornerRadius: 8))
             .environment(\.colorScheme, .dark).allowsHitTesting(false)
             .focusable(false)

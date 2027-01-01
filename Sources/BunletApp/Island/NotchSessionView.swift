@@ -23,7 +23,6 @@ struct NotchSessionView: View {
     var onOpenSettings: () -> Void = {}
     var onOpenStatistics: () -> Void = {}
     var settings: BunletSettings? = nil
-    @State private var listContentHeight: CGFloat = 0
     @State private var detailsKey: SessionKey?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -37,9 +36,9 @@ struct NotchSessionView: View {
     var body: some View {
         let shapeMotion: Animation? = reduceMotion ? nil
             : windowState.pillPullDistance > 0 ? .interactiveSpring(response: 0.16, dampingFraction: 0.88)
-            : expanded ? .spring(response: 0.32, dampingFraction: 0.86) : .spring(response: 0.28, dampingFraction: 1.0)
+            : expanded ? .spring(response: 0.32, dampingFraction: 1.0) : .spring(response: 0.28, dampingFraction: 1.0)
         let contentMotion: Animation? = reduceMotion ? .easeOut(duration: 0.12)
-            : .spring(response: 0.28, dampingFraction: 0.92)
+            : .spring(response: 0.28, dampingFraction: 1.0)
         let shapeSpec = windowState.shape(sessions: sessions)
         ZStack(alignment: .top) {
             IslandShape(spec: shapeSpec)
@@ -148,45 +147,30 @@ struct NotchSessionView: View {
     }
 
     private var sessionsPanel: some View {
-        VStack(spacing: 0) {
-            if let settings, !barItems.isEmpty {
-                IslandActivityStrip(settings: settings, items: barItems, usage: usageStore,
-                                    active: sessionsVisible)
-            }
-            Rectangle().fill(IslandPalette.divider).frame(height: 1).padding(.horizontal, 16)
-            ScrollView {
-                VStack(alignment: .leading, spacing: 12) {
-                    ForEach(tools) { request in
-                        ToolQuestionRow(request: request, reminding: windowState.reminderID == request.id) {
-                            windowState.destination = .question(request.id)
-                            beginInput()
-                        }
-                    }
-                    notices
-                    if NotchPresentation.shouldTickPromptTimers(expanded: sessionsVisible,
-                                                              sessions: list.rows) {
-                        TimelineView(.periodic(from: .now, by: 1)) { context in
-                            sessionCards(at: Int64(context.date.timeIntervalSince1970 * 1000))
-                        }
-                    } else {
-                        sessionCards(at: Int64(Date.now.timeIntervalSince1970 * 1000))
+        IslandScroll {
+            VStack(alignment: .leading, spacing: 12) {
+                ForEach(tools) { request in
+                    ToolQuestionRow(request: request, reminding: windowState.reminderID == request.id) {
+                        windowState.destination = .question(request.id)
+                        beginInput()
                     }
                 }
-                .padding(.horizontal, 16)
-                .padding(.top, 12)
-                .padding(.bottom, 14)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { listContentHeight = $0 }
+                notices
+                if NotchPresentation.shouldTickPromptTimers(expanded: sessionsVisible,
+                                                          sessions: list.rows) {
+                    TimelineView(.periodic(from: .now, by: 1)) { context in
+                        sessionCards(at: Int64(context.date.timeIntervalSince1970 * 1000))
+                    }
+                } else {
+                    sessionCards(at: Int64(Date.now.timeIntervalSince1970 * 1000))
+                }
             }
-            .scrollBounceBehavior(.basedOnSize)
-            .scrollIndicators(.automatic)
-            .frame(height: min(listContentHeight, listMaxHeight))
+            .padding(.horizontal, 16)
+            .padding(.top, 12)
+            .padding(.bottom, 14)
+            .frame(maxWidth: .infinity, minHeight: sessions.isEmpty && tools.isEmpty ? windowState.pageHeight : 0,
+                   alignment: .leading)
         }
-    }
-
-    private var listMaxHeight: CGFloat {
-        let strip = !barItems.isEmpty ? IslandActivityStrip.height : 0
-        return max(0, windowState.panelMaxHeight - headerHeight - IslandPageBar.height - 1 - strip)
     }
 
     private var sessionsVisible: Bool {
@@ -199,7 +183,11 @@ struct NotchSessionView: View {
         let notchWidth = windowState.hasNotch ? min(windowState.notchWidth, contentWidth) : 0
         let sideWidth = windowState.hasNotch ? (contentWidth - notchWidth) / 2 : nil
         return NotchTopRow(sideWidth: sideWidth, notchWidth: notchWidth) {
-            EmptyView()
+            if let settings, !barItems.isEmpty {
+                IslandActivityStrip(settings: settings, items: barItems, usage: usageStore,
+                                    active: expanded && isVisible && !isSleeping,
+                                    height: min(IslandActivityStrip.height, headerHeight))
+            }
         } trailing: { panelActions }
         .padding(.horizontal, inset)
         .frame(height: headerHeight)

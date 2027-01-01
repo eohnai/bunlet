@@ -28,7 +28,16 @@ public struct NotchAllowanceEntry: Equatable, Sendable {
         return isReset ? 100 : window.allowancePercentLeft
     }
 
-    /// The progress bar always measures consumption, even when the number shows percent left.
+    /// The bar fills to match the displayed number, percent used or percent left.
+    public func barFraction(showsUsed: Bool) -> Double? {
+        usedFraction.map { showsUsed ? $0 : 1 - $0 }
+    }
+
+    /// Where the bar would end at a steady pace. Above it is good for percent left and bad for percent used.
+    public func markerFraction(showsUsed: Bool, at nowMs: Int64) -> Double? {
+        elapsedFraction(at: nowMs).map { showsUsed ? $0 : 1 - $0 }
+    }
+
     public var usedFraction: Double? {
         window.map { isReset ? 0 : $0.usedPercent / 100 }
     }

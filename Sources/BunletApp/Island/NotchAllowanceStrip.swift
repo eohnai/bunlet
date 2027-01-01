@@ -9,6 +9,9 @@ struct ActivityQuotaCell: View {
     let showsUsed: Bool
     let compact: Bool
     let progress: Bool
+    var showsUnit = true
+    var height: CGFloat = IslandActivityStrip.height
+    var highlightOutset: CGFloat = 5
     let onToggleUsed: () -> Void
     @State private var hovering = false
     private var countdown: String {
@@ -29,7 +32,7 @@ struct ActivityQuotaCell: View {
                 logo(entry.provider, name: entry.provider.displayName)
                 if let left = entry.percentLeft {
                     if !compact { Text(entry.windowLabel) }
-                    Text("\(showsUsed ? 100 - left : left)%").foregroundStyle(color(entry.color))
+                    Text("\(showsUsed ? 100 - left : left)\(showsUnit ? "%" : "")").foregroundStyle(color(entry.color))
                     if !compact, !entry.isReset { Text(countdown) }
                 } else {
                     Text(compact ? "—" : "\(entry.windowLabel) unavailable")
@@ -39,42 +42,34 @@ struct ActivityQuotaCell: View {
             .foregroundStyle(hovering ? IslandPalette.primaryText : IslandPalette.secondaryText)
             .lineLimit(1)
             .fixedSize()
-            .frame(height: 32)
-            .background {
-                if hovering {
-                    RoundedRectangle(cornerRadius: 6, style: .continuous)
-                        .fill(IslandPalette.warmIvory.opacity(0.08))
-                        .padding(.horizontal, -5)
-                        .padding(.vertical, 4)
-                }
-            }
+            .frame(height: height)
             .overlay(alignment: .bottom) {
-                if progress, let used = entry.usedFraction {
-                    track(used: used, elapsed: entry.elapsedFraction(at: nowMs))
+                if progress, let filled = entry.barFraction(showsUsed: showsUsed) {
+                    track(filled: filled, marker: entry.markerFraction(showsUsed: showsUsed, at: nowMs))
                         .frame(height: 5)
                         .padding(.bottom, 1)
                 }
             }
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(IslandQuietButtonStyle(hovering: hovering, outset: highlightOutset, inset: 4))
         .onHover { hovering = $0 }
         .help("\(entry.provider.displayName) · \(spoken)")
         .accessibilityLabel("\(entry.provider.displayName), \(spoken)")
         .accessibilityHint("Switches between percent left and percent used")
     }
 
-    private func track(used: Double, elapsed: Double?) -> some View {
+    private func track(filled: Double, marker: Double?) -> some View {
         GeometryReader { proxy in
             let width = proxy.size.width
             ZStack(alignment: .leading) {
                 Capsule().fill(IslandPalette.warmIvory.opacity(0.18)).frame(height: 2)
-                Capsule().fill(color(entry.color).opacity(0.8)).frame(width: width * used, height: 2)
-                if let elapsed {
+                Capsule().fill(color(entry.color).opacity(0.8)).frame(width: width * filled, height: 2)
+                if let marker {
                     Capsule().fill(IslandPalette.primaryText)
                         .frame(width: 1.5, height: 5)
                         .background(Capsule().fill(.black).padding(-0.5))
-                        .offset(x: (width - 1.5) * elapsed)
+                        .offset(x: (width - 1.5) * marker)
                 }
             }
             .frame(height: proxy.size.height)

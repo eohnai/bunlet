@@ -39,8 +39,8 @@ struct DisplaySettingsPage: View {
                     .font(BunletFont.emphasis)
                     .foregroundStyle(Color.accentColor)
             } content: {
-                SettingsSliderRow(title: "Maximum panel height",
-                                  subtitle: "How tall the open panel may grow (200–700 pt).",
+                SettingsSliderRow(title: "Panel height",
+                                  subtitle: "How tall the open panel is on every page (200–700 pt).",
                                   value: $settings.panelMaxHeight, range: BunletSettings.panelHeightRange, step: 20,
                                   valueText: "\(Int(settings.panelMaxHeight)) pt")
                 SettingsSliderRow(title: "Maximum panel width",

@@ -56,15 +56,14 @@ struct IslandSurfaceTests {
         try await render(panel, width: 500, name: "island")
         let fullQuestion = VStack(spacing: 0) {
             HStack {
+                ActivityLine(items: [.claude],
+                             entries: NotchAllowancePresentation.entries(activeProviders: [.claude], snapshots: [], nowMs: 0),
+                             nowMs: 0, showsUsed: false, progress: true, toggle: {})
                 Spacer()
                 IslandPanelActions(settings: settings, onOpenSettings: {}, clear: {})
             }
             .padding(.horizontal, 16)
             .frame(height: 33)
-            ActivityLine(items: [.claude],
-                         entries: NotchAllowancePresentation.entries(activeProviders: [.claude], snapshots: [], nowMs: 0),
-                         nowMs: 0,
-                         showsUsed: false, progress: true, toggle: {})
             Rectangle().fill(IslandPalette.divider).frame(height: 1).padding(.horizontal, 16)
             VStack(alignment: .leading, spacing: 6) {
                 SessionGroupHeader(section: IslandSessionList.Section(id: .project("/fictional/session"),

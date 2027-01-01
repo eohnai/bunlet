@@ -33,7 +33,6 @@ struct IslandTokens: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            Divider()
             if tokens.isOn {
                 HStack {
                     Picker("Period", selection: $state.tokenPeriod) {
@@ -61,16 +60,15 @@ struct IslandTokens: View {
             }
         }
         .font(BunletFont.label)
-        .padding(.horizontal, 20)
+        .padding(.horizontal, 16)
         .frame(height: height)
     }
 
     @ViewBuilder private func report(at date: Date) -> some View {
         if let summary = IslandTokenSummary(tokens: tokens, period: state.tokenPeriod, now: date) {
-            ScrollView {
+            IslandScroll {
                 details(summary, now: date)
             }
-            .scrollBounceBehavior(.basedOnSize)
             .id(state.tokenPeriod)
         }
     }
@@ -95,19 +93,19 @@ struct IslandTokens: View {
                 Text("Incomplete counts for " + names.joined(separator: " and ") + ". See Statistics for details.")
                     .foregroundStyle(IslandPalette.attention)
             }
-            if summary.days.count > 1 { DailyTokenBars(days: summary.days) }
             if summary.total == nil {
                 Text("No counts for this period.").foregroundStyle(IslandPalette.secondaryText)
+            }
+            if !summary.models.isEmpty {
+                modelList(summary.models)
+                Divider()
             }
             agentTable(summary)
             if summary.rows.contains(where: { $0.total != $0.fresh + $0.cached }) {
                 Text("Total includes older counts without a New or Cached breakdown.")
                     .font(BunletFont.caption).foregroundStyle(IslandPalette.mutedText)
             }
-            if !summary.models.isEmpty {
-                Divider()
-                modelList(summary.models)
-            }
+            if summary.days.count > 1 { DailyTokenBars(days: summary.days) }
         }
         .monospacedDigit()
         .padding(.vertical, 6).padding(.bottom, 10)
