@@ -15,8 +15,8 @@ inside it takes the pointer. `IslandGeometry` computes the frame.
   sides. Edges align to display pixels at the screen's backing scale. On a notched screen the body is 56 points
   wider than the notch, with or without sessions: 241 points on a 185-point notch and 235 on a 179-point one. The top
   flares sit outside the body. **Notch width** adds 0 to 30 points and defaults to 0. Saved values are kept.
-- **Opening and closing motion:** the island morphs with velocity-preserving SwiftUI springs (a gentle spring on open
-  and a critically damped spring on close) with top-anchored content reveal, falling back to opacity transitions under
+- **Opening and closing motion:** the island morphs with velocity-preserving SwiftUI springs (critically damped
+  on open and close, so the outline never overshoots) with top-anchored content reveal, falling back to opacity transitions under
   Reduce Motion. Clicking the pill opens the panel. With **Open by** set to Hover (the default), resting the pointer on
   the pill for the **Hover delay** (0.2 seconds by default) opens it too.
 - **Closing:** a click anywhere outside the island closes it, whether **Open by** is Hover or Click. This includes clicks
@@ -24,14 +24,15 @@ inside it takes the pointer. `IslandGeometry` computes the frame.
   unsent reply text stays as a draft. With **Collapse when the pointer leaves** on, leaving for 300 ms closes it unless
   a text field is being edited. Keyboard focus alone, as after **Open Sessions**, does not count as typing. Escape
   collapses it.
-- **Open:** the panel is as wide as **Maximum panel width** (724 points by default, 500 to 800) and grows with its content up to 280 points by
-  default. A saved maximum height wins.
-  The right side holds the session menu, sound and Settings. Empty sides keep their width.
+- **Open:** the panel is as wide as **Maximum panel width** (724 points by default, 500 to 800) and as tall as **Panel height** (280 points by
+  default, 200 to 700) on [every page](island-pages.md#decisions). A saved height wins.
+  The header's left side holds the quota badges. The right side holds the session menu, sound and Settings.
+  Empty sides keep their width.
 - **Pages.** [Swipe or click](island-pages.md#decisions) between Sessions, [Tokens](token-page.md), [System](system-graphs.md) and [Keep Awake](keep-awake.md).
   The question editor hides page controls.
 - **Session quotas.** Under **Island & Display → Session quotas**, turn **Show quota bars** on or off.
   Choose agents, reorder them and select percent left or used. Show quota pace to compare usage with elapsed time.
-  A 32-point row of [quota badges](allowance-strip.md#decisions) aligns with the leading edge of the list. It hides when empty.
+  [Quota badges](allowance-strip.md#decisions) sit in the header on every page. They hide when empty.
   Token totals, cost and speed appear on Tokens. CPU, GPU and RAM readings appear on System.
 - **Alerts:** new approvals, questions and completions open the panel without taking focus. Completions, and requests
   with no local reply channel, close after the reminder duration (5 seconds by default) unless the pointer is inside or
@@ -104,8 +105,8 @@ row shown in the panel is selected. With every group collapsed, there is no sele
   Skip it while the island is open. Keep the pending indicator until the session changes.
   See [question timing](../actions/local-responses.md#decisions).
 - New alerts never take keyboard focus. Open Sessions and Answer can take focus.
-- **Answer** replaces the list and quota row with one scrollable question and fixed navigation. The editor
-  keeps the session list width and uses up to 500 points of height. The list height preference is unchanged.
+- **Answer** replaces the header, badges and pages with one scrollable question and fixed navigation. The editor
+  keeps the session list width and uses up to 500 points of height. The panel height preference is unchanged.
   Hover and alert timers cannot close the editor. Approval, jump and session-switch shortcuts pause.
   Number keys and Return become available only when the island is the key window and the user is outside
   text entry. If another app holds focus, **Enable keyboard** requests it and number hints stay hidden until
@@ -148,9 +149,14 @@ row shown in the panel is selected. With every group collapsed, there is no sele
 - **Keep one visible order.** Project and agent groups share the same selection, pin set and shortcuts as the flat
   list. Preserve the previous flat or project preference on upgrade. Pending work stays ahead of ordinary pins so
   a pinned session cannot displace the next approval.
-- **Keep only optional quotas on Sessions.** The [other pages](island-pages.md) already show tokens and Mac activity.
+- **Open without overshoot.** The island opens on hover or click, so no gesture carries speed into the movement.
+  Keep overshoot for movement that follows a flick. (2027-01-01)
+- **Use an exact panel height.** The setting was a maximum. Saved values stay, so a tall saved height now applies with a
+  short list too. A maximum would let the island resize between pages. (2027-01-01)
+- **Show only quotas beside the sessions.** The [other pages](island-pages.md) already show tokens and Mac activity.
   Removing the header count and repeated readings leaves space for sessions. Quotas still show subscription limits.
-  This replaces the mixed activity bar and its presets. (2026-12-28)
+  This replaces the mixed activity bar and its presets. Quotas [moved to the header](allowance-strip.md#decisions)
+  on 2027-01-01. (2026-12-28)
 - **Use a shared system type scale.** Project titles use 13 points, readings and previews 12, supporting labels 11.
   Tabular numerals keep timers and measurements steady without changing the typeface of words.
 

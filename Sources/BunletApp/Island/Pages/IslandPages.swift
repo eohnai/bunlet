@@ -28,17 +28,19 @@ struct IslandPages<Sessions: View>: View {
 
     var body: some View {
         let width = state.panelWidth
-        let height = max(0, state.panelMaxHeight - state.headerHeight - IslandPageBar.height)
+        let height = state.pageHeight
         VStack(spacing: 0) {
             IslandPageBar(state: state)
-            SelectedPageLayout(index: state.page.rawValue) {
+            Rectangle().fill(IslandPalette.divider).frame(height: 1).padding(.horizontal, 16)
+            // Every page stays mounted so the session list keeps its scroll position.
+            HStack(alignment: .top, spacing: 0) {
                 sessions().modifier(PagePosition(state: state, page: .sessions))
                 Group {
                     if let tokens, state.expanded {
                         IslandTokens(tokens: tokens, state: state, height: height,
                                      active: active && state.showing(.tokens), openStatistics: openStatistics)
                     } else {
-                        Color.clear.frame(height: height)
+                        Color.clear
                     }
                 }
                 .modifier(PagePosition(state: state, page: .tokens))
@@ -47,7 +49,7 @@ struct IslandPages<Sessions: View>: View {
                         IslandSystem(monitor: monitor, active: active && state.showing(.system),
                                      height: min(height, 216))
                     } else {
-                        Color.clear.frame(height: min(height, 216))
+                        Color.clear
                     }
                 }
                 .modifier(PagePosition(state: state, page: .system))
@@ -59,10 +61,9 @@ struct IslandPages<Sessions: View>: View {
                         Color.clear
                     }
                 }
-                .frame(height: min(height, 216))
                 .modifier(PagePosition(state: state, page: .awake))
             }
-            .frame(width: width, height: state.heldHeight, alignment: .top)
+            .frame(width: width, height: height, alignment: .topLeading)
             .modifier(PageTrack(state: state))
             .clipped()
         }
@@ -75,22 +76,6 @@ struct IslandPages<Sessions: View>: View {
     }
 }
 
-// Keep the list mounted at its own height so its scroll position survives a shorter page.
-private struct SelectedPageLayout: Layout {
-    let index: Int
-
-    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        subviews[index].sizeThatFits(ProposedViewSize(width: proposal.width, height: nil))
-    }
-
-    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        for (index, view) in subviews.enumerated() {
-            let origin = CGPoint(x: bounds.minX + CGFloat(index) * bounds.width, y: bounds.minY)
-            view.place(at: origin, anchor: .topLeading, proposal: ProposedViewSize(width: bounds.width, height: nil))
-        }
-    }
-}
-
 private struct PagePosition: ViewModifier {
     let state: NotchWindowState
     let page: IslandPage
@@ -98,7 +83,7 @@ private struct PagePosition: ViewModifier {
     func body(content: Content) -> some View {
         let visible = state.page == page
         content
-            .frame(width: state.panelWidth)
+            .frame(width: state.panelWidth, height: state.pageHeight, alignment: .top)
             .disabled(!visible)
             .allowsHitTesting(visible && !state.moving)
             .accessibilityHidden(!visible)

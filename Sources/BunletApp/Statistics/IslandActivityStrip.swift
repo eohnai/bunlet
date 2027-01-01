@@ -7,6 +7,7 @@ struct IslandActivityStrip: View {
     let items: [ActivityItem]
     let usage: UsageStore
     let active: Bool
+    var height: CGFloat = IslandActivityStrip.height
 
     var body: some View {
         Group {
@@ -18,7 +19,7 @@ struct IslandActivityStrip: View {
                 line(at: .now)
             }
         }
-        .frame(height: Self.height)
+        .frame(height: height)
     }
 
     private func line(at date: Date) -> some View {
@@ -27,7 +28,7 @@ struct IslandActivityStrip: View {
         let entries = NotchAllowancePresentation.entries(activeProviders: providers,
             snapshots: usage.snapshots(activeProviders: providers), nowMs: now)
         return ActivityLine(items: items, entries: entries, nowMs: now, showsUsed: settings.usageValue == .used,
-                            progress: settings.activity.progress, toggle: settings.toggleUsageValue)
+                            progress: settings.activity.progress, toggle: settings.toggleUsageValue, height: height)
     }
 }
 
@@ -38,18 +39,28 @@ struct ActivityLine: View {
     let showsUsed: Bool
     let progress: Bool
     let toggle: () -> Void
+    var height: CGFloat = IslandActivityStrip.height
 
+    /// The badges must end before the camera. Close the gaps first, then drop the percent sign.
     var body: some View {
-        HStack(spacing: 20) {
+        ViewThatFits(in: .horizontal) {
+            row(spacing: 20)
+            row(spacing: 12)
+            row(spacing: 8)
+            row(spacing: 8, showsUnit: false)
+        }
+        .frame(height: height)
+    }
+
+    private func row(spacing: CGFloat, showsUnit: Bool = true) -> some View {
+        HStack(spacing: spacing) {
             ForEach(items) { item in
                 if let entry = entries.first(where: { $0.provider == item.provider }) {
                     ActivityQuotaCell(entry: entry, nowMs: nowMs, showsUsed: showsUsed, compact: true,
-                                      progress: progress, onToggleUsed: toggle)
+                                      progress: progress, showsUnit: showsUnit, height: height,
+                                      highlightOutset: min(5, spacing / 2 - 1), onToggleUsed: toggle)
                 }
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, 16)
-        .frame(height: IslandActivityStrip.height)
     }
 }

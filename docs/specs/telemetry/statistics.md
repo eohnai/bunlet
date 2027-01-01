@@ -49,11 +49,11 @@ Leave the price blank to hide estimates.
 tokens relative to the busiest day. Gray means no count is available. Hover over a day for its date, count and
 optional cost. This history stays visible when you switch the period above it.
 
-**This Mac → Show system activity** works even with counting off. Every two seconds while this page is visible,
+**This Mac → Show system activity** works even with counting off. Every two seconds,
 Bunlet samples system-wide CPU busy time, the busiest GPU reporting utilization and memory used in GiB.
 CPU needs two samples. Memory includes anonymous, wired and compressor pages less purgeable pages.
-Missing driver readings show a dash. The expanded island can independently request the same readings. Sampling
-stops when neither visible surface requests it, or when the Mac sleeps.
+Missing driver readings show a dash. The switch shows or hides the readings here. Sampling continues
+for the [System page](../notch/system-graphs.md#decisions) and stops while the Mac sleeps.
 
 **What is saved.** Daily totals by agent and model for 90 days, the last Codex model per file, read positions, and one-way hashes of file paths and response
 IDs, in `~/Library/Application Support/NotchPet/Statistics/`. New counts are saved at most once a minute. If Bunlet quits
@@ -100,8 +100,9 @@ Cursor, actual charges, totals per project or session, and compressed Codex file
   Codex turn context in the same file. Keep up to 32 validated model names per agent per day. Assign remaining
   usage to Unattributed so existing totals survive upgrades. (2026-12-15)
 - **Keep rate and Mac readings in memory.** A three-minute window smooths bursts from completed responses. Reset
-  and disabling counting clear it. Native Mach and IOKit gauges have separate consent because the readings describe
-  the entire Mac. Cost requires a user-provided rate because local counts do not carry billed prices. (2026-12-15)
+  and disabling counting clear it. Native Mach and IOKit gauges had separate consent because the readings describe
+  the entire Mac. Since 2027-01-01 [sampling is continuous](../notch/system-graphs.md#decisions), and the switch only
+  shows or hides them. The readings stay in memory for one minute and name no app or file. Cost requires a user-provided rate because local counts do not carry billed prices. (2026-12-15)
 
 - **0040. Count only token usage from opted-in Claude Code and Codex session files.** Status-line counting missed
   desktop sessions and subagents. One default-off switch controls both agents, and the island total includes cached

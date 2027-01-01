@@ -12,7 +12,7 @@ struct KeepAwakePage: View {
     @FocusState private var focused: Bool
 
     var body: some View {
-        ScrollView {
+        IslandScroll {
             VStack(alignment: .leading, spacing: 10) {
                 HStack(spacing: 10) {
                     Toggle("Keep Awake", isOn: Binding(get: { controller.active }, set: { on in
@@ -65,10 +65,8 @@ struct KeepAwakePage: View {
             }
             .font(BunletFont.label)
             .controlSize(.small)
-            .padding(.horizontal, 20).padding(.vertical, 10)
+            .padding(.horizontal, 16).padding(.vertical, 10)
         }
-        .scrollBounceBehavior(.basedOnSize)
-        .overlay(alignment: .top) { Divider().padding(.horizontal, 16) }
         .onChange(of: visible) { if !visible { editing = nil } }
     }
 

@@ -126,6 +126,7 @@ final class PetAppController: NSObject, NSApplicationDelegate {
         petReactions.start()
         quietSessions.start()
         tokens.start()
+        preferences.macMetrics.start()
         if environment.usesPersonalSetup { installHookLaunchers() }
         features.start()
         settings = PetSettingsController(defaults: defaults, features: features, settings: preferences, updater: updater,
@@ -288,6 +289,7 @@ final class PetAppController: NSObject, NSApplicationDelegate {
         petReactions.stop()
         quietSessions.stop()
         preferences.keepAwake.stop()
+        preferences.macMetrics.stop()
         tokens.stop()
         runtimes.apply([])
         pet?.writeEvidence(phase: "terminated", agentsEnabled: false, focusBefore: focusBefore)

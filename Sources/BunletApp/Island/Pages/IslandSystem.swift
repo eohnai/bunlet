@@ -9,7 +9,6 @@ struct IslandSystem: View {
         SystemReadings(history: active ? monitor.history : MacMetricsHistory(),
                        thermal: active ? ProcessInfo.processInfo.thermalState : nil)
             .frame(height: height)
-            .modifier(MacMetricsSubscription(monitor: monitor, active: active))
     }
 }
 
@@ -21,7 +20,6 @@ struct SystemReadings: View {
         GeometryReader { bounds in
             let column: CGFloat = bounds.size.width < 560 ? 114 : 142
             VStack(spacing: 0) {
-                Divider()
                 HStack {
                     Text("Usage").frame(width: column, alignment: .leading)
                     Text("60 s ago")
@@ -45,7 +43,7 @@ struct SystemReadings: View {
             .font(BunletFont.caption)
             .foregroundStyle(IslandPalette.mutedText)
             .monospacedDigit()
-            .padding(.horizontal, 20).padding(.bottom, 5)
+            .padding(.horizontal, 16).padding(.bottom, 5)
         }
     }
 

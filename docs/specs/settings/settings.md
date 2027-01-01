@@ -32,7 +32,7 @@ resolve through `AppSettingsPage.fromSaved(_:)`, so Settings reopens the right p
   - Island Location: which display shows the island, and **Show Notch**.
   - Visibility: **Always hide**, **Hide in fullscreen** (default on), **Hide when no sessions** and **Auto-hide at idle**
     (default off). [Session island](../notch/session-island.md) describes how each one hides and reveals the island.
-  - Sizing (with a header **Reset** button): **Maximum panel height** (200 to 700 points), **Maximum panel width** (500
+  - Sizing (with a header **Reset** button): **Panel height** (200 to 700 points, default 280), **Maximum panel width** (500
     to 800 points, default 724), and **Notch width** (0 to 30 points added to the closed pill, default 0). Saved values
     are kept.
   - [Session quotas](../notch/session-island.md#decisions) controls the row, agent visibility, order, limit display and pace.

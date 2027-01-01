@@ -1,44 +1,63 @@
-import Foundation
+import AppKit
+import Combine
 import Observation
-import SwiftUI
 
+/// Samples from launch until quit, so the System page can show the minute before it was opened.
 @MainActor @Observable
 final class MacMetricsMonitor {
     private(set) var history = MacMetricsHistory()
     var metrics: MacMetrics? { history.latest }
-    @ObservationIgnored private var consumers: Set<UUID> = []
+    @ObservationIgnored private let interval: Duration
+    @ObservationIgnored private let workspace: NotificationCenter
     @ObservationIgnored private var worker: Task<Void, Never>?
+    @ObservationIgnored private var power: AnyCancellable?
 
-    func setActive(_ active: Bool, for id: UUID) {
-        if active {
-            guard consumers.insert(id).inserted, consumers.count == 1 else { return }
-            worker = Task { [weak self] in
-                let sampler = MacMetricsSampler()
-                while !Task.isCancelled {
-                    let sample = await sampler.sample()
-                    guard !Task.isCancelled, let self else { return }
-                    self.history.append(sample, at: ProcessInfo.processInfo.systemUptime)
-                    do { try await Task.sleep(for: .seconds(2)) } catch { return }
+    init(interval: Duration = .seconds(2), workspace: NotificationCenter = NSWorkspace.shared.notificationCenter) {
+        self.interval = interval
+        self.workspace = workspace
+    }
+
+    func start() {
+        guard power == nil else { return }
+        power = Publishers.Merge(workspace.publisher(for: NSWorkspace.willSleepNotification),
+                                 workspace.publisher(for: NSWorkspace.didWakeNotification))
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] note in
+                let sleeping = note.name == NSWorkspace.willSleepNotification
+                MainActor.assumeIsolated {
+                    if sleeping { self?.pause() } else { self?.resume() }
                 }
             }
-        } else if consumers.remove(id) != nil, consumers.isEmpty {
-            worker?.cancel()
-            worker = nil
-            history = MacMetricsHistory()
+        resume()
+    }
+
+    func stop() {
+        power = nil
+        pause()
+    }
+
+    private func resume() {
+        guard worker == nil else { return }
+        worker = Task { [weak self, interval] in
+            let sampler = MacMetricsSampler()
+            while !Task.isCancelled {
+                let sample = await sampler.sample()
+                guard !Task.isCancelled, self?.record(sample) != nil else { return }
+                // The tolerance lets macOS group this wakeup with others. It stays below the graph's line-break limit.
+                do { try await Task.sleep(for: interval, tolerance: interval / 4) } catch { return }
+            }
         }
     }
-}
 
-struct MacMetricsSubscription: ViewModifier {
-    let monitor: MacMetricsMonitor
-    let active: Bool
-    @State private var id = UUID()
+    private func record(_ sample: MacMetrics) {
+        history.append(sample, at: ProcessInfo.processInfo.systemUptime)
+    }
 
-    func body(content: Content) -> some View {
-        content
-            .onAppear { monitor.setActive(active, for: id) }
-            .onChange(of: active) { monitor.setActive(active, for: id) }
-            .onDisappear { monitor.setActive(false, for: id) }
+    /// Clears the minute too, because uptime stops during sleep and would join readings from before and after.
+    private func pause() {
+        worker?.cancel()
+        worker = nil
+        history = MacMetricsHistory()
     }
 }
 

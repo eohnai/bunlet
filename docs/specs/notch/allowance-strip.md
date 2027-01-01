@@ -1,13 +1,17 @@
 ---
-summary: Sessions shows optional quota bars and elapsed time. Click a badge to switch between percent left and used.
+summary: The island header shows optional quota bars on every page. Click a badge to switch between percent left and used.
 ---
 
 # Quota badges
 
-The [Sessions page](session-island.md#decisions) has one optional badge per agent. [Codex](../usage/codex-allowance.md) and
+The left side of the island's [header](session-island.md#decisions) has one optional badge per agent on every page. [Codex](../usage/codex-allowance.md) and
 [Claude Code](../usage/claude-allowance.md) appear while the agent has a listed, non-ended session or a cached
 reading. Antigravity needs a reported limit. Cursor and OpenCode have no quota badges. All sessions for one agent
-share a badge. The row starts 16 points from the leading edge in Sessions and the Settings preview.
+share a badge. The badges start 16 points from the leading edge in the header and the Settings preview.
+
+The badges must end before the camera. At narrow widths, the gaps shrink from 20 to 12 to 8 points, then the percent
+signs disappear. Three badges at 100% fit beside a 185-point notch at the minimum panel width of 500 points.
+On a screen without a notch, the badges shrink to the header's height.
 
 ## Reading a badge
 
@@ -20,9 +24,10 @@ Bunlet stores the reported percentage used. By default the badge shows how much 
 overstating the allowance. Clicking any quota badge switches between percent left and percent used for all badges,
 updating the same Display setting. The color follows percent remaining. It stays neutral above 50%, turns amber from 20% through 50%, and turns red below 20%.
 
-The optional thin bar fills as the agent consumes quota. A vertical mark shows how much of the window has elapsed.
-When the fill passes the mark, usage is ahead of an even pace. A missing or inconsistent reset time hides the mark.
-Missing readings have no bar. A shared clock updates the reset time and marker on Sessions.
+The optional thin bar matches the number. With 76% left, it is 76% full. A vertical mark shows where the bar would end
+at an even pace. With percent left, a bar that stops short of the mark means usage is ahead of that pace. With percent
+used, a bar that passes the mark means the same. A missing or inconsistent reset time hides the mark.
+Missing readings have no bar. A shared clock updates the reset time and mark while the island is open.
 
 [Island dimensions](session-island.md#decisions) and [logo sources](../../../Sources/BunletApp/Resources/Logos/SOURCES.md).
 
@@ -39,21 +44,27 @@ Antigravity also hides expired windows until the next reading.
 
 ## Open work
 
-- [ ] Narrow the panel and check the compact quota badges on screen.
+- [ ] Narrow the panel and check that the badges stay clear of the physical camera.
 - [ ] Close the last session for a provider and check the badge against its cached reading.
 - [ ] Observe a reset and check the badge against the provider-specific reset rules above.
 - [ ] Click a quota badge on screen and verify it switches percent left/used in sync with Display settings.
 
 ## Decisions
 
+- **Put badges in the header.** The header's left side was empty while the badges used a 32-point row on Sessions.
+  Showing them on every page keeps the header still during a swipe. (2027-01-01)
+- **Drop the percent sign before a badge.** At 500 points, three badges at 100% cannot fit with the sign.
+  A hidden badge would look like a missing limit. (2027-01-01)
+- **Match the bar to the number.** A badge reading 76% left had a bar 24% full, which reads as a contradiction.
+  The cost is that the mark changes direction with the number. (2027-01-01)
 - **Align badges with the session list.** The 16-point inset keeps the row's starting position fixed as agents appear
   or disappear. This replaces the centered layout. (2026-12-28)
 - **Reserve color for low allowance.** A two-point track and short time marker keep the numbers prominent.
   Native tooltips show reset details. (2026-12-28)
 
-- **Compare usage with time in the activity bar.** Always fill from zero used so the elapsed-time mark has
-  the same meaning when the user switches the numeric display. The shared row
-  keeps quota visible without adding height or duplicating the metrics in an overview. (2026-12-15)
+- **Compare usage with time in the activity bar.** The shared row keeps quota visible without duplicating the metrics
+  in an overview. The bar originally always filled from zero used. [Matching the number](#decisions)
+  replaced that on 2027-01-01. (2026-12-15)
 - **Keep account matching internal.** A missing account ID is common for these readings. Showing it beside
   every otherwise useful reading suggests a sign-in problem the user cannot fix. Retain genuine sign-in and
   account-change failures. (2026-12-15)

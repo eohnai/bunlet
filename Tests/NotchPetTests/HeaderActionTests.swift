@@ -45,65 +45,77 @@ struct HeaderActionTests {
         #expect(header.state.sessionsActive)
     }
 
-    @Test func quotaRowStaysMountedDuringDrag() async throws {
+    @Test(arguments: [CGFloat(200), 280, 700])
+    func everyPageKeepsTheIslandAtOneHeight(height: CGFloat) async throws {
+        let header = try Header(tokensToday: 38_200_000, panelHeight: height)
+        defer { header.cleanUp() }
+        try await header.waitUntilReady()
+        for page in IslandPage.allCases {
+            header.state.selectPage(page)
+            try await Task.sleep(for: .milliseconds(120))
+            #expect(header.state.panelContentHeight == height, "\(page)")
+        }
+    }
+
+    @Test func quotasStayInTheHeaderOnEveryPageWithoutChangingTheHeight() async throws {
         let header = try Header(tokensToday: 38_200_000, panelWidth: 500)
         defer { header.cleanUp() }
         try await header.waitUntilReady()
         let state = header.state
-        let original = state.panelContentHeight
+        let height = state.panelContentHeight
         let now = Int64(Date.now.timeIntervalSince1970 * 1000)
         for entry in NotchAllowancePresentation.previewEntries(nowMs: now) {
             if let reading = entry.source?.observation { _ = header.usage.apply(reading) }
         }
         header.settings.activity.enabled = true
-        for _ in 0..<100 where state.panelContentHeight == original { try await Task.sleep(for: .milliseconds(10)) }
-        let height = original + IslandActivityStrip.height
-        #expect(state.panelContentHeight == height)
-        #expect(header.settings.macMetrics.history.count == 0)
-        for step in ["sessions", "halfway"] {
-            if step == "halfway" {
-                _ = state.track(phase: .began, dx: -250, dy: 0, time: CACurrentMediaTime())
-            }
-            try await Task.sleep(for: .milliseconds(350))
+        var expected = BunletSettings.UsageValue.remaining
+        for page in IslandPage.allCases {
+            state.selectPage(page)
+            try await Task.sleep(for: .milliseconds(200))
+            try await header.click(fromRight: 500 - 30)
+            expected = expected == .remaining ? .used : .remaining
+            for _ in 0..<100 where header.settings.usageValue != expected { try await Task.sleep(for: .milliseconds(10)) }
+            #expect(header.settings.usageValue == expected, "\(page)")
             #expect(state.panelContentHeight == height)
-            if let folder = ProcessInfo.processInfo.environment["BUNLET_PREVIEW_DIR"] {
-                let host = try #require(header.window.contentView)
-                let bitmap = try #require(host.bitmapImageRepForCachingDisplay(in: host.bounds))
-                host.cacheDisplay(in: host.bounds, to: bitmap)
-                try #require(bitmap.representation(using: .png, properties: [:]))
-                    .write(to: URL(fileURLWithPath: folder).appendingPathComponent("swipe-\(step).png"))
-            }
+            try header.capture("quota-\(page)")
         }
+        state.selectPage(.tokens)
+        state.tokenPeriod = .week
+        try await Task.sleep(for: .milliseconds(300))
+        try header.capture("quota-tokens-week")
+        state.selectPage(.sessions)
+        _ = state.track(phase: .began, dx: -250, dy: 0, time: CACurrentMediaTime())
+        try await Task.sleep(for: .milliseconds(150))
+        #expect(state.panelContentHeight == height)
+        try header.capture("swipe-halfway")
         _ = state.track(phase: .ended, dx: 0, dy: 0, time: CACurrentMediaTime())
         #expect(state.page == .tokens)
         #expect(state.panelContentHeight == height)
+        #expect(header.settings.macMetrics.history.count == 0)
     }
 
-    @Test func systemPageOwnsOnlyItsVisibleSubscription() async throws {
+    @Test func changingPagesAndClosingKeepTheMinuteOfReadings() async throws {
         let header = try Header(tokensToday: 0, countingIsOn: false, panelWidth: 500)
         defer { header.cleanUp() }
         try await header.waitUntilReady()
         let monitor = header.settings.macMetrics
-        #expect(monitor.history.count == 0)
-        for target in [IslandPage.tokens, .system] {
+        monitor.start()
+        defer { monitor.stop() }
+        for _ in 0..<500 where monitor.history.count < 2 { try await Task.sleep(for: .milliseconds(10)) }
+        var count = monitor.history.count
+        try #require(count >= 2)
+        for target in [IslandPage.tokens, .system, .awake] {
             try await header.click(fromRight: 28, belowHeader: IslandPageBar.height / 2)
             for _ in 0..<100 where header.state.page != target { try await Task.sleep(for: .milliseconds(10)) }
             try #require(header.state.page == target)
+            #expect(monitor.history.count >= count)
+            count = monitor.history.count
         }
-        for _ in 0..<300 where monitor.history.count < 2 { try await Task.sleep(for: .milliseconds(10)) }
-        #expect(monitor.history.count >= 2)
-        #expect(!header.settings.activity.enabled)
+        header.state.setExpanded(false)
+        for _ in 0..<500 where monitor.history.count <= count { try await Task.sleep(for: .milliseconds(10)) }
+        #expect(monitor.history.count > count)
         #expect(!header.defaults.bool(forKey: "statistics.macMetrics"))
         #expect(!header.defaults.bool(forKey: TokenStatistics.switchKey))
-        let statistics = UUID()
-        monitor.setActive(true, for: statistics)
-        try await header.click(fromRight: 472, belowHeader: IslandPageBar.height / 2)
-        for _ in 0..<100 where header.state.page != .tokens { try await Task.sleep(for: .milliseconds(10)) }
-        #expect(header.state.page == .tokens)
-        #expect(monitor.history.count >= 2)
-        monitor.setActive(false, for: statistics)
-        for _ in 0..<100 where monitor.metrics != nil { try await Task.sleep(for: .milliseconds(10)) }
-        #expect(monitor.history.count == 0)
     }
 
     @Test func withoutTokensThereIsNothingThatOpensStatistics() async throws {
@@ -152,7 +164,8 @@ struct HeaderActionTests {
         let state = NotchWindowState()
         let window: NSWindow
 
-        init(tokensToday: Int64, countingIsOn: Bool = true, panelWidth: CGFloat = IslandMetrics.panelMaxWidth) throws {
+        init(tokensToday: Int64, countingIsOn: Bool = true, panelWidth: CGFloat = IslandMetrics.panelMaxWidth,
+             panelHeight: CGFloat = IslandMetrics.panelMaxHeight) throws {
             let defaults = try #require(UserDefaults(suiteName: suite))
             self.defaults = defaults
             let settings = BunletSettings(defaults: defaults)
@@ -170,6 +183,7 @@ struct HeaderActionTests {
             state.notchWidth = 179
             state.windowWidth = max(state.windowWidth, panelWidth + 40)
             state.panelMaxWidth = panelWidth
+            state.panelMaxHeight = panelHeight
             state.headerHeight = 33
             _ = NSApplication.shared
             let log = self.log
@@ -188,6 +202,16 @@ struct HeaderActionTests {
             window.setFrameOrigin(CGPoint(x: -20_000, y: -20_000))
             window.orderFrontRegardless()
             host.layoutSubtreeIfNeeded()
+        }
+
+        /// Saves the drawn island when a preview folder is set.
+        func capture(_ name: String) throws {
+            guard let folder = ProcessInfo.processInfo.environment["BUNLET_PREVIEW_DIR"] else { return }
+            let host = try #require(window.contentView)
+            let bitmap = try #require(host.bitmapImageRepForCachingDisplay(in: host.bounds))
+            host.cacheDisplay(in: host.bounds, to: bitmap)
+            try #require(bitmap.representation(using: .png, properties: [:]))
+                .write(to: URL(fileURLWithPath: folder).appendingPathComponent(name + ".png"))
         }
 
         func cleanUp() {

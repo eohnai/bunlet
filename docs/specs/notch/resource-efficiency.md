@@ -18,7 +18,7 @@ A reset can bring the next read forward. Each provider has its own retry schedul
 
 [Token activity](../telemetry/statistics.md#decisions) uses file notifications. Visible speed labels refresh from
 memory every five seconds. Statistics and [System](system-graphs.md#decisions) share one Mac reading every two seconds.
-Only visible, awake surfaces requesting CPU, GPU or memory keep it running. [Sessions](session-island.md#decisions) never requests Mac samples.
+The reading runs from launch until quit and stops while the Mac sleeps.
 
 ## Requirements
 

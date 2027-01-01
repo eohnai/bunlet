@@ -51,9 +51,8 @@ Native prompts stay in the agent.
 Use the list menu to group sessions by project or agent. Right-click a session to pin, mute or snooze it.
 Open **…** for recent tool activity. Configure per-agent rules under **Settings → Alerts & Sound**.
 
-Choose **Settings → Island & Display → Activity bar** to arrange Claude Code, Codex and Antigravity limits,
-CPU, GPU, RAM, output speed and estimated cost. A tick shows elapsed time. Click a limit to switch between
-percent left and used. Antigravity requires a signed-in `agy` CLI (1.5.22 or later).
+Choose **Settings → Island & Display → Session quotas** to arrange the Claude Code, Codex and Antigravity limits
+in the island's header. A tick marks an even pace. Click a limit to switch between percent left and used. Antigravity requires a signed-in `agy` CLI (1.5.22 or later).
 
 Enable **Count tokens from local sessions** in **Statistics** for Claude Code and Codex totals, recent output
 speed, a 12-week heatmap and optional cost estimates. **Statistics → Developer** shows builds, tests, CI runs,

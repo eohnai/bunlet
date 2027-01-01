@@ -75,10 +75,9 @@ struct IslandPageTests {
         let state = NotchWindowState()
         state.setExpanded(true)
         state.panelMaxWidth = 500
-        state.panelContentHeight = 210
         _ = state.track(phase: .began, dx: -50, dy: 0, time: 1)
         _ = state.track(phase: .changed, dx: -125, dy: 0, time: 1.05)
-        let height = state.heldHeight
+        #expect(state.moving)
         let before = state.position(at: 1.05)
         #expect(before == 0.35)
         _ = state.track(phase: .ended, dx: 0, dy: 0, time: 1.06)
@@ -95,11 +94,11 @@ struct IslandPageTests {
         _ = state.track(phase: .ended, dx: 0, dy: 0, time: 1.19)
         #expect(state.page == .sessions)
         state.finish(first)
-        #expect(state.heldHeight == height)
+        #expect(state.moving)
         #expect(!state.sessionsActive)
         state.finish(try #require(state.settling))
         #expect(state.sessionsActive)
-        #expect(state.heldHeight == nil)
+        #expect(!state.moving)
     }
 
     @Test func verticalScrollingCancellationAndReducedMotion() {

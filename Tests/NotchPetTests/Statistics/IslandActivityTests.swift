@@ -62,22 +62,29 @@ struct IslandActivityTests {
         }
     }
 
-    @Test func onlyLastConsumerStopsSampling() async throws {
-        let monitor = MacMetricsMonitor()
-        let settings = UUID(), island = UUID()
-        monitor.setActive(true, for: settings)
-        monitor.setActive(true, for: island)
-        for _ in 0..<300 where monitor.metrics == nil { try await Task.sleep(for: .milliseconds(10)) }
-        let first = try #require(monitor.metrics)
-        #expect(first.memoryTotalBytes > 0)
-        monitor.setActive(false, for: settings)
-        #expect(monitor.metrics != nil)
-        monitor.setActive(false, for: island)
+    @Test func samplingRollsUntilSleepAndResumesOnWake() async throws {
+        let workspace = NotificationCenter()
+        let monitor = MacMetricsMonitor(interval: .milliseconds(20), workspace: workspace)
+        func wait(until done: () -> Bool) async throws {
+            for _ in 0..<300 where !done() { try await Task.sleep(for: .milliseconds(10)) }
+        }
         #expect(monitor.metrics == nil)
-        monitor.setActive(true, for: island)
-        monitor.setActive(false, for: island)
-        try await Task.sleep(for: .milliseconds(30))
-        #expect(monitor.metrics == nil)
+        monitor.start()
+        monitor.start()
+        try await wait { monitor.history.count >= 3 }
+        #expect(monitor.history.count >= 3)
+        #expect(try #require(monitor.metrics).memoryTotalBytes > 0)
+        workspace.post(name: NSWorkspace.willSleepNotification, object: nil)
+        try await wait { monitor.history.count == 0 }
+        try await Task.sleep(for: .milliseconds(60))
+        #expect(monitor.history.count == 0)
+        workspace.post(name: NSWorkspace.didWakeNotification, object: nil)
+        try await wait { monitor.history.count >= 2 }
+        #expect(monitor.history.count >= 2)
+        monitor.stop()
+        workspace.post(name: NSWorkspace.didWakeNotification, object: nil)
+        try await Task.sleep(for: .milliseconds(60))
+        #expect(monitor.history.count == 0)
     }
 
     @Test(arguments: [CGFloat(500), CGFloat(724)])
@@ -87,13 +94,12 @@ struct IslandActivityTests {
         #expect(metrics.memoryText == "18.4 / 32 GiB")
         let content = VStack(spacing: 0) {
             HStack {
+                ActivityLine(items: ActivityItem.allCases, entries: NotchAllowancePresentation.previewEntries(nowMs: 0),
+                             nowMs: 0, showsUsed: false, progress: true, toggle: {})
                 Spacer()
                 IslandIconButton(systemImage: "speaker.wave.2", label: "Sound", action: {})
                 IslandIconButton(systemImage: "gearshape", label: "Settings", action: {})
             }.padding(.horizontal, 16).frame(height: 33)
-            ActivityLine(items: ActivityItem.allCases, entries: NotchAllowancePresentation.previewEntries(nowMs: 0),
-                         nowMs: 0, showsUsed: false,
-                         progress: true, toggle: {})
             Rectangle().fill(IslandPalette.divider).frame(height: 1).padding(.horizontal, 16)
         }
         .frame(width: width).padding(.bottom, 12).foregroundStyle(IslandPalette.primaryText)
@@ -102,12 +108,12 @@ struct IslandActivityTests {
         host.appearance = NSAppearance(named: .darkAqua)
         host.frame.size = host.fittingSize
         host.layoutSubtreeIfNeeded()
-        #expect(host.bounds.size == CGSize(width: width, height: 33 + IslandActivityStrip.height + 13))
+        #expect(host.bounds.size == CGSize(width: width, height: 33 + 13))
         let bitmap = try #require(host.bitmapImageRepForCachingDisplay(in: host.bounds))
         host.cacheDisplay(in: host.bounds, to: bitmap)
-        // Find the first badge within the quota row, excluding the header and divider.
+        // Find the first badge, excluding the divider.
         let scale = CGFloat(bitmap.pixelsWide) / width
-        let rows = Int(35 * scale)..<Int(64 * scale)
+        let rows = Int(1 * scale)..<Int(31 * scale)
         let firstPixel = try #require((0..<bitmap.pixelsWide).first { x in
             rows.contains { y in
                 (bitmap.colorAt(x: x, y: y)?.usingColorSpace(.deviceRGB)?.redComponent ?? 0) > 0.1
