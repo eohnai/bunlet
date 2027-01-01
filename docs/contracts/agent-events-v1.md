@@ -114,7 +114,7 @@ It never logs or saves them, or uses them as lifecycle or health evidence.
 |---|---|---|
 | `SessionStart` | Session observed idle | Not a heartbeat or a source sequence boundary |
 | `UserPromptSubmit` | A turn started | Supplies the baseline for working state |
-| `PreToolUse` | Tool observed | Does not itself clear any input request |
+| `PreToolUse` | Tool observed | Clears only requests the user already answered in Bunlet |
 | `PermissionRequest` | Approval needed | Classify question tools before command approval |
 | `PostToolUse` | Tool finished | Clears only a matching request |
 | `Stop` | Response ready | Clears requests only for the matching current turn |
@@ -142,7 +142,7 @@ A repeated opening with the same request key merges into the existing request.
 If its request kind or tool name changes, the latest opening replaces the request.
 A matching `PostToolUse` has the same turn, tool-call ID, and tool name, and closes that request.
 A `PostToolUse` with no exact match closes one unidentified request with the same tool name.
-If there are several, the one with the lowest event ID closes, which is not always the oldest.
+A request the user allowed in Bunlet closes first. Otherwise the one with the lowest event ID closes, which is not always the oldest.
 Display needs no exact match. Local replies stay safe because each reply returns to the exact waiting hook
 ([local actions](local-actions-v1.md)).
 Any `Stop` closes every open request, because the agent then waits for the user.
@@ -184,8 +184,8 @@ Apply these rules in order:
 | First `SessionStart`, or a start that reopens the session | Idle. A later start in a live session changes nothing |
 | `UserPromptSubmit` | Working with a new turn. Retire the previous turn and close its requests |
 | Repeated submit for the current turn | Leave state unchanged |
-| Non-question `PreToolUse` | Working unless a request is open. This also applies after a stop |
-| Question opening or approval request | Add or merge the request. The state becomes question needed or approval needed, even after a stop |
+| Non-question `PreToolUse` | Close requests already answered in Bunlet. Working unless another request is open. This also applies after a stop |
+| Question opening or approval request | Close requests already answered in Bunlet, then add or merge this one. The state becomes question needed or approval needed, even after a stop |
 | `PostToolUse` | Close its request as described above. The session is working if no requests remain |
 | `PostToolUse` after a stop | A late copy. The app leaves state unchanged |
 | `Stop`, for any turn or none | Response ready. Close every request |

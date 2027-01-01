@@ -171,12 +171,15 @@ public final class ActionStore {
         return (record.link, decision)
     }
 
-    public func acknowledge(link: UUID, receipt: ActionWriteReceipt) {
+    /// Returns the answered request, or nil when the receipt does not match a sent reply.
+    @discardableResult
+    public func acknowledge(link: UUID, receipt: ActionWriteReceipt) -> ActionSnapshot? {
         guard var record = records[receipt.requestID], record.link == link, receipt.version == 1,
-              receipt.wroteProviderOutput, record.decisionID == receipt.decisionID else { return }
+              receipt.wroteProviderOutput, record.decisionID == receipt.decisionID else { return nil }
         record.phase = .helperAcknowledged
         records[receipt.requestID] = record
         publish()
+        return snapshots.first { $0.id == receipt.requestID }
     }
 
     public func closed(link: UUID, dispatched: Bool) {

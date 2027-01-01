@@ -120,13 +120,16 @@ struct SessionRowActions {
                 SessionKey(agent: action.offer.provider, sessionID: action.offer.sessionID) == session.key &&
                 session.pendingRequests.contains { $0.eventID == action.observedRequestID }
         } : []
-        approvals = offers.filter {
-            $0.offer.kind == .permission && Self.shownPhases.contains($0.phase) &&
-                SessionKey(agent: $0.offer.provider, sessionID: $0.offer.sessionID) == session.key
+        // A sent reply keeps its record for minutes, so the session decides when the request is over.
+        approvals = offers.filter { action in
+            action.offer.kind == .permission && Self.shownPhases.contains(action.phase) &&
+                SessionKey(agent: action.offer.provider, sessionID: action.offer.sessionID) == session.key &&
+                session.pendingRequests.contains { $0.eventID == action.observedRequestID }
         }
-        let available = Set(approvals.filter { $0.phase == .available }.compactMap(\.observedRequestID))
+        // An uncertain reply may not have arrived, so its request keeps the way back to the agent.
+        let handled = Set(approvals.filter { $0.phase != .uncertain }.compactMap(\.observedRequestID))
         let questionIDs = Set(questions.compactMap(\.observedRequestID))
-        terminal = session.pendingRequests.filter { !available.contains($0.eventID) && !questionIDs.contains($0.eventID) }
+        terminal = session.pendingRequests.filter { !handled.contains($0.eventID) && !questionIDs.contains($0.eventID) }
     }
 
     /// The row keeps its amber border while the user can still act on a request.

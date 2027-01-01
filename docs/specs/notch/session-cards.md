@@ -29,8 +29,9 @@ adds one preview line below the prompt: the command (`$ git push origin main`), 
 name. A long line is cut in the middle so its end stays visible, and a chevron expands it to selectable text. Below it
 are **Allow once**, **Always allow** (only when Claude sends suggestions, as a quiet outline button whose tooltip names
 the rule it saves) and **Deny** where it affects only one request. OpenCode offers **Allow once**. Only the approval the shortcuts answer shows keycaps: the selected row's approval,
-else the first one in the island. A narrow host drops the keycaps before a label would truncate. The open-arrow button returns the request to the agent and opens the session when navigation is available. Decision buttons keep the island open. After a click, the row echoes the choice, for example `Allowed once. Sending…`. An
-approval that expired or was answered in the terminal leaves the row.
+else the first one in the island. A narrow host drops the keycaps before a label would truncate. The open-arrow button returns the request to the agent and opens the session when navigation is available. Decision buttons keep the island open. After a click, the row echoes the choice, for example `Allowed once. Sending…`. The amber
+border goes at the same time, and no **Open in** line appears. An uncertain delivery brings both back. The approval leaves the row when the
+session [closes the request](../sessions/session-state.md#behavior). One that expired or was answered in the terminal also leaves.
 
 A [Bunlet tool question](../actions/local-responses.md#decisions) appears above the sessions with the agent name, short request ID and **Answer**. A verified Claude Code or OpenCode question shows a preview and **Answer** in the island. A question without a local channel, or an approval Bunlet cannot answer, adds one line instead: the question or tool name and **Open in** followed by the agent name, with an open-arrow icon. Without navigation it says **Review in**. Click the row to return to the session and answer there.
 
@@ -50,8 +51,10 @@ recent changes with times, tools and running child counts. Right-click for pin a
 
 ## Open work
 
-- [ ] Remove an answered approval from the row once the agent continues or its turn ends. It can stay for about three
-  minutes and still say the agent is waiting. Check that no **Open in** line appears for a request the user just answered.
+- [x] Remove an answered approval from the row once the agent continues or its turn ends, with no **Open in** line for a
+  request the user just answered.
+- [x] Send **Deny**, then **Allow once**, to a real Claude session. Check the row clears when Claude continues, and a second
+  `Bash` request after **Deny** shows its buttons.
 - [ ] Apply the [approval row layout](#decisions): align the rabbit with the headline, show the command at 12 points in
   the primary color above a muted prompt, leave 6 points within a request and 12 between requests, give every button the
   same height, and shorten the sent status to the choice, for example **Allowed once**.

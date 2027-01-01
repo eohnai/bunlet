@@ -1,3 +1,4 @@
+import Darwin
 import EventBridge
 import Foundation
 import SwiftUI
@@ -43,6 +44,87 @@ struct ApprovalRowTests {
             let shown = !SessionRowActions(session: row, offers: [snapshot]).approvals.isEmpty
             #expect(shown == SessionRowActions.shownPhases.contains(phase), "\(phase)")
         }
+    }
+
+    private func offer(_ phase: ActionPhase, for row: SessionSnapshot) throws -> ActionSnapshot {
+        let (store, offer) = try SessionRowTests.approvalStore(for: row)
+        let base = try #require(store.snapshots.first)
+        return ActionSnapshot(offer: offer, phase: phase, observedRequestID: base.observedRequestID,
+                              expiresAtNs: base.expiresAtNs, text: "", answers: [], selections: [:],
+                              draftWasClipped: false, choice: .approveOnce)
+    }
+
+    /// The action record outlives the request by minutes, so the row follows the session instead.
+    @Test(arguments: [ActionPhase.sending, .helperAcknowledged, .uncertain])
+    func anAnsweredApprovalLeavesOnceTheSessionClosesIt(phase: ActionPhase) throws {
+        let answered = try offer(phase, for: pending("a"))
+        let moved = SessionRowActions(session: SessionRowTests.session("a", kind: .approvalNeeded, pending: []),
+                                      offers: [answered])
+        #expect(moved.approvals.isEmpty && !moved.waiting)
+    }
+
+    @Test(arguments: [ActionPhase.sending, .helperAcknowledged])
+    func aSentAnswerNeverAsksTheUserToOpenTheAgent(phase: ActionPhase) throws {
+        let row = pending("a")
+        let sent = SessionRowActions(session: row, offers: [try offer(phase, for: row)])
+        #expect(sent.approvals.count == 1 && sent.terminal.isEmpty && !sent.waiting)
+    }
+
+    /// An uncertain answer may not have arrived, so the way back to the agent stays.
+    @Test func anUncertainAnswerKeepsTheWayBack() throws {
+        let row = pending("a")
+        let uncertain = SessionRowActions(session: row, offers: [try offer(.uncertain, for: row)])
+        #expect(uncertain.approvals.count == 1 && uncertain.terminal.count == 1 && uncertain.waiting)
+    }
+
+    /// Claude sends no tool-call ID, so a denied request left open would make the next one for that tool ambiguous.
+    @Test(arguments: [ActionChoice.deny, .approveOnce])
+    func theNextRequestForTheSameToolCanBeAnswered(choice: ActionChoice) async throws {
+        let endpoint = BridgeEndpoint(directory: "/private/tmp/notch-pet-test-\(UUID())")
+        let sessions = SessionStore(), store = ActionStore()
+        let controller = LocalActionController(store: store, sessions: sessions, endpoint: endpoint, consented: [.claude])
+        controller.setEnabledProviders([.claude])
+        controller.start()
+        defer {
+            controller.stop()
+            try? FileManager.default.removeItem(atPath: endpoint.directory)
+        }
+        func emit(_ hook: String, tool: String? = nil) throws {
+            var fields = ["session_id": "s", "prompt_id": "turn", "hook_event_name": hook]
+            fields["tool_name"] = tool
+            let event = try HookEnvelopeV1.project(rawHook: JSONSerialization.data(withJSONObject: fields), agent: .claude, terminal: nil)
+            sessions.apply(SessionObservationV1(envelope: event, receiptWallMs: event.observedAtMs,
+                                                receiptMonotonicNs: DispatchTime.now().uptimeNanoseconds))
+        }
+        func ask() async throws -> (Int32, ActionOffer) {
+            try emit("PermissionRequest", tool: "Bash")
+            let offer = ActionOffer(version: 1, id: UUID(), provider: .claude, sessionID: "s", turnID: "turn", toolUseID: nil,
+                                    toolName: "Bash", kind: .permission, capturedAtMs: Int64(Date().timeIntervalSince1970 * 1000),
+                                    input: Data(#"{"command":"ls"}"#.utf8), questions: [])
+            let fd = try ActionSocketIO.connect(endpoint: endpoint)
+            try ActionSocketIO.write(fd, frame: ActionProtocol.frame(offer))
+            try await wait(for: offer, phase: .available)
+            return (fd, offer)
+        }
+        func wait(for offer: ActionOffer, phase: ActionPhase) async throws {
+            for _ in 0..<200 where store.snapshots.first(where: { $0.id == offer.id })?.phase != phase {
+                try await Task.sleep(for: .milliseconds(10))
+            }
+            try #require(store.snapshots.first { $0.id == offer.id }?.phase == phase)
+        }
+        try emit("UserPromptSubmit")
+        let (first, offer) = try await ask()
+        defer { Darwin.close(first) }
+        controller.send(offer.id, choice: choice)
+        let decision = try ActionProtocol.decode(ActionSocketIO.read(first, timeoutMs: 500), as: ActionDecision.self)
+        try ActionSocketIO.write(first, frame: ActionProtocol.frame(
+            ActionWriteReceipt(version: 1, requestID: offer.id, decisionID: decision.decisionID, wroteProviderOutput: true)))
+        try await wait(for: offer, phase: .helperAcknowledged)
+        let (second, next) = try await ask()
+        defer { Darwin.close(second) }
+        let row = try #require(sessions.sessions.first)
+        let actions = SessionRowActions(session: row, offers: store.snapshots)
+        #expect(actions.approvals.map(\.id) == [next.id] && actions.terminal.isEmpty && actions.waiting)
     }
 
     @Test func theRowEchoesTheChoice() {

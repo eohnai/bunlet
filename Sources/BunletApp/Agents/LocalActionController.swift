@@ -62,7 +62,8 @@ final class LocalActionController: AppFeatureService {
                     if !self.accepts(offer) || !self.store.receive(offer, link: link, nowMs: self.wallMs(), nowNs: self.nowNs()) {
                         self.transport.close(link: link)
                     }
-                case .receipt(let link, let receipt): self.store.acknowledge(link: link, receipt: receipt)
+                case .receipt(let link, let receipt):
+                    if let answered = self.store.acknowledge(link: link, receipt: receipt) { self.noteAnswer(answered) }
                 case .closed(let link, let dispatched): self.store.closed(link: link, dispatched: dispatched)
                 case .capacity: self.status = "Local response connection capacity reached. Return to the terminal for that request."
                 }
@@ -83,6 +84,14 @@ final class LocalActionController: AppFeatureService {
             store.setReceiverAvailable(false)
             status = "Local response receiver unavailable. Pause and resume Agents to retry."
         }
+    }
+
+    /// OpenCode is left out: its receipt only confirms the plugin, and it reports when a permission is resolved.
+    private func noteAnswer(_ action: ActionSnapshot) {
+        guard action.offer.kind == .permission, action.offer.provider != .opencode,
+              let request = action.observedRequestID else { return }
+        sessions.markAnswered(SessionKey(agent: action.offer.provider, sessionID: action.offer.sessionID),
+                              requestID: request, allowed: action.choice != .deny)
     }
 
     func stop() {
