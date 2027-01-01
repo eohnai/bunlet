@@ -45,6 +45,7 @@ coverage, read test results and compute the Required result. Build archives are 
   `scripts/tests/test_lint.py` proves that each rule fails on a bad example. [Decision](#decisions)
 - Required accepts skipped Tests and Build only for Docs or Verified. It fails on missing or invalid scope,
   unexpected skips, failures, cancellations, missing results and malformed results.
+- A GitHub ruleset on `main` blocks a merge or a push until Required passes, for administrators too. [Decision](#decisions)
 - No retries, test exclusions, `continue-on-error` or ignored exit codes hide a failure. Missing reports fail the run.
 - Build verifies identity and checksums before running the extracted helper. Its reports must include verification
   and helper results. The verifier checks pet artwork in flat and nested SwiftPM resource bundles.
@@ -56,7 +57,6 @@ coverage, read test results and compute the Required result. Build archives are 
 ## Out of scope
 
 - Signing, notarization and publishing, apart from the release workflow.
-- Branch protection and merge rules in repository settings.
 
 ## Open work
 
@@ -68,17 +68,22 @@ coverage, read test results and compute the Required result. Build archives are 
 - [ ] Run sanitizer checks and repeated tests.
 - [ ] Add secret and dependency scanning.
 - [ ] Check app startup in CI.
-- [ ] Set up repository merge gates for the strict Required result.
 
 - The Settings page renders hold the main actor for 10 to 15 seconds on a CI machine. A test that waits for main-actor
   work needs a limit well above that, such as 60 seconds. It returns as soon as the work is done.
 
 ## Decisions
 
+- **Block changes to `main` until Required passes.** A failed check is no use if it can be ignored. Nobody bypasses the
+  rule, so a GitHub Actions outage means waiting or editing the ruleset. A branch need not be up to date with `main`
+  first, because rerunning CI after each merge costs more than it catches here. (2027-01-01)
 - **Turn on only lint rules that catch real mistakes.** Each rule comes from a past bug or a rule in the
   [Swift guide](../../SWIFT-PRACTICES.md) that nothing checked. SwiftLint's default set is mostly style, and its extra
   errors would hide the important ones. Lint runs in Build because the custom rules need Xcode's SourceKit.
   Formatting stays open. This starts [0015](#decisions). (2027-01-01)
+- **Leave two repeated mistakes without a new check.** Code that only some Swift versions compile is caught by the pinned
+  Xcode, which also builds releases. Late results after a cancel were fixed twice, each with tests. One shared type would
+  rewrite six working files, so wait for a third case. (2027-01-01)
 - **Fail on compiler warnings in CI and `scripts/check.py`.** A warning that passes is easy to miss, and agents copy the
   code that caused it. Everyday builds still allow warnings so unfinished code can run. A new Xcode can add warnings,
   so fix them in the change that updates the pinned version. (2026-12-31)

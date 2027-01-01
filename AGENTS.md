@@ -27,6 +27,8 @@ Run `python3 scripts/check.py` before a pull request. CI runs the same checks.
 | Observe stores through `ObservationLoop` | Lint: `observation_loop` |
 | Use Swift Testing, not XCTest | Lint: `swift_testing` |
 | Give list items an identity from the data | Lint: `stable_list_identity` |
+| Call a method in a closure when it sets a `Binding` | Lint: `binding_setter_closure` |
+| Load packaged files through `AppResourceDirectory` | Lint: `packaged_resources` |
 | Keep `@State` private | Lint: `private_swiftui_state` |
 | No force unwraps outside tests | Lint: `force_unwrapping` |
 | No `try!` or `as!` | Lint: `force_try`, `force_cast` |

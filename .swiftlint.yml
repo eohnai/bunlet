@@ -36,3 +36,16 @@ custom_rules:
     excluded_match_kinds: [comment, doccomment, string]
     message: "A position points to a different item after the list changes. Use an identity from the data, such as id: \\.element.id."
     severity: error
+  binding_setter_closure:
+    name: Method passed as a binding setter
+    regex: '\bBinding\(\s*get:(?:(?!\bset:)[\s\S])*?\bset:(?!\s*\{)'
+    # No excluded_match_kinds: it would skip a binding with a string or a comment inside.
+    message: "Passing a method here has broken the Swift compiler twice. Call it in a closure: set: { model.select($0) }."
+    severity: error
+  packaged_resources:
+    name: Direct Bundle.module
+    regex: '(?<!otherwise: )\bBundle\.module\b|\bbundle:\s*\.module\b'
+    included: ['.*/Sources/.*']
+    excluded_match_kinds: [comment, doccomment, string]
+    message: "A packaged app on another Mac cannot find Bundle.module and crashes. Use AppResourceDirectory.locate(_:in:otherwise:)."
+    severity: error
