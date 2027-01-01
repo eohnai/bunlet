@@ -23,10 +23,11 @@ The OpenCode plugin keeps resumed child grouping and retires approvals at idle w
 
 ## Next
 
-1. Check [OpenCode](specs/sessions/opencode-setup.md#open-work) in a disposable OpenCode 2 setup. Verify reconnect, restart, one-time approval, native and local question answers, multi-select values, handoff, nested sessions, terminal return and removal.
-2. With no pending replies, quit the older build and run `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer bash scripts/run.sh`. Check Claude and Codex approvals, Claude questions, two-session routing and handoff. Verify Grok Build and Antigravity return navigation and native responses.
-3. Check the Holland Lop icon in Finder and the menu bar. Review the [island](specs/notch/session-island.md#open-work), floating monitor, quota bars, pet docking and Settings in light and dark appearance.
-4. Verify [question tool](specs/actions/local-responses.md#open-work) setup and delivery in Codex, Grok Build and Antigravity. Check simultaneous calls, cancellation, native fallback and deadlines.
+1. Fix the [approval row](specs/notch/session-cards.md#open-work). Start with answered requests that stay in the row, then apply the chosen layout.
+2. Check [OpenCode](specs/sessions/opencode-setup.md#open-work) in a disposable OpenCode 2 setup. Verify reconnect, restart, one-time approval, native and local question answers, multi-select values, handoff, nested sessions, terminal return and removal.
+3. In the installed app, check Claude approvals, including **Always allow**, then Claude questions, two-session routing and handoff. Verify Grok Build and Antigravity return navigation and native responses.
+4. Check the Holland Lop icon in Finder and the menu bar. Review the [island](specs/notch/session-island.md#open-work), floating monitor, quota bars, pet docking and Settings in light and dark appearance.
+5. Verify [question tool](specs/actions/local-responses.md#open-work) setup and delivery in Codex, Grok Build and Antigravity. Check simultaneous calls, cancellation, native fallback and deadlines.
 
 ## Blockers
 

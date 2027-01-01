@@ -50,6 +50,11 @@ recent changes with times, tools and running child counts. Right-click for pin a
 
 ## Open work
 
+- [ ] Remove an answered approval from the row once the agent continues or its turn ends. It can stay for about three
+  minutes and still say the agent is waiting. Check that no **Open in** line appears for a request the user just answered.
+- [ ] Apply the [approval row layout](#decisions): align the rabbit with the headline, show the command at 12 points in
+  the primary color above a muted prompt, leave 6 points within a request and 12 between requests, give every button the
+  same height, and shorten the sent status to the choice, for example **Allowed once**.
 - [ ] Open two sessions in one folder and check the short IDs distinguish them.
 - [ ] Finish one turn while another runs and check only the active timer keeps advancing.
 - [ ] Trigger a Claude approval and a Claude question. Check the approval shows one preview line and its buttons, the question
@@ -58,6 +63,10 @@ recent changes with times, tools and running child counts. Right-click for pin a
 
 ## Decisions
 
+- **Align the rabbit with the headline on approval rows.** A centered rabbit drifts away from the agent name as requests
+  make the row taller. Other rows stay centered, including the [question row](#decisions). (2027-01-01)
+- **Keep approval buttons on the left, under the command.** Right-aligned buttons match Mac dialogs, but they sit far from
+  a short command and closer to the trash button. (2027-01-01)
 - **Show the reply preview once.** Selecting a completed session used to repeat its prompt and reply in a
   **Response ready** card below the row. Keep the one-line preview in the row so selection does not resize the panel.
   Click the row to return to the session. (2026-12-15)

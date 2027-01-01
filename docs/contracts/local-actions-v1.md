@@ -106,7 +106,7 @@ PreToolUse/AskUserQuestion and Stop. Codex has one group, for PermissionRequest.
 scope and normal trust flow. Lifecycle installation/removal remains separate. Disconnect
 removes all unchanged owned scopes while preserving unrelated settings/Otty configuration.
 
-Replies have not been checked against real Claude Code and Codex requests
+Claude Code replies have not been checked against real requests
 ([open work](../specs/actions/local-responses.md#open-work)).
 
 ## Guarded setup and consent
