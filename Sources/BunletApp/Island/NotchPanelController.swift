@@ -44,6 +44,7 @@ final class NotchPanelController: NSObject, AppFeatureService, NSWindowDelegate 
     private var shortcutObservation: ObservationLoop<[String]>?
     private var listObservation: ObservationLoop<IslandVisibility.ListState>?
     let hotKeys = HotKeyCenter()
+    var followsMouse = true // False in a verification copy, so a person can keep working during the check.
     private let navigation: TerminalNavigation?
 
     init(sessionStore: SessionStore, usageStore: UsageStore,
@@ -229,8 +230,7 @@ final class NotchPanelController: NSObject, AppFeatureService, NSWindowDelegate 
         running = false
         actions?.setIslandAvailable(false)
         subscriptions.removeAll()
-        if let globalMouseMonitor { NSEvent.removeMonitor(globalMouseMonitor) }
-        if let localMouseMonitor { NSEvent.removeMonitor(localMouseMonitor) }
+        [globalMouseMonitor, localMouseMonitor].compactMap { $0 }.forEach(NSEvent.removeMonitor)
         globalMouseMonitor = nil
         localMouseMonitor = nil
         pointerDown = false
@@ -333,9 +333,9 @@ final class NotchPanelController: NSObject, AppFeatureService, NSWindowDelegate 
         panel.isKeyWindow && panel.firstResponder is NSText
     }
 
-    private func pressedOutsideIfNeeded() {
+    func pressedOutsideIfNeeded() {
         let inside = panel.isVisible && islandContains(NSEvent.mouseLocation)
-        guard !hiddenForPet, IslandDismissal.closesOnPress(expanded: state.expanded, pressInsideIsland: inside) else { return }
+        guard followsMouse, !hiddenForPet, IslandDismissal.closesOnPress(expanded: state.expanded, pressInsideIsland: inside) else { return }
         // The press already moves focus to what was clicked, so focus must not go back to the previous app.
         handleTiming(.outsidePress)
     }
@@ -590,7 +590,7 @@ final class NotchPanelController: NSObject, AppFeatureService, NSWindowDelegate 
 
     private func updateMousePassThrough() {
         guard !pointerDown else { return }
-        if hiddenForPet && state.dockHighlight {
+        if !followsMouse || (hiddenForPet && state.dockHighlight) {
             panel.ignoresMouseEvents = true
             return
         }

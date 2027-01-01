@@ -12,7 +12,7 @@ python3 scripts/verify-app.py
 
 It builds Bunlet, starts a separate copy and opens the island. It lists two fictional sessions, visits all four pages
 and answers one question. It checks the app's state after every step and prints the screenshot folder.
-Your own Bunlet can keep running. Do not click during the run, because a click outside the island closes it.
+Your own Bunlet can keep running, and you can keep using the Mac. The copy ignores the mouse.
 
 ## Behavior
 
@@ -29,7 +29,7 @@ Your own Bunlet can keep running. Do not click during the run, because a click o
 the test preferences. Bunlet exits if either value is unsafe.
 
 The copy keeps its socket, pets and token totals in that folder. It does not install hook launchers, set up agents,
-read quotas, check for updates or register global shortcuts. The scripts compare the file details of your launchers
+read quotas, check for updates, register global shortcuts or respond to the mouse. The scripts compare the file details of your launchers
 and agent hook files before and after the run. They never open those files.
 
 ## Commands and state
@@ -63,6 +63,8 @@ Commands skip the mouse, trackpad and keyboard. Check these on a Mac:
 
 ## Decisions
 
+- **Ignore the mouse in the copy.** A click elsewhere or a pointer leaving the island closes it, so the check could
+  fail while a person used the Mac. Closing on an outside press has its own unit test. (2027-01-01)
 - **Drive the real app instead of a demo view.** Rendering tests cannot show that the socket, stores, window and pages
   work together. The cost is test-only code in the app. (2026-12-29)
 - **Compile the commands into debug builds only.** A shipped app must not accept commands from a file. The scripts
