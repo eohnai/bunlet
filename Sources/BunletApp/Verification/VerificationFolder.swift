@@ -51,7 +51,8 @@ struct VerificationFolder {
     @MainActor var environment: AppEnvironment {
         let defaults = UserDefaults(suiteName: suite) ?? UserDefaults()
         // The fictional question comes from the Codex question tool, which needs consent.
-        defaults.register(defaults: ["agents.codex.answerQuestions": true])
+        // Save it in this suite. Registered defaults are shared by every suite in the process.
+        defaults.set(true, forKey: "agents.codex.answerQuestions")
         let support = url.appendingPathComponent("support", isDirectory: true)
         return AppEnvironment(defaults: defaults, support: support,
                               endpoint: BridgeEndpoint(directory: url.appendingPathComponent("socket").path),

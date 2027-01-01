@@ -28,6 +28,12 @@ struct VerificationTests {
             #expect(environment.tokenStore.path.hasPrefix(path + "/"))
             #expect(environment.tokenFolders.isEmpty)
             #expect(environment.defaults !== UserDefaults.standard)
+            defer { environment.defaults.removePersistentDomain(forName: Self.suite) }
+            // Consent for the fictional question must not reach another set of preferences in this process.
+            let key = "agents.codex.answerQuestions"
+            #expect(environment.defaults.bool(forKey: key))
+            let other = try #require(UserDefaults(suiteName: "bunlet-other-\(UUID().uuidString)"))
+            #expect(other.object(forKey: key) == nil)
         }
     }
 
