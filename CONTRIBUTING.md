@@ -27,7 +27,7 @@ Before you open a pull request, run the same code checks as CI from the reposito
 python3 scripts/check.py
 ```
 
-It checks file sizes, the event contract, the Swift tests and the app build. Compiler warnings fail it. It uses its own
+It checks file sizes, lint rules, the event contract, the Swift tests and the app build. Compiler warnings fail it. It uses its own
 build folder, so your running copy stays in place. `bash scripts/run.sh` still allows warnings while you work.
 
 You can also run each check on its own. Check Swift file and folder sizes with Python 3 and Git.

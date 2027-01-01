@@ -1,0 +1,38 @@
+# Only rules that catch real mistakes here. AGENTS.md lists each rule and the check that enforces it.
+# Run with `python3 scripts/lint.py`. scripts/tests/test_lint.py holds a good and a bad example of each rule.
+included: [Sources, Tests]
+only_rules:
+  - force_cast
+  - force_try
+  - force_unwrapping
+  - private_swiftui_state
+  - blanket_disable_command
+  - superfluous_disable_command
+  - custom_rules
+custom_rules:
+  listener_names_its_thread:
+    name: Notification listener without a thread
+    regex: '\.publisher\(for:(?:(?!\.receive\(on:|\.publisher\(for:)[\s\S])*?(?:\.sink\b|\)\)\s*\{)|\baddObserver\((?:[^()]|\([^()]*\))*?(?:queue:\s*nil|selector:)'
+    # No excluded_match_kinds: it would skip a listener with a string or a comment inside.
+    message: "macOS can post this on a background thread, which crashes main actor code. Add .receive(on: DispatchQueue.main) after the publisher, or pass queue: .main to addObserver."
+    severity: error
+  observation_loop:
+    name: Direct withObservationTracking
+    regex: '\bwithObservationTracking\b'
+    included: ['.*/Sources/.*']
+    excluded: ['.*/ObservationLoop\.swift']
+    excluded_match_kinds: [comment, doccomment, string]
+    message: "withObservationTracking reports only one change. Use ObservationLoop, which keeps observing."
+    severity: error
+  swift_testing:
+    name: XCTest import
+    regex: '\bimport\s+XCTest\b'
+    excluded_match_kinds: [comment, doccomment, string]
+    message: "Use Swift Testing: import Testing, then @Test and #expect."
+    severity: error
+  stable_list_identity:
+    name: List position used as identity
+    regex: '\bForEach\([^\n{]*(?:\.indices\b|id:\s*\\\.offset\b)'
+    excluded_match_kinds: [comment, doccomment, string]
+    message: "A position points to a different item after the list changes. Use an identity from the data, such as id: \\.element.id."
+    severity: error

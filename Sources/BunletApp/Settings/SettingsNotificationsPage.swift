@@ -45,7 +45,8 @@ struct NotificationsSettingsPage: View {
                                  isOn: Binding(get: { focus.enabled }, set: { focus.setEnabled($0) }))
             .disabled(!FocusSharing.supported || focus.requesting)
             .onAppear { focus.refresh() }
-            .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)
+                .receive(on: DispatchQueue.main)) { _ in
                 focus.refresh()
             }
     }
