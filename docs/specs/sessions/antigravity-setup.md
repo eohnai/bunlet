@@ -30,7 +30,8 @@ Bunlet tracks Google Antigravity sessions across the Antigravity 2.0 Desktop App
 
 ## Out of scope
 
-- Interactive local actions (approvals, questions or `Stop`-hook follow-up replies) — Antigravity's `hooks.json` has no `PermissionRequest` or `AskUserQuestion` event.
+- Approvals, native questions and `Stop`-hook follow-up replies. Antigravity's `hooks.json` has no `PermissionRequest` or
+  `AskUserQuestion` event. The optional [`ask_user` tool](../actions/local-responses.md#behavior) can send questions to Bunlet.
 - Local token statistics. [Quota](../usage/antigravity-allowance.md) uses the separate CLI reader.
 - Workspace-level `.agents/hooks.json` edits.
 
