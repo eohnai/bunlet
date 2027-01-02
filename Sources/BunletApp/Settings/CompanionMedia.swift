@@ -15,6 +15,7 @@ enum CompanionAsset: Hashable {
         case .icon(.running): "icon.running"
         case .icon(.completed): "icon.completed"
         case .icon(.attention): "icon.attention"
+        case .icon(.failed): "icon.failed"
         }
     }
 
@@ -40,7 +41,8 @@ enum CompanionAsset: Hashable {
     }
 
     static let icons: [(phase: IslandPhase, title: String)] = [
-        (.idle, "Idle"), (.running, "Working"), (.attention, "Action needed"), (.completed, "Response ready")
+        (.idle, "Idle"), (.running, "Working"), (.attention, "Action needed"), (.completed, "Response ready"),
+        (.failed, "Failed")
     ]
 }
 

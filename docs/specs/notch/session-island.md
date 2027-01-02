@@ -142,6 +142,14 @@ row shown in the panel is selected. With every group collapsed, there is no sele
 
 ## Decisions
 
+- **Tell states apart by the rabbit's eyes and ears, not only by color.** Idle, working and ready used one shape, which
+  is hard to read at a glance or without full color vision. Separate icons per state lost because they would drop the
+  one recognizable silhouette. The cost is that the eyes are small at 20 points. (2027-01-03)
+- **Remove the alert dot.** Its black ring cut into the right ear, so the rabbit looked lopsided. Color and lifted ears
+  already show the state. The lifted-ear rabbit also moved down to stay level with the others. (2027-01-03)
+- **Show a failed turn on the closed island.** It looked the same as a ready response, so the user learned about the error
+  only after opening the island. The red rabbit shows when no session waits or works. It stays until the next prompt or
+  until the session leaves the list. This extends 0030. (2027-01-03)
 - **Remove the keyboard shortcuts.** Bunlet took keys such as `⌃Y` and `⌃N` from every app, so typing elsewhere could
   answer a request. Every two-key choice tested conflicts with text editing, zsh or Apple's standard shortcuts, and
   `⌃⌥` needs three keys. The user does not need shortcuts. The cost is that approvals need the pointer. This removes the
@@ -249,7 +257,8 @@ use Bunlet's Warm Hardware Companion design.
 
 The app icon shows an ivory Holland Lop with blue eyes and a pink nose on pastel blue (`#A8DDF7`). The menu bar and Settings use a monochrome version.
 The closed pill, session rows and empty state use the same silhouette. Idle is ivory, working is blue and response-ready is green.
-The rabbit lifts both ears for attention and lowers its right ear for failure. See [session colors and alerts](session-cards.md).
+A failed turn is red. The rabbit closes its eyes when idle and smiles when a response is ready. It lifts both ears for
+attention and lowers its right ear for failure. See [session colors and alerts](session-cards.md).
 The [desktop pet](../pets/pet.md#decisions) is the animated White Holland Lop.
 
 ### How to review UI changes

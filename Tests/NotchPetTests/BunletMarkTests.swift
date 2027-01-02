@@ -43,6 +43,43 @@ struct BunletMarkTests {
         #expect(try (alpha(86, 90) > 0.5) == (posture == .drooped))
     }
 
+    @Test func theClosedIslandUsesTheFailedRabbit() {
+        #expect(IslandPhaseIcon(phase: .failed, size: 24).kind == .failed)
+        #expect(CompanionAsset.icons.map(\.phase).contains(.failed))
+    }
+
+    /// True where the icon draws something, so color plays no part.
+    private func silhouette(_ kind: IslandPhaseIcon.Kind) throws -> [[Bool]] {
+        let renderer = ImageRenderer(content: IslandPhaseIcon(kind: kind, size: 28, animates: false))
+        renderer.scale = 2
+        let bitmap = NSBitmapImageRep(cgImage: try #require(renderer.cgImage))
+        return (0..<bitmap.pixelsHigh).map { y in
+            (0..<bitmap.pixelsWide).map { x in (bitmap.colorAt(x: x, y: y)?.alphaComponent ?? 0) > 0.5 }
+        }
+    }
+
+    @Test func statesDifferWithoutColor() throws {
+        let marks = try [IslandPhaseIcon.Kind.idle, .running, .attention, .completed, .failed].map(silhouette)
+        for first in marks.indices {
+            for second in marks.indices where second > first {
+                let changed = zip(marks[first].joined(), marks[second].joined()).count { $0 != $1 }
+                #expect(changed >= 12, "States \(first) and \(second) differ by \(changed) pixels")
+            }
+        }
+    }
+
+    /// Lifted ears make the rabbit shorter, so it must move down to stay level with the others.
+    @Test func theAttentionRabbitIsLevelAndWhole() throws {
+        func middle(_ mark: [[Bool]]) throws -> Int {
+            let rows = mark.indices.filter { mark[$0].contains(true) }
+            return try #require(rows.first) + #require(rows.last)
+        }
+        let attention = try silhouette(.attention)
+        #expect(try abs(middle(attention) - middle(silhouette(.running))) <= 2)
+        let uneven = attention.reduce(0) { total, row in total + zip(row, row.reversed()).count { $0 != $1 } }
+        #expect(uneven <= 8, "\(uneven) pixels have no match on the other side")
+    }
+
     @Test func sessionMarksRemainVisibleWithoutAnimation() throws {
         for kind in [IslandPhaseIcon.Kind.idle, .running, .attention, .completed, .failed] {
             let icon = IslandPhaseIcon(kind: kind, size: 24, animates: false)

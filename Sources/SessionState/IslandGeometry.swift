@@ -3,12 +3,13 @@ import Foundation
 
 /// Dominant state shown by the closed island.
 public enum IslandPhase: Equatable, Sendable {
-    case idle, running, attention, completed
+    case idle, running, attention, failed, completed
 
-    /// Attention wins over running, which wins over completed. Idle and ended sessions add no phase.
+    /// Attention wins over running, then failed, then completed. Idle and ended sessions add no phase.
     public static func dominant(_ sessions: [SessionSnapshot]) -> IslandPhase {
         if sessions.contains(where: { $0.status == .approvalNeeded || $0.status == .questionNeeded }) { return .attention }
         if sessions.contains(where: { $0.status == .working }) { return .running }
+        if sessions.contains(where: { $0.status == .responseReady && $0.turnFailed }) { return .failed }
         if sessions.contains(where: { $0.status == .responseReady }) { return .completed }
         return .idle
     }
@@ -113,7 +114,7 @@ public enum IslandGeometry {
         } else {
             switch phase {
             case .attention: extra = 108
-            case .completed: extra = 112
+            case .completed, .failed: extra = 112
             case .running, .idle: extra = 100
             }
         }

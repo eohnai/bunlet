@@ -9,12 +9,22 @@ struct BunletMarkShape: Shape {
         case drooped
     }
 
+    /// The eyes tell states apart without color.
+    enum Eyes: Equatable {
+        case open
+        case closed
+        case smiling
+    }
+
     var posture: Posture = .calm
+    var eyes: Eyes = .open
 
     func path(in rect: CGRect) -> Path {
         let unit = min(rect.width, rect.height) / 100
+        // Lifted ears make the rabbit shorter, so move it down to stay level with the other states.
+        let drop: CGFloat = posture == .perked ? 4 : 0
         func point(_ x: CGFloat, _ y: CGFloat) -> CGPoint {
-            CGPoint(x: rect.midX + (x - 50) * unit, y: rect.midY + (y - 50) * unit)
+            CGPoint(x: rect.midX + (x - 50) * unit, y: rect.midY + (y + drop - 50) * unit)
         }
 
         // Lift both ears for attention. Lower the right ear after a failed turn.
@@ -34,20 +44,35 @@ struct BunletMarkShape: Shape {
         path.closeSubpath()
 
         // Even-odd fill leaves the eyes clear on any background.
-        for x: CGFloat in [32, 58] {
-            path.addEllipse(in: CGRect(origin: point(x, 45), size: CGSize(width: 10 * unit, height: 12 * unit)))
+        for x: CGFloat in [37, 63] {
+            switch eyes {
+            case .open:
+                path.addEllipse(in: CGRect(origin: point(x - 5, 45), size: CGSize(width: 10 * unit, height: 12 * unit)))
+            case .closed:
+                path.addPath(curvedEye(from: point(x - 5, 50), to: point(x + 5, 50), control: point(x, 58), width: 5 * unit))
+            case .smiling:
+                path.addPath(curvedEye(from: point(x - 5, 54), to: point(x + 5, 54), control: point(x, 44), width: 5 * unit))
+            }
         }
         return path
+    }
+
+    private func curvedEye(from start: CGPoint, to end: CGPoint, control: CGPoint, width: CGFloat) -> Path {
+        var line = Path()
+        line.move(to: start)
+        line.addQuadCurve(to: end, control: control)
+        return line.strokedPath(StrokeStyle(lineWidth: width, lineCap: .round))
     }
 }
 
 struct BunletMarkView: View {
     let color: Color
     var posture: BunletMarkShape.Posture = .calm
+    var eyes: BunletMarkShape.Eyes = .open
     var size: CGFloat = 18
 
     var body: some View {
-        BunletMarkShape(posture: posture)
+        BunletMarkShape(posture: posture, eyes: eyes)
             .fill(color, style: FillStyle(eoFill: true))
             .frame(width: size, height: size)
             .accessibilityHidden(true)
