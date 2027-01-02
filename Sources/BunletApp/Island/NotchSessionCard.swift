@@ -20,9 +20,6 @@ struct NotchSessionCard: View {
     var onRemove: (() -> Void)? = nil
     let onToggleDetails: () -> Void
     var actions: LocalActionController? = nil
-    var settings: BunletSettings? = nil
-    /// The approval the island's shortcuts answer. Only that approval shows keycaps.
-    var shortcutTarget: UUID? = nil
     var onQuestion: ((UUID) -> Void)?
     @State private var hovering = false
     @State private var workspace: SessionWorkspace?
@@ -79,8 +76,7 @@ struct NotchSessionCard: View {
                         // Outside the header so clicking a button never returns to the session.
                         VStack(alignment: .leading, spacing: 8) {
                             ForEach(requests.approvals) { action in
-                                LocalActionView(snapshot: action, controller: actions, settings: settings,
-                                                isShortcutTarget: action.id == shortcutTarget, onOpen: onJump)
+                                LocalActionView(snapshot: action, controller: actions, onOpen: onJump)
                             }
                         }
                         .padding(.top, 8)

@@ -73,7 +73,7 @@ never held open. Bunlet never types into a terminal pane.
 
 ## Requirements
 
-- Nothing is sent without an explicit click or shortcut.
+- Nothing is sent without an explicit click, or a key pressed in the focused question form.
 - A native request with a missing tool-use ID needs exactly one matching event. Competing or already-answered requests are
   unavailable.
 - Helper receipt, agent acceptance and the request being resolved are reported separately. Uncertain delivery is never
@@ -117,7 +117,7 @@ never held open. Bunlet never types into a terminal pane.
 - **Share the Claude Code editor with OpenCode.** Keep paging, drafts, focus, reminders and handoff consistent. Require independent consent and leave incompatible forms intact in OpenCode. This extends the [original plugin scope](../sessions/opencode-setup.md#decisions). (2026-12-16)
 - **Keep form values in the plugin.** A label may differ from its provider value or contain commas. Pass selected labels as a list and recheck the live field bindings before replying. (2026-12-16)
 
-- **Use one approval workflow across providers.** Keep the settings location, request row, shortcut target and return action consistent. Show each decision only where it has the same effect. (2026-12-16)
+- **Use one approval workflow across providers.** Keep the settings location, request row and return action consistent. Show each decision only where it has the same effect. (2026-12-16)
 - **Allow once for OpenCode.** [Reject](https://opencode.ai/docs/permissions/) can reject other pending permissions in the session. Leave it in OpenCode so a click on one row can affect only that request. This replaces the [observation-only limit](../sessions/opencode-setup.md#decisions) for verified permissions. (2026-12-16)
 
 - **Keep question waiting bounded and quiet.** Claude cannot show its own prompt while the hook waits.

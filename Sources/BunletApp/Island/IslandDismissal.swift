@@ -1,4 +1,4 @@
-/// When the open island closes without a direct command. Escape, the toggle shortcut and clicking the pill are separate.
+/// When the open island closes without a direct command. Escape and clicking the pill are separate.
 enum IslandDismissal {
     /// Any press outside the island's shape closes it, whatever the hover setting, and also while typing.
     /// Unsent reply text stays in its draft.

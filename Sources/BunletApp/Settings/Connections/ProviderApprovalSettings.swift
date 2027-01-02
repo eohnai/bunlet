@@ -56,7 +56,12 @@ extension ProviderSetupView {
                 ForEach(localActions.store.snapshots.filter { $0.offer.provider == agent && $0.offer.kind == .permission }) { action in
                     VStack(alignment: .leading, spacing: 4) {
                         Text("Session: " + action.offer.sessionID).font(.caption).textSelection(.enabled)
+                        // The approval row uses the island's light text, so it needs the island's black in both appearances.
                         LocalActionView(snapshot: action, controller: localActions)
+                            .padding(10)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .background(.black, in: RoundedRectangle(cornerRadius: 8))
+                            .environment(\.colorScheme, .dark)
                     }
                 }
             }

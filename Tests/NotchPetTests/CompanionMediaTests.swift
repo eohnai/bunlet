@@ -57,18 +57,4 @@ struct CompanionMediaTests {
         try next.reset(asset)
         #expect(!next.hasCustomSound(.taskComplete))
     }
-
-    @Test func petShortcutStartsUnboundAndRespectsConflicts() throws {
-        let fixture = try Fixture()
-        defer { fixture.cleanUp() }
-        let settings = BunletSettings(defaults: fixture.defaults)
-        #expect(!settings.isShortcutOn(.togglePet))
-        settings.setKey(.i, for: .togglePet)
-        #expect(settings.shortcutConflicts == [.togglePet, .toggleIsland])
-        settings.setKey(.p, for: .togglePet)
-        #expect(settings.shortcutConflicts.isEmpty)
-        #expect(BunletSettings(defaults: fixture.defaults).label(for: .togglePet) == "⌃P")
-        settings.restoreDefaultShortcuts()
-        #expect(!settings.isShortcutOn(.togglePet))
-    }
 }

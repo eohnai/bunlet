@@ -11,7 +11,7 @@ struct AppEnvironment {
     let endpoint: BridgeEndpoint
     let tokenStore: URL
     let tokenFolders: [Agent: URL]
-    /// Covers hook launchers, agent setup, quota reads, warnings, updates and global shortcuts.
+    /// Covers hook launchers, agent setup, quota reads, warnings and updates.
     let usesPersonalSetup: Bool
 
     static let current: AppEnvironment = {

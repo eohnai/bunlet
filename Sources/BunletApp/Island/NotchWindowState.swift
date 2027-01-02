@@ -38,6 +38,13 @@ final class NotchWindowState {
         return page == .sessions
     }
 
+    /// An alert selects its session, unless the open island already shows a selected request that still waits.
+    func select(alerted key: SessionKey, in rows: [SessionSnapshot]) {
+        let reading = expanded && rows.contains { $0.key == selectedSession && IslandPhase.dominant([$0]) == .attention }
+        guard !reading, rows.contains(where: { $0.key == key }) else { return }
+        selectedSession = key
+    }
+
     func position(at time: TimeInterval) -> CGFloat {
         if reducePageMotion { return CGFloat(page.rawValue) }
         return dragPosition ?? settling?.position(at: time) ?? CGFloat(page.rawValue)

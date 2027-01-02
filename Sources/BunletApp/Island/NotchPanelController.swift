@@ -21,7 +21,6 @@ final class NotchPanelController: NSObject, AppFeatureService, NSWindowDelegate 
     private var pointerDown = false
     private var pointerInside = false
     private var pillDragStart: NSPoint?
-    var onTogglePet: (() -> Void)?
     /// Returns true when a pet took over the drag; the island then hides for the pet.
     private let onPillDragOut: () -> Bool
     private var timing = IslandTiming()
@@ -31,8 +30,9 @@ final class NotchPanelController: NSObject, AppFeatureService, NSWindowDelegate 
     private var startedAtNs: UInt64 = 0
     private var visibility = IslandVisibility.unavailable
     private var revealedByHover = false
-    /// True while the open island was opened by an alert rather than by the user. Only such an island closes on a reminder.
-    private var openedByAlert = false
+    /// Set while the open island was opened by an alert rather than by the user. Only such an island closes on a reminder.
+    private var alertOpenedAt: ContinuousClock.Instant?
+    private var openedByAlert: Bool { alertOpenedAt != nil }
     private var questionObservation: ObservationLoop<[UUID]>?
     private var activityObservation: ObservationLoop<UInt64?>?
     private var notificationObservation: ObservationLoop<[SessionSnapshot]>?
@@ -41,11 +41,8 @@ final class NotchPanelController: NSObject, AppFeatureService, NSWindowDelegate 
     private let actions: LocalActionController?
     private let settings: BunletSettings
     private var settingsObservation: ObservationLoop<[String]>?
-    private var shortcutObservation: ObservationLoop<[String]>?
     private var listObservation: ObservationLoop<IslandVisibility.ListState>?
-    let hotKeys = HotKeyCenter()
     var followsMouse = true // False in a verification copy, so a person can keep working during the check.
-    private let navigation: TerminalNavigation?
 
     init(sessionStore: SessionStore, usageStore: UsageStore,
          features: FeatureSettingsModel, onOpenFeatures: @escaping () -> Void,
@@ -55,7 +52,6 @@ final class NotchPanelController: NSObject, AppFeatureService, NSWindowDelegate 
          onPillDragOut: @escaping () -> Bool = { false }) {
         self.sessionStore = sessionStore
         self.settings = settings
-        self.navigation = navigation
         self.onPillDragOut = onPillDragOut
         self.actions = actions
         panel = ActionNotchPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel],
@@ -156,6 +152,7 @@ final class NotchPanelController: NSObject, AppFeatureService, NSWindowDelegate 
                     // A press in Settings, the pet or the menu bar item is outside the island.
                     self.pressedOutsideIfNeeded()
                 case .leftMouseDown where event.window === self.panel:
+                    if IslandAutoOpen.ignoresPress(sinceAlertOpened: self.alertOpenedAt?.duration(to: .now)) { return true }
                     self.pointerDown = true
                     // Pressing the closed pill arms the drag-out gesture and cancels hover-open.
                     if !self.state.expanded, self.pointerInside {
@@ -207,10 +204,6 @@ final class NotchPanelController: NSObject, AppFeatureService, NSWindowDelegate 
                     if self.settings.islandDisplay == .automatic { self.recover() }
                 }
             }.store(in: &subscriptions)
-        shortcutObservation = Self.observeShortcutInputs(settings: settings, actions: actions,
-                                                         sessions: sessionStore, windowState: state) { [weak self] in
-            self?.updateHotKeys()
-        }
         // Removing a row changes the list without changing the store.
         listObservation = Self.observeList(settings: settings, sessions: sessionStore) { [weak self] in
             self?.updateVisibility()
@@ -243,11 +236,8 @@ final class NotchPanelController: NSObject, AppFeatureService, NSWindowDelegate 
         activityObservation = nil
         settingsObservation?.cancel()
         settingsObservation = nil
-        shortcutObservation?.cancel()
-        shortcutObservation = nil
         listObservation?.cancel()
         listObservation = nil
-        hotKeys.unregisterAll()
         cancelTimers()
         state.pillPullDistance = 0
         state.dockHighlight = false
@@ -282,7 +272,6 @@ final class NotchPanelController: NSObject, AppFeatureService, NSWindowDelegate 
         }
         scheduleIdleCheck()
         updateVisibility()
-        updateHotKeys()
     }
 
     /// Shows a calm return-target cue at the notch while the user drags the pet back to dock.
@@ -317,13 +306,11 @@ final class NotchPanelController: NSObject, AppFeatureService, NSWindowDelegate 
 
     func windowDidBecomeKey(_ notification: Notification) {
         state.hasKeyboardFocus = true
-        updateHotKeys()
     }
 
     func windowDidResignKey(_ notification: Notification) {
         state.hasKeyboardFocus = false
         panel.previous = nil
-        updateHotKeys()
         // The pointer may have left while a text field was being edited. Nothing else rechecks it.
         handleTiming(.recheckLeave)
     }
@@ -437,77 +424,20 @@ final class NotchPanelController: NSObject, AppFeatureService, NSWindowDelegate 
         updateMousePassThrough()
     }
 
-    func setExpanded(_ expanded: Bool, restoreFocus: Bool = true) {
+    func setExpanded(_ expanded: Bool, restoreFocus: Bool = true, byAlert: Bool = false) {
         // Opening an island that an alert already opened keeps it open, and makes it the user's.
-        openedByAlert = false
+        alertOpenedAt = byAlert ? .now : nil
         handleTiming(.cancel(.reminder))
         guard state.expanded != expanded else { return }
         handleTiming(.cancel(.hover))
         state.setExpanded(expanded)
         if !expanded { endInput(restore: restoreFocus) }
         updateVisibility()
-        updateHotKeys()
     }
 
     static func observeList(settings: BunletSettings, sessions: SessionStore,
                             onChange: @escaping @MainActor () -> Void) -> ObservationLoop<IslandVisibility.ListState> {
         ObservationLoop({ IslandVisibility.ListState(settings.visibleSessions(sessions.sessions)) }) { _ in onChange() }
-    }
-
-    // MARK: Shortcuts (decision 0021)
-
-    /// ⌃I works everywhere. Panel keys exist only while the panel is open, and ⌃Y/⌃N only while
-    /// a permission can be answered here, so they don't take keys from the terminal the rest of the time.
-    private func updateHotKeys() {
-        hotKeys.unregisterAll()
-        let live = running && !sleeping
-        let open = live && !hiddenForPet && state.expanded
-        bind(.toggleIsland, when: live) { [weak self] in self?.toggleIsland() }
-        if let onTogglePet { bind(.togglePet, when: live, action: onTogglePet) }
-        guard !state.answering else { return }
-        bind(.collapse, when: open && !state.hasKeyboardFocus) { [weak self] in self?.setExpanded(false) }
-        guard state.sessionsActive else { return }
-        let answerable = open && availablePermission != nil
-        bind(.approve, when: answerable) { [weak self] in self?.answerPermission(.approveOnce) }
-        bind(.deny, when: answerable && availablePermission?.offer.canDeny == true) { [weak self] in self?.answerPermission(.deny) }
-        bind(.allowAlways, when: answerable && availablePermission?.offer.canAllowAlways == true) { [weak self] in
-            self?.answerPermission(.allowAlways)
-        }
-        bind(.jump, when: open && navigation != nil && !panelRows.isEmpty) { [weak self] in self?.jumpToFocusedSession() }
-        bind(.switchSession, when: open && panelRows.count > 1) { [weak self] in self?.focusNextSession() }
-    }
-
-    private func bind(_ shortcut: BunletSettings.Shortcut, when active: Bool, action: @escaping () -> Void) {
-        guard active, settings.isShortcutOn(shortcut), !settings.shortcutConflicts.contains(shortcut),
-              let key = settings.key(for: shortcut) else { return }
-        let modifiers = key.usesModifier ? settings.shortcutModifier.carbonFlag : 0
-        hotKeys.register(HotKeyCenter.Key(code: key.code, modifiers: modifiers), action: action)
-    }
-
-    private func focusNextSession() {
-        guard state.sessionsActive else { return }
-        let list = state.sessionList(visibleSessions, settings: settings)
-        state.selectedSession = list.next(after: state.selectedSession)
-    }
-
-    private func toggleIsland() {
-        if state.expanded && !hiddenForPet { setExpanded(false) } else { openSessions() }
-    }
-
-    private var availablePermission: ActionSnapshot? {
-        Self.answerablePermission(actions?.store.snapshots ?? [], visible: panelRows, selected: state.selectedSession)
-    }
-
-    private func answerPermission(_ choice: ActionChoice) {
-        guard state.sessionsActive, let actions, let request = availablePermission else { return }
-        actions.send(request.id, choice: choice)
-    }
-
-    private func jumpToFocusedSession() {
-        guard state.sessionsActive, let navigation else { return }
-        let key = state.sessionList(visibleSessions, settings: settings).selection(state.selectedSession)
-        guard let key, navigation.jump(to: key) else { return }
-        setExpanded(false)
     }
 
     private func cancelTimers() {
@@ -569,11 +499,8 @@ final class NotchPanelController: NSObject, AppFeatureService, NSWindowDelegate 
                                         frontmostBundleID: NSWorkspace.shared.frontmostApplication?.bundleIdentifier)
         else { return }
         guard state.prepareForAlert(notification) else { return }
-        if panelRows.contains(where: { $0.key == notification.key }) { state.selectedSession = notification.key }
-        if !state.expanded {
-            setExpanded(true)
-            openedByAlert = true
-        }
+        state.select(alerted: notification.key, in: panelRows)
+        if !state.expanded { setExpanded(true, byAlert: true) }
         handleTiming(.alertShown(openedByAlert: openedByAlert,
                                  answerable: !reminder && notification.isAnswerable(in: actions?.store.snapshots ?? []),
                                  reminder: .seconds(settings.reminderSeconds)))

@@ -7,7 +7,7 @@ import Testing
 @testable import NotchPet
 @testable import SessionState
 
-/// The approval row: which approval the shortcuts answer, what the row shows after a click, and the default for
+/// The approval row: what an alert selects, what the row shows after a click, and the default for
 /// local responses. Fictional data only.
 @MainActor
 struct ApprovalRowTests {
@@ -17,19 +17,22 @@ struct ApprovalRowTests {
         ])
     }
 
-    @Test func shortcutsAnswerTheSelectedRowElseTheFirst() throws {
+    @Test func anAlertLeavesTheSelectionOnARequestBeingRead() {
         let first = pending("a"), second = pending("b")
-        let (storeA, offerA) = try SessionRowTests.approvalStore(for: first)
-        let (storeB, offerB) = try SessionRowTests.approvalStore(for: second)
-        let offers = storeA.snapshots + storeB.snapshots
-        let visible = [first, second]
-        #expect(NotchPanelController.answerablePermission(offers, visible: visible)?.id == offerA.id)
-        #expect(NotchPanelController.answerablePermission(offers, visible: visible, selected: second.key)?.id == offerB.id)
-        // A selected row without an approval falls back to the first one on the island.
-        let idle = SessionRowTests.session("c", kind: .approvalNeeded, pending: [])
-        #expect(NotchPanelController.answerablePermission(offers, visible: visible + [idle], selected: idle.key)?.id == offerA.id)
-        // A selection that is not visible never redirects the shortcut.
-        #expect(NotchPanelController.answerablePermission(offers, visible: [first], selected: second.key)?.id == offerA.id)
+        let state = NotchWindowState()
+        state.selectedSession = first.key
+        // The closed island shows nothing to read, so it opens on the alert.
+        state.select(alerted: second.key, in: [first, second])
+        #expect(state.selectedSession == second.key)
+        state.setExpanded(true)
+        state.select(alerted: first.key, in: [first, second])
+        #expect(state.selectedSession == second.key)
+        // Once the selected request closes, the next alert can move the selection.
+        state.select(alerted: first.key, in: [first])
+        #expect(state.selectedSession == first.key)
+        // A session outside the list is never selected.
+        state.select(alerted: pending("hidden").key, in: [second])
+        #expect(state.selectedSession == first.key)
     }
 
     @Test func rowsShowOnlyApprovalsStillInPlay() throws {

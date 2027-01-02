@@ -62,12 +62,6 @@ struct VerificationTests {
         }
     }
 
-    @Test func aDisabledHotKeyCenterTakesNoShortcut() {
-        let center = HotKeyCenter()
-        center.isEnabled = false
-        #expect(!center.register(.controlI) {})
-    }
-
     @Test(arguments: [true, false])
     func onlyAnIslandThatFollowsTheMouseClosesOnAnOutsidePress(followsMouse: Bool) throws {
         let suite = "bunlet-outside-press-\(UUID().uuidString)"

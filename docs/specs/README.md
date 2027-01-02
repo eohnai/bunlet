@@ -29,7 +29,7 @@ Keep a change and its own tests together under Implementation. Put independent c
 
 ## Notch
 
-- [Session island](notch/session-island.md) covers opening and hiding the island, project grouping and shortcut targets.
+- [Session island](notch/session-island.md) covers opening and hiding the island, project grouping and selection.
 - [Notifications](notch/attention.md) covers snoozing, alert rules and system Focus.
 - [Builds and reviews](notch/developer-status.md) describes developer status in Statistics.
 - [Session rows](notch/session-cards.md) describes agent badges and host details, prompt timers, previews and requests inside the row.

@@ -61,9 +61,6 @@ final class BunletSettings {
     var hoverOpenDelay: Duration { .milliseconds(Int((hoverDelay * 1_000).rounded())) }
     var sessionCleanupMinutes: Int { didSet { defaults.set(sessionCleanupMinutes, forKey: Key.sessionCleanup) } }
     var usageValue: UsageValue { didSet { defaults.set(usageValue.rawValue, forKey: Key.usageValue) } }
-    var shortcutModifier: ShortcutModifier { didSet { defaults.set(shortcutModifier.rawValue, forKey: Key.shortcutModifier) } }
-    private(set) var shortcutKeys: [Shortcut: ShortcutKey?]
-    private(set) var enabledShortcuts: Set<Shortcut>
     private(set) var launchAtLogin = false
     private(set) var launchAtLoginIssue: String?
 
@@ -97,8 +94,6 @@ final class BunletSettings {
         let volume = defaults.object(forKey: Key.soundVolume) as? Double ?? 0.7
         soundVolume = (0...1).contains(volume) ? volume : 0.7
         soundEvents = Self.loadSoundEvents(defaults)
-        enabledShortcuts = Set((defaults.stringArray(forKey: Key.shortcuts) ?? Shortcut.allCases.filter { $0.defaultKey != nil }.map(\.rawValue))
-            .compactMap(Shortcut.init(rawValue:)))
         hideWhenFullscreen = bool(Key.hideFullscreen, true)
         alwaysHide = bool(Key.alwaysHide, false)
         hideWhenNoSessions = bool(Key.hideWhenNoSessions, false)
@@ -114,17 +109,6 @@ final class BunletSettings {
         let cleanup = defaults.integer(forKey: Key.sessionCleanup)
         sessionCleanupMinutes = Self.sessionCleanupChoices.contains(cleanup) ? cleanup : 10_080
         usageValue = defaults.string(forKey: Key.usageValue).flatMap(UsageValue.init(rawValue:)) ?? .remaining
-        shortcutModifier = defaults.string(forKey: Key.shortcutModifier).flatMap(ShortcutModifier.init(rawValue:)) ?? .control
-        let stored = defaults.dictionary(forKey: Key.shortcutKeys) as? [String: String] ?? [:]
-        var keys: [Shortcut: ShortcutKey?] = [:]
-        for shortcut in Shortcut.allCases {
-            if let raw = stored[shortcut.rawValue] {
-                keys[shortcut] = raw.isEmpty ? .some(nil) : ShortcutKey(rawValue: raw).map { .some($0) } ?? .some(shortcut.defaultKey)
-            } else {
-                keys[shortcut] = .some(shortcut.defaultKey)
-            }
-        }
-        shortcutKeys = keys
         refreshLaunchAtLogin()
     }
 
@@ -173,44 +157,6 @@ final class BunletSettings {
         defaults.set(SoundEvent.allCases.map(\.rawValue), forKey: Key.soundEventsKnown)
     }
 
-    func isShortcutOn(_ shortcut: Shortcut) -> Bool { enabledShortcuts.contains(shortcut) && key(for: shortcut) != nil }
-
-    func key(for shortcut: Shortcut) -> ShortcutKey? { shortcutKeys[shortcut] ?? shortcut.defaultKey }
-
-    func label(for shortcut: Shortcut) -> String {
-        key(for: shortcut).map { ShortcutRules.label($0, modifier: shortcutModifier) } ?? "Not set"
-    }
-
-    /// Shortcuts that currently share a key with another enabled shortcut.
-    var shortcutConflicts: Set<Shortcut> {
-        ShortcutRules.conflicts(Dictionary(uniqueKeysWithValues: Shortcut.allCases.map { shortcut in
-            (shortcut, isShortcutOn(shortcut) ? key(for: shortcut) : nil)
-        }))
-    }
-
-    func setShortcut(_ shortcut: Shortcut, on: Bool) {
-        if on { enabledShortcuts.insert(shortcut) } else { enabledShortcuts.remove(shortcut) }
-        defaults.set(Shortcut.allCases.filter(enabledShortcuts.contains).map(\.rawValue), forKey: Key.shortcuts)
-    }
-
-    func setKey(_ key: ShortcutKey?, for shortcut: Shortcut) {
-        shortcutKeys[shortcut] = .some(key)
-        var stored = defaults.dictionary(forKey: Key.shortcutKeys) as? [String: String] ?? [:]
-        stored[shortcut.rawValue] = key?.rawValue ?? ""
-        defaults.set(stored, forKey: Key.shortcutKeys)
-        if key != nil { setShortcut(shortcut, on: true) }
-    }
-
-    func restoreDefaultShortcuts() {
-        enabledShortcuts = Set(Shortcut.allCases.filter { $0.defaultKey != nil })
-        var defaultKeys: [Shortcut: ShortcutKey?] = [:]
-        for shortcut in Shortcut.allCases { defaultKeys[shortcut] = .some(shortcut.defaultKey) }
-        shortcutKeys = defaultKeys
-        shortcutModifier = .control
-        defaults.removeObject(forKey: Key.shortcuts)
-        defaults.removeObject(forKey: Key.shortcutKeys)
-    }
-
     /// Plays the event's sound if sounds and that event are on.
     func play(_ event: SoundEvent) {
         guard soundEnabled, soundEvents.contains(event) else { return }
@@ -257,9 +203,6 @@ final class BunletSettings {
         static let soundVolume = "sound.volume"
         static let soundEvents = "sound.events"
         static let soundEventsKnown = "sound.events.known"
-        static let shortcuts = "shortcuts.enabled"
-        static let shortcutKeys = "shortcuts.keys"
-        static let shortcutModifier = "shortcuts.modifier"
         static let hideFullscreen = "island.hideWhenFullscreen"
         static let alwaysHide = "island.alwaysHide"
         static let hideWhenNoSessions = "island.hideWhenNoSessions"

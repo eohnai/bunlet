@@ -216,6 +216,14 @@ public enum IslandAutoOpen {
         "com.microsoft.VSCode", "com.todesktop.230313mzl4w4u92", "com.google.antigravity"
     ]
 
+    /// The user may already be pressing what the island just covered, so a press this soon must not reach a button.
+    public static let pressDelay: Duration = .milliseconds(400)
+
+    /// Nil when the user opened the island.
+    public static func ignoresPress(sinceAlertOpened elapsed: Duration?) -> Bool {
+        elapsed.map { $0 < pressDelay } ?? false
+    }
+
     /// `sessions` are the listed sessions after the notification's change.
     public static func shouldOpen(_ notification: IslandNotification, sessions: [SessionSnapshot],
                                   expandOnActionNeeded: Bool, expandOnSessionEnd: Bool,

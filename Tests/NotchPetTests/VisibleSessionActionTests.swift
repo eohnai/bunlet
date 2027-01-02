@@ -6,7 +6,7 @@ import Usage
 @testable import HookReplies
 @testable import NotchPet
 
-/// Shortcuts, selection and hiding follow the rows the island lists, not every session in the store.
+/// Selection and hiding follow the rows the island lists, not every session in the store.
 @MainActor
 struct VisibleSessionActionTests {
     @Test func projectsUseTheWholePathAndFlatModeKeepsTheOriginalOrder() throws {
@@ -28,13 +28,12 @@ struct VisibleSessionActionTests {
         #expect(flat.rows.map(\.key.sessionID) == ["a", "b", "c", "d"])
     }
 
-    @Test func collapsingChangesKeyboardTargetsButKeepsSessionsListed() async throws {
+    @Test func collapsingMovesTheSelectionButKeepsSessionsListed() async throws {
         let fixture = try Fixture()
         defer { fixture.cleanUp() }
         for id in ["a", "b"] {
             try fixture.apply("UserPromptSubmit", to: id, path: "/projects/" + id)
             try fixture.apply("PermissionRequest", to: id, tool: "Bash")
-            try fixture.offerPermission(for: id)
         }
 
         let state = NotchWindowState()
@@ -42,30 +41,17 @@ struct VisibleSessionActionTests {
         let host = fixture.host(state)
         try await settle(host)
         let list = { state.sessionList(fixture.visible, settings: fixture.settings) }
-        let controller = LocalActionController(store: fixture.actions, sessions: fixture.sessions)
-        var targets: [String?] = []
-        let loop = NotchPanelController.observeShortcutInputs(settings: fixture.settings, actions: controller,
-                                                              sessions: fixture.sessions, windowState: state) {
-            targets.append(NotchPanelController.answerablePermission(fixture.actions.snapshots,
-                                                                     visible: list().rows)?.offer.sessionID)
-        }
-        defer { loop.cancel() }
-        #expect(list().next(after: state.selectedSession)?.sessionID == "b")
         state.toggleProject(.project("/projects/a"))
         try await settle(host)
         #expect(state.selectedSession?.sessionID == "b")
-        #expect(list().next(after: state.selectedSession)?.sessionID == "b")
         state.toggleProject(.project("/projects/b"))
         try await settle(host)
         #expect(state.selectedSession == nil)
-        #expect(list().next(after: nil) == nil)
         #expect(list().sections.map(\.sessions.count) == [1, 1])
         #expect(!IslandVisibility.ListState(fixture.visible).isEmpty)
-        #expect(targets == ["a", "b", nil])
 
         fixture.settings.sessionGrouping = .flat
         try await settle(host)
-        #expect(targets.last == "a")
         #expect(list().rows.count == 2)
         fixture.settings.sessionGrouping = .project
         try await settle(host)
@@ -97,34 +83,6 @@ struct VisibleSessionActionTests {
         try fixture.apply("SessionEnd", to: "quiet")
         state.updateCollapsedProjects(previous: waiting, listed: fixture.visible)
         #expect(state.collapsedProjects.isEmpty)
-    }
-
-    @Test func approveNeverTargetsARemovedRow() async throws {
-        let fixture = try Fixture()
-        defer { fixture.cleanUp() }
-        for session in ["a", "b"] {
-            try fixture.apply("UserPromptSubmit", to: session)
-            try fixture.apply("PermissionRequest", to: session, tool: "Bash")
-            try fixture.offerPermission(for: session)
-        }
-        #expect(fixture.target == "a")
-
-        var targets: [String?] = []
-        let controller = LocalActionController(store: fixture.actions, sessions: fixture.sessions)
-        let loop = NotchPanelController.observeShortcutInputs(settings: fixture.settings, actions: controller,
-                                                              sessions: fixture.sessions,
-                                                              windowState: NotchWindowState()) {
-            targets.append(fixture.target)
-        }
-        defer { loop.cancel() }
-
-        try fixture.remove("a")
-        try await settle()
-        // The removed row's request stays open; only the shortcut stops reaching it.
-        #expect(fixture.actions.snapshots.allSatisfy { $0.phase == .available })
-        try fixture.remove("b")
-        try await settle()
-        #expect(targets == ["a", "b", nil])
     }
 
     @Test func endingOrRemovingTheLastRowEmptiesTheIsland() async throws {
@@ -248,10 +206,6 @@ struct VisibleSessionActionTests {
         func cleanUp() { defaults.removePersistentDomain(forName: suite) }
 
         var visible: [SessionSnapshot] { settings.visibleSessions(sessions.sessions) }
-        var target: String? {
-            NotchPanelController.answerablePermission(actions.snapshots, visible: visible)?.offer.sessionID
-        }
-
         func apply(_ hook: String, to session: String, tool: String? = nil, reply: String? = nil,
                    path: String? = nil, toolID: String = "call") throws {
             var fields: [String: Any] = ["version": 1, "event_id": UUID().uuidString.lowercased(), "agent": "claude",
@@ -268,15 +222,6 @@ struct VisibleSessionActionTests {
                                                              receiptWallMs: nowMs,
                                                              receiptMonotonicNs: DispatchTime.now().uptimeNanoseconds))
             #expect(result == (hook == "SessionEnd" ? .ended : .applied))
-        }
-
-        func offerPermission(for session: String) throws {
-            let offer = ActionOffer(version: 1, id: UUID(), provider: .claude, sessionID: session, turnID: "turn",
-                                    toolUseID: "call", toolName: "Bash", kind: .permission, capturedAtMs: nowMs,
-                                    input: Data(#"{"command":"ls"}"#.utf8), questions: [])
-            let nowNs = DispatchTime.now().uptimeNanoseconds
-            #expect(actions.receive(offer, link: UUID(), nowMs: nowMs, nowNs: nowNs))
-            #expect(actions.reconcile(sessions: sessions.sessions, providers: [.claude], nowNs: nowNs).isEmpty)
         }
 
         func remove(_ session: String) throws {

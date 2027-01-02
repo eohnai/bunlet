@@ -37,7 +37,7 @@ Leave the Statistics sampling switch unchanged. Show "Measuring…" during start
 - Reverse from the current position and speed. With Reduce Motion, change pages without sliding or bouncing.
 - Highlight on press. Activate on release inside the control. Support Tab and Space.
   Left and Right change pages only when the navigation row has keyboard focus.
-  Never take focus on hover. Disable hidden row actions and shortcuts.
+  Never take focus on hover. Disable hidden row actions.
 - Open Sessions explicitly returns to Sessions. When an eligible approval or question opens the panel, cancel unfinished navigation and show Sessions.
   Never redirect a pending click to an approval. Preserve an active answer and its draft.
   Keep [alert suppression](attention.md) intact. A completion alone leaves an open utility page in place.
@@ -73,5 +73,5 @@ Closing the island resets the page to Sessions and the Tokens period to Today.
 ### Verification
 
 - [ ] Verify keyboard focus at 500 and 800 points. Check trackpad reversal, vertical scrolling and momentum on a Mac.
-- [ ] Check live alert interruption during a click, hidden shortcuts and question draft protection.
+- [ ] Check live alert interruption during a click and question draft protection.
 - [ ] Run the Mac checks with normal and reduced motion. Check both appearances and Reduce Transparency.

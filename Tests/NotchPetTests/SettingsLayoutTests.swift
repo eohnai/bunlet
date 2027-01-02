@@ -2,11 +2,11 @@ import AppKit
 import EventBridge
 import ImageIO
 import Pet
-import SessionState
 import SwiftUI
 import Testing
 import Usage
 @testable import NotchPet
+@testable import SessionState
 
 @MainActor
 struct SettingsLayoutTests {
@@ -84,6 +84,25 @@ struct SettingsLayoutTests {
         let view = AppSettingsView(features: fixture.features, settings: fixture.settings, defaults: fixture.defaults,
                                    actions: fixture.actions, page: .general, isVisible: true, isSleeping: false)
         try render(view, name: "general-light", minimum: false, appearance: .aqua)
+    }
+
+    /// The approval row keeps the island's dark colors, so its light text stays readable in light Settings.
+    @Test func rendersAWaitingApprovalInLightAppearance() throws {
+        let fixture = try Fixture()
+        defer { fixture.cleanUp() }
+        let row = SessionRowTests.session("a", kind: .approvalNeeded, pending: [
+            SessionRequest(eventID: "event-a", turnID: "turn", toolUseID: "call", toolName: "Bash", kind: .approvalNeeded)
+        ])
+        let (store, _) = try SessionRowTests.approvalStore(for: row)
+        fixture.monitoring.setActionsEnabled(true, for: .claude)
+        let controller = try #require(fixture.providers[.claude])
+        let view = ScrollView {
+            ProviderSetupView(controller: controller, health: nil, monitoring: fixture.monitoring,
+                              quota: fixture.quota, localActions: LocalActionController(store: store, sessions: SessionStore()))
+                .padding(24)
+        }
+        .background(SettingsStyle.content)
+        try render(view, name: "approval-light", minimum: false, appearance: .aqua)
     }
 
     private func render(_ view: some View, name: String, minimum: Bool, appearance: NSAppearance.Name = .darkAqua) throws {

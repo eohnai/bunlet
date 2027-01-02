@@ -201,7 +201,7 @@ private struct PetSessionPanelView: View {
                                  onTogglePin: { settings.pins.toggle(snapshot.key) },
                                  onJump: navigation.map { navigation in { jump(snapshot.key, navigation) } },
                                  onToggleDetails: { model.details = model.details == snapshot.key ? nil : snapshot.key },
-                                 actions: actions, settings: settings)
+                                 actions: actions)
             }
         }
     }
