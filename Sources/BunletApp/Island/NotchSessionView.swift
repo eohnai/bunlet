@@ -87,7 +87,6 @@ struct NotchSessionView: View {
                 endInput()
             }
         }
-        .onChange(of: sessions.map(\.key)) { settings?.pins.retain(sessions) }
         .onChange(of: list.rows.map(\.key), initial: true) {
             windowState.selectedSession = list.selection(windowState.selectedSession)
         }
@@ -226,7 +225,7 @@ struct NotchSessionView: View {
         LazyVStack(alignment: .leading, spacing: 14) {
             ForEach(list.sections) { section in
                 VStack(alignment: .leading, spacing: 6) {
-                    SessionGroupHeader(section: section) { windowState.toggleProject(section.id) }
+                    SessionGroupHeader(section: section, pins: settings?.pins) { windowState.toggleProject(section.id) }
                     VStack(alignment: .leading, spacing: 8) {
                         ForEach(section.rows) { snapshot in
                             sessionCard(snapshot, at: nowMs, section: section.id)
@@ -245,8 +244,8 @@ struct NotchSessionView: View {
                              detailsOpen: detailsKey == snapshot.key, reminderID: windowState.reminderID,
                              showsProject: section != .project(snapshot.projectPath ?? ""),
                              animates: sessionsVisible,
-                             isPinned: settings?.pins.keys.contains(snapshot.key) == true,
-                             onTogglePin: settings.map { settings in { settings.pins.toggle(snapshot.key) } },
+                             isPinned: settings?.pins.contains(snapshot) == true,
+                             onTogglePin: settings?.pins.toggleAction(for: snapshot),
                              onJump: navigation.map { navigation in { jump(to: snapshot.key, using: navigation) } },
                              onRemove: settings.map { settings in
                                  { settings.removeFromList([snapshot], current: sessionStore.sessions) }

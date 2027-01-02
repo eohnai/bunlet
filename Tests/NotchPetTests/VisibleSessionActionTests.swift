@@ -139,7 +139,7 @@ struct VisibleSessionActionTests {
         #expect(state.selectedSession?.sessionID == "b")
     }
 
-    @Test func agentGroupsRevealRequestsAndPinsNeverOutrankAttention() throws {
+    @Test func agentGroupsRevealRequestsAndPinnedProjectsOutrankAttention() throws {
         let fixture = try Fixture()
         defer { fixture.cleanUp() }
         fixture.defaults.set(false, forKey: "island.groupSessionsByProject")
@@ -150,8 +150,7 @@ struct VisibleSessionActionTests {
         try fixture.apply("UserPromptSubmit", to: "a", path: "/first")
         try fixture.apply("UserPromptSubmit", to: "b", path: "/second")
         let working = fixture.visible
-        let pin = try #require(working.first { $0.key.sessionID == "b" }?.key)
-        saved.pins.toggle(pin)
+        saved.pins.toggle("/second")
         let list = { state.sessionList(fixture.visible, settings: saved) }
         #expect(list().sections.map(\.id) == [.agent(.claude)])
         #expect(list().rows.map(\.key.sessionID) == ["b", "a"])
@@ -159,15 +158,12 @@ struct VisibleSessionActionTests {
         #expect(list().rows.isEmpty)
         try fixture.apply("PermissionRequest", to: "a", tool: "Read")
         state.updateCollapsedProjects(previous: working, listed: fixture.visible)
-        #expect(list().rows.map(\.key.sessionID) == ["a", "b"])
-        // The pinned session asks second, so it goes below the request that already waits.
+        #expect(list().rows.map(\.key.sessionID) == ["b", "a"])
         try fixture.apply("PermissionRequest", to: "b", tool: "Read")
         for grouping in [SessionGrouping.agent, .flat] {
             saved.sessionGrouping = grouping
-            #expect(list().rows.map(\.key.sessionID) == ["a", "b"])
+            #expect(list().rows.map(\.key.sessionID) == ["b", "a"])
         }
-        saved.removeFromList(working, current: fixture.sessions.sessions)
-        #expect(saved.pins.keys.isEmpty)
     }
 
     @Test func returningFromShortQuestionStatusRestoresTheWholeSessionList() async throws {

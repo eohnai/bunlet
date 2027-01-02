@@ -48,7 +48,7 @@ need the updated response hook. For Codex, Grok Build and Antigravity, enable **
 Restart the agent and ask it to use Bunlet’s `ask_user` tool. Only questions sent through the tool reach Bunlet.
 Native prompts stay in the agent.
 
-Use the list menu to group sessions by project or agent. Right-click a session to pin, mute or snooze it.
+Use the list menu to group sessions by project or agent. Right-click a session to pin its project, or to mute or snooze it.
 Open **…** for recent tool activity. Configure per-agent rules under **Settings → Alerts & Sound**.
 
 Choose **Settings → Island & Display → Session quotas** to arrange the Claude Code, Codex and Antigravity limits

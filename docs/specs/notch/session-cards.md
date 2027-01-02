@@ -42,8 +42,8 @@ A [Bunlet tool question](../actions/local-responses.md#decisions) appears above 
 **Workspace and activity.** Opening a row in a visible list, starting a turn or toggling details refreshes the
 local branch. Linked checkouts show **Worktree**. Detached HEAD shows a short commit ID. If Git metadata is
 missing or unavailable, no branch appears. Claude context remaining appears only for an explicit whole percentage.
-Ordinary lifecycle hooks may omit it. The ellipsis opens the path, session ID, pin control and up to eight
-recent changes with times, tools and running child counts. Right-click for pin and [alert controls](attention.md).
+Ordinary lifecycle hooks may omit it. The ellipsis opens the path, session ID, project pin and up to eight
+recent changes with times, tools and running child counts. Right-click to pin the project and for [alert controls](attention.md).
 
 ## Requirements
 

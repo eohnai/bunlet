@@ -54,11 +54,6 @@ and unknown targets separately. Preserve the user's mute, snooze and Focus choic
   Explore an explicit user-run export that hands Bunlet only the result. Keep credentials out of Bunlet and do not
   treat Go limits as the balance of every model routed through OpenCode.
 
-## Pinned sessions
-
-Try a separate section only if finding pinned sessions inside large groups remains difficult.
-  Preserve one row per session and keep pending requests ahead of pins.
-
 ## Island pages
 
 Verify navigation, [Tokens](specs/notch/token-page.md) and [System graphs](specs/notch/system-graphs.md) on a Mac.

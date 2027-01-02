@@ -96,7 +96,7 @@ and selection share its row order. The island passes the section identity to the
 the host in details and keeps the terminal metadata available for navigation. `SessionRowActions` splits each row's
 pending requests into inline approvals, verified island questions and terminal fallbacks. `NotchWindowState.destination` selects the session list or a question. One persistent container measures both pages at the same width and clips them to the island outline. The panel delegate reports key-window changes to the editor. Number hints and shortcuts share that focus state. The editor keeps its last page read-only during delivery and replaces its footer controls with status. A cancellable SwiftUI task returns to sessions one second after the helper acknowledges the answer, only for the active request. `BunletSettings` stores the layout preference.
 
-`SessionPins` holds the in-memory keys shared by the island and the movable pet session panel. Session snapshots
+`SessionPins` saves the pinned project paths in preferences. They are shared by the island and the movable pet session panel. Session snapshots
 carry bounded recent activity and optional reported context. Visible rows use a cancellable `SessionWorkspace`
 lookup. Approval previews format the supplied input without reading project files.
 `SessionAlerts` applies quiet rules to sounds and panel expansion. [Notifications](specs/notch/attention.md)

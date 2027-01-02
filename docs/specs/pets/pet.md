@@ -22,7 +22,7 @@ The mood follows the sessions the island lists ([0032](../notch/session-island.m
 a hidden session does not change it. Ended sessions are never listed, so Ended shows when every session has ended.
 Click the pet’s speech bubble to open its floating monitor. Drag **Sessions** to move it independently across
 displays. The return arrow attaches it to the pet again. Closing or docking the pet ends the detached placement.
-The compact control switches between full cards and status rows. Both share pins with the island. Jumping to a
+The compact control switches between full cards and status rows. Both share pinned projects with the island. Jumping to a
 session closes the attached panel and leaves a detached monitor open.
 Among working sessions the most recent one supplies the tool name. File edits use the play pose, reading and search
 use idle, and other work uses running. An open request and a failed turn use attention. Dragging and the response-ready

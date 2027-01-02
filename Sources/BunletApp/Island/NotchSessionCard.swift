@@ -112,12 +112,14 @@ struct NotchSessionCard: View {
 
     // Only the header navigates. Approval buttons and question actions keep their own gestures and focus.
     private func header(terminal: [SessionRequest], hasFooter: Bool) -> some View {
-        let showMetadata = SessionMetadata.hasContent(workspace: workspace, pinned: isPinned,
+        // A project header already shows the pin for all its rows.
+        let showsPin = isPinned && showsProject
+        let showMetadata = SessionMetadata.hasContent(workspace: workspace, pinned: showsPin,
                                                       contextRemainingPercent: snapshot.contextRemainingPercent)
         return VStack(alignment: .leading, spacing: 3) {
             headline
             if showMetadata {
-                SessionMetadata(workspace: workspace, pinned: isPinned,
+                SessionMetadata(workspace: workspace, pinned: showsPin,
                                 contextRemainingPercent: snapshot.contextRemainingPercent)
             }
             if let prompt = NotchPresentation.displayText(snapshot.latestPrompt, cwd: snapshot.projectPath) {
@@ -146,10 +148,10 @@ struct NotchSessionCard: View {
         .onTapGesture { (onJump ?? onToggleDetails)() }
         .contextMenu {
             if let onTogglePin {
-                Button(isPinned ? "Unpin session" : "Pin session",
+                Button(isPinned ? "Unpin project" : "Pin project",
                        systemImage: isPinned ? "pin.slash" : "pin", action: onTogglePin)
-                AttentionSessionMenu(key: snapshot.key)
             }
+            AttentionSessionMenu(key: snapshot.key)
             Button(detailsOpen ? "Hide details" : "Show details", action: onToggleDetails)
         }
         .accessibilityElement(children: .combine)
@@ -222,7 +224,7 @@ struct NotchSessionCard: View {
         VStack(alignment: .leading, spacing: 4) {
             Text(snapshot.projectPath.flatMap { $0.isEmpty ? nil : $0 } ?? "Project not observed")
             if let onTogglePin {
-                Button(isPinned ? "Unpin session" : "Pin session",
+                Button(isPinned ? "Unpin project" : "Pin project",
                        systemImage: isPinned ? "pin.slash" : "pin", action: onTogglePin)
                     .buttonStyle(.borderless)
             }
