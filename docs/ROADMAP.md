@@ -73,7 +73,7 @@ One proposal would add an optional Telegram bot, off by default. It would let us
   Confirm a one-time code in a private chat, then accept messages and button presses only from that chat. Unpair
   removes the token and chat ID.
 - **While locked.** Forward pending and incoming Claude permission requests and questions, plus Codex permission
-  requests when **Codex approval location** is Bunlet. Show the agent, folder, tool and bounded request details. Offer **Allow once**,
+  requests when **Approve in Bunlet** is on for Codex. Show the agent, folder, tool and bounded request details. Offer **Allow once**,
   **Deny**, Claude's **Always allow** when available, and buttons for single-choice questions. Multiple-choice and
   text answers stay on the Mac.
 - **Reply checks.** Each button carries a random, single-use ID without request details. Check the session, turn and

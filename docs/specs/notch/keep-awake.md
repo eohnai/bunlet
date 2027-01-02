@@ -48,7 +48,7 @@ Leave locking, security settings and other apps' requests alone. Never simulate 
 
 ## Decisions
 
-- **Fourth page with an active shortcut.** The page fits the duration choices. The shortcut avoids three swipes to stop a run. (2026-12-23)
+- **Fourth page with a timer button during a run.** The page fits the duration choices. The button avoids three swipes to stop a run. (2026-12-23)
 - **Share one controller for timed and indefinite native power requests.**
   A separate `caffeinate` process would need its own exit handling. Give macOS a [timeout](https://developer.apple.com/documentation/iokit/1557078-iopmassertioncreatewithdescripti)
   for each timed request. Use no timeout for Until stopped. Reconcile automatic expiry before releasing a request again. (2026-12-26)
@@ -77,5 +77,5 @@ Quit during a run. Check that Bunlet leaves no requests and relaunches idle.
 ### Verification
 
 - [ ] Check repeated preset clicks, keyboard editing, Cancel and Escape during an active run.
-- [ ] Check the timer shortcut, menu Stop with the island hidden and quit during a run.
+- [ ] Check the timer button, menu Stop with the island hidden and quit during a run.
 - [ ] Check wake after expiry and a time zone change on a Mac.

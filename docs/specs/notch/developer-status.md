@@ -41,7 +41,7 @@ python3 scripts/bunlet-status.py pullRequest --name '#8' --status approved --url
 From the project directory, run `python3 /path/to/bunlet/scripts/bunlet-github.py OWNER/REPO 42` with the
 repository name and pull request number. It uses the existing GitHub CLI login to read that PR and up to
 30 GitHub Actions runs for its current head commit. The helper publishes the latest supported result per
-workflow. Unknown conclusions are skipped. The timestamp records when you fetched the snapshot.
+workflow, chosen by run number and attempt. Unknown conclusions are skipped. The timestamp records when you fetched the snapshot.
 Older snapshots stay in the file until replaced or evicted. Run it again to refresh. The app never starts
 the CLI or reads its credentials.
 
