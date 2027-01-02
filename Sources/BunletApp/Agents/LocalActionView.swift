@@ -6,9 +6,6 @@ import SwiftUI
 struct LocalActionView: View {
     let snapshot: ActionSnapshot
     let controller: LocalActionController
-    var settings: BunletSettings? = nil
-    /// Only the approval the shortcuts answer shows keycaps, so a keycap never promises the wrong row.
-    var isShortcutTarget = false
     var onOpen: (() -> Void)?
     @State private var expanded = false
 
@@ -17,12 +14,7 @@ struct LocalActionView: View {
             VStack(alignment: .leading, spacing: 8) {
                 preview
                 if snapshot.phase == .available {
-                    // Narrow hosts such as the floating monitor drop the keycaps before they truncate a label.
-                    // The buttons stretch, so measure the keycap version at its natural width.
-                    ViewThatFits(in: .horizontal) {
-                        approvalButtons(keycaps: isShortcutTarget).fixedSize(horizontal: true, vertical: false)
-                        approvalButtons(keycaps: false)
-                    }
+                    approvalButtons
                 } else if let status = Self.status(choice: snapshot.choice, phase: snapshot.phase, viaPlugin: snapshot.offer.provider == .opencode) {
                     Text(status)
                         .font(BunletFont.caption)
@@ -85,12 +77,11 @@ struct LocalActionView: View {
         .accessibilityLabel(expanded ? "Show one line" : "Show the full request")
     }
 
-    /// One line: the command, path, URL or search, else the tool name. Newlines collapse so the row height stays fixed.
+    /// One line: the command, tool and path, URL or search, else the tool name. Newlines collapse so the row height stays fixed.
     static func previewLine(_ summary: ActionPayloadSummary, toolName: String?) -> String {
         let text = summary.headline ?? toolName ?? "Tool request"
         let words = text.split(whereSeparator: \.isWhitespace).joined(separator: " ")
-        let prefix = summary.label == "Command" ? "$ " : ""
-        return prefix + (words.isEmpty ? (toolName ?? "Tool request") : words)
+        return prefix(summary, toolName: toolName) + (words.isEmpty ? (toolName ?? "Tool request") : words)
     }
 
     /// The expanded preview keeps the original line breaks.
@@ -98,28 +89,31 @@ struct LocalActionView: View {
         guard let headline = summary.headline?.trimmingCharacters(in: .whitespacesAndNewlines), !headline.isEmpty else {
             return toolName ?? "Tool request"
         }
-        return (summary.label == "Command" ? "$ " : "") + headline
+        return prefix(summary, toolName: toolName) + headline
+    }
+
+    /// A path alone does not say whether the agent will read or change the file, so the tool name comes first.
+    private static func prefix(_ summary: ActionPayloadSummary, toolName: String?) -> String {
+        switch summary.label {
+        case "Command": "$ "
+        case "File": toolName.map { $0 + " " } ?? ""
+        default: ""
+        }
     }
 
     // MARK: Buttons
 
-    private func approvalButtons(keycaps: Bool) -> some View {
+    private var approvalButtons: some View {
         HStack(spacing: 6) {
-            Button { controller.send(snapshot.id, choice: .approveOnce) } label: {
-                actionLabel("Allow once", shortcut: keycaps ? .approve : nil, inverted: true)
-            }
+            Button("Allow once") { controller.send(snapshot.id, choice: .approveOnce) }
             .buttonStyle(IslandButtonStyle(kind: .allow))
             if snapshot.offer.canAllowAlways {
-                Button { controller.send(snapshot.id, choice: .allowAlways) } label: {
-                    actionLabel("Always allow", shortcut: keycaps ? .allowAlways : nil)
-                }
+                Button("Always allow") { controller.send(snapshot.id, choice: .allowAlways) }
                 .buttonStyle(IslandButtonStyle(kind: .allowAlways))
                 .help(Self.ruleDescription(snapshot.offer.permissionSuggestions))
             }
             if snapshot.offer.canDeny {
-                Button { controller.send(snapshot.id, choice: .deny) } label: {
-                    actionLabel("Deny", shortcut: keycaps ? .deny : nil)
-                }
+                Button("Deny") { controller.send(snapshot.id, choice: .deny) }
                 .buttonStyle(IslandButtonStyle(kind: .deny))
             }
             if let onOpen {
@@ -136,21 +130,6 @@ struct LocalActionView: View {
                 .help(title)
             }
         }
-    }
-
-    @ViewBuilder
-    private func actionLabel(_ title: String, shortcut: BunletSettings.Shortcut?, inverted: Bool = false) -> some View {
-        HStack(spacing: 6) {
-            Text(title)
-            if let shortcut, let keycap = shortcutKeycap(shortcut) {
-                IslandKeycap(text: keycap, inverted: inverted)
-            }
-        }
-    }
-
-    private func shortcutKeycap(_ shortcut: BunletSettings.Shortcut) -> String? {
-        guard let settings, settings.isShortcutOn(shortcut), !settings.shortcutConflicts.contains(shortcut) else { return nil }
-        return settings.label(for: shortcut)
     }
 
     /// Names the rule Always allow saves, from Claude's own `permission_suggestions`, for example

@@ -96,7 +96,9 @@ struct SessionRowTests {
         let command = ActionPayloadSummary.parse(toolName: "Bash", input: Data(#"{"command":"git status\n  && ls"}"#.utf8))
         #expect(LocalActionView.previewLine(command, toolName: "Bash") == "$ git status && ls")
         let file = ActionPayloadSummary.parse(toolName: "Write", input: Data(#"{"file_path":"Sources/A.swift"}"#.utf8))
-        #expect(LocalActionView.previewLine(file, toolName: "Write") == "Sources/A.swift")
+        #expect(LocalActionView.previewLine(file, toolName: "Write") == "Write Sources/A.swift")
+        #expect(LocalActionView.previewFull(file, toolName: "Write") == "Write Sources/A.swift")
+        #expect(LocalActionView.previewLine(file, toolName: nil) == "Sources/A.swift")
         #expect(LocalActionView.previewLine(.parse(toolName: "Mystery", input: nil), toolName: "Mystery") == "Mystery")
     }
 

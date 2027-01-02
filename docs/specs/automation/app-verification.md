@@ -29,7 +29,7 @@ Your own Bunlet can keep running, and you can keep using the Mac. The copy ignor
 the test preferences. Bunlet exits if either value is unsafe.
 
 The copy keeps its socket, pets and token totals in that folder. It does not install hook launchers, set up agents,
-read quotas, check for updates, register global shortcuts or respond to the mouse. The scripts compare the file details of your launchers
+read quotas, check for updates or respond to the mouse. The scripts compare the file details of your launchers
 and agent hook files before and after the run. They never open those files.
 
 ## Commands and state

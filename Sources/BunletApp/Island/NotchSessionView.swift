@@ -222,12 +222,6 @@ struct NotchSessionView: View {
         onExpand(!expanded)
     }
 
-    /// The same approval the panel's shortcuts answer, so its keycaps appear on exactly one row.
-    private var shortcutTarget: UUID? {
-        NotchPanelController.answerablePermission(actions?.store.snapshots ?? [], visible: list.rows,
-                                                  selected: windowState.selectedSession)?.id
-    }
-
     private func sessionCards(at nowMs: Int64) -> some View {
         LazyVStack(alignment: .leading, spacing: 14) {
             ForEach(list.sections) { section in
@@ -260,7 +254,7 @@ struct NotchSessionView: View {
                              onToggleDetails: {
                                  detailsKey = detailsKey == snapshot.key ? nil : snapshot.key
                                  windowState.selectedSession = snapshot.key
-                             }, actions: actions, settings: settings, shortcutTarget: shortcutTarget,
+                             }, actions: actions,
                              onQuestion: { id in
                                  windowState.selectedSession = snapshot.key
                                  windowState.destination = .question(id)

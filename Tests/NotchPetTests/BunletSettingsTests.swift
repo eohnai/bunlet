@@ -13,12 +13,6 @@ struct BunletSettingsTests {
         #expect(settings.panelMaxHeight == 280 && settings.panelMaxWidth == 724)
         #expect(settings.notchWidthExtra == 0 && settings.hoverDelay == 0.2)
         #expect(!settings.autoHideAtIdle)
-        #expect(settings.label(for: .toggleIsland) == "⌃I")
-        #expect(settings.label(for: .collapse) == "Esc")
-        #expect(settings.label(for: .allowAlways) == "⌃A")
-        #expect(settings.label(for: .jump) == "⌃↩")
-        #expect(settings.key(for: .switchSession) == nil)
-        #expect(!settings.isShortcutOn(.switchSession))
         #expect(settings.hideWhenFullscreen && settings.openMode == .hover)
         #expect(!settings.alwaysHide && !settings.hideWhenNoSessions)
         #expect(settings.usageValue == .remaining)
@@ -31,7 +25,7 @@ struct BunletSettingsTests {
         let saved: [(AppSettingsPage, String)] = [
             (.general, "general"), (.agents, "agents"), (.display, "display"),
             (.notifications, "notifications"), (.pet, "pet"),
-            (.shortcuts, "shortcuts"), (.statistics, "statistics"), (.about, "about")
+            (.statistics, "statistics"), (.about, "about")
         ]
         for (page, rawValue) in saved {
             #expect(page.rawValue == rawValue)
@@ -39,10 +33,12 @@ struct BunletSettingsTests {
         }
         #expect(AppSettingsPage.fromSaved("sound") == .notifications)
         #expect(AppSettingsPage.fromSaved("petsAndIcons") == .pet)
+        // The Shortcuts page was removed, and an earlier release may have saved it as the last page.
+        #expect(AppSettingsPage.fromSaved("shortcuts") == .general)
         #expect(AppSettingsPage.fromSaved("unknown") == .general)
         #expect(AppSettingsPage.fromSaved(nil) == .general)
         #expect(AppSettingsPage.allCases == [.general, .agents, .display, .notifications, .pet,
-                                             .shortcuts, .statistics, .about])
+                                             .statistics, .about])
     }
 
     @Test(arguments: [true, false])
@@ -107,43 +103,6 @@ struct BunletSettingsTests {
         let first = BunletSettings(defaults: defaults)
         first.panelMaxHeight = 540
         #expect(BunletSettings(defaults: defaults).panelMaxHeight == 540)
-    }
-
-    @Test func rebindingChangesLabelAndPersists() {
-        let suite = "bunlet-settings-test-\(UUID().uuidString)"
-        let defaults = UserDefaults(suiteName: suite)!
-        let first = BunletSettings(defaults: defaults)
-        first.shortcutModifier = .option
-        first.setKey(.k, for: .approve)
-        first.setKey(.j, for: .switchSession)
-        let second = BunletSettings(defaults: defaults)
-        #expect(second.label(for: .approve) == "⌥K")
-        #expect(second.label(for: .switchSession) == "⌥J")
-        #expect(second.isShortcutOn(.switchSession))
-        #expect(second.label(for: .collapse) == "Esc")
-    }
-
-    @Test func sharedKeysAreFlaggedAndRestoreClearsThem() {
-        let settings = settings()
-        settings.setKey(.y, for: .deny)
-        #expect(settings.shortcutConflicts == [.approve, .deny])
-        settings.setShortcut(.deny, on: false)
-        #expect(settings.shortcutConflicts.isEmpty)
-        settings.restoreDefaultShortcuts()
-        #expect(settings.label(for: .deny) == "⌃N")
-        #expect(settings.shortcutConflicts.isEmpty)
-    }
-
-    @Test func clearingAKeyDisablesItsShortcut() {
-        let settings = settings()
-        settings.setKey(nil, for: .jump)
-        #expect(!settings.isShortcutOn(.jump))
-        #expect(settings.label(for: .jump) == "Not set")
-    }
-
-    @Test func escapeIgnoresTheModifier() {
-        #expect(ShortcutRules.label(.escape, modifier: .command) == "Esc")
-        #expect(ShortcutRules.label(.a, modifier: .command) == "⌘A")
     }
 
     @Test(arguments: [(30, "30 minutes"), (60, "1 hour"), (240, "4 hours"), (1_440, "1 day"), (10_080, "7 days")])

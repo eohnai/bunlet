@@ -1,5 +1,5 @@
 ---
-summary: One adaptive Light/Dark macOS Settings window with General, Agents, Island & Display, Alerts & Sound, Pet, Shortcuts, Statistics and About pages.
+summary: One adaptive Light/Dark macOS Settings window with General, Agents, Island & Display, Alerts & Sound, Pet, Statistics and About pages.
 ---
 
 # Settings
@@ -10,9 +10,9 @@ summary: One adaptive Light/Dark macOS Settings window with General, Agents, Isl
 down to 680 × 520 points. Rows keep controls inside the card by moving them below their labels when space is tight.
 Opening Settings takes focus. It never runs Check, changes hooks or starts monitoring.
 
-The sidebar lists General, Agents, Island & Display, Alerts & Sound, and Pet. Advanced contains Shortcuts and
+The sidebar lists General, Agents, Island & Display, Alerts & Sound, and Pet. Advanced contains
 Statistics. Bunlet contains About. Legacy page identifiers (`sound` → Alerts & Sound, `petsAndIcons` → Pet) still
-resolve through `AppSettingsPage.fromSaved(_:)`, so Settings reopens the right page across upgrades.
+resolve through `AppSettingsPage.fromSaved(_:)`, so Settings reopens the right page across upgrades. A removed page opens General.
 
 - **General:**
   - System: launch at login.
@@ -53,8 +53,6 @@ resolve through `AppSettingsPage.fromSaved(_:)`, so Settings reopens the right p
   **Idle reactions** selects Quiet, Standard or Playful ([pet reactions](../pets/pet.md#decisions)).
   **Closed Island Icons** accepts one square PNG per state up to 1,024 pixels and 512 KiB.
   **Restore Default** removes Bunlet's copy of an icon or sound and restores the built-in choice.
-- **Shortcuts:** the global shortcuts toggle the island and show or dock the pet. The pet shortcut starts unassigned.
-  Panel shortcuts collapse, approve, always allow, deny, jump and switch sessions. Switch session is available while the island is open with at least two visible sessions.
 - **Statistics** shows [token usage and Mac activity](../telemetry/statistics.md#decisions) with separate switches.
   Enable [Show builds and reviews](../notch/developer-status.md) to display results from local helpers.
 - **About:** Bunlet mark, version and **Check for Updates** ([software updates](software-updates.md)).
@@ -78,6 +76,9 @@ the existing resource names and preference keys, and the `NotchPet` folder in Ap
 
 ## Decisions
 
+- **Show waiting approvals on a black panel.** Settings reuses the island's approval row, whose light text measured 1.39:1
+  on a white card. Black keeps one row design and its measured contrast in both appearances. Removing approvals from
+  Settings was the alternative, but it would take away a place to answer them. (2027-01-02)
 - **Replace activity presets with agent choices.** All former built-in presets showed the same quotas.
   Preserve the active Custom selection and order for supported agents. Ignore obsolete metrics and header preferences.
   See [Sessions](../notch/session-island.md#decisions). (2026-12-28)
@@ -85,7 +86,7 @@ the existing resource names and preference keys, and the `NotchPet` folder in Ap
 - **Keep custom media local and optional.** Bunlet validates files before replacing its own copies under
   `Application Support/NotchPet/Media`. It stores one file per event or closed island state so users can move the
   originals. Missing or invalid files fall back to the built-in sounds and rabbit icons. Expanded rows keep their
-  standard status icons. The pet shortcut starts unassigned to preserve existing app shortcuts. (2026-12-15)
+  standard status icons. (2026-12-15)
 
 - **Loop every pose in Pet settings.** Showing all seven poses together lets users compare the selected artwork
   without triggering desktop reactions. Each preview uses the pet's own timing. Playback stops when the page
@@ -94,9 +95,10 @@ the existing resource names and preference keys, and the `NotchPet` folder in Ap
 - **0016. Use Bunlet and Bunlet.app as the visible product and bundle names.** The name emphasizes the pet. Keeping
   internal identities avoids migrating existing preferences, assets and hooks. Decision 0046 allows the two library
   renames. (2026-11-06)
-- **0021. Group everyday controls in Settings.** Users can change agents, display, sound and shortcuts in one window.
-  Later decisions revised the page list. (2026-11-12)
+- **0021. Group everyday controls in Settings.** Users can change agents, display and sound in one window.
+  Later decisions revised the page list. The [shortcuts](../notch/session-island.md#decisions) were removed on 2027-01-02. (2026-11-12)
 - **0022. Add welcome setup and editable shortcuts.** Users can choose how approvals, visibility and quotas work.
+  The [shortcuts](../notch/session-island.md#decisions) were removed on 2027-01-02.
   [0029](../sessions/integration-health.md#monitoring-controls-decisions), [0032](../notch/session-island.md#decisions) and 0037
   revise setup, listing and layout. (2026-11-16)
 - **0037. Use native SwiftUI controls.** Users can adjust the island without an account or a remote service.

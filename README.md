@@ -32,7 +32,7 @@ the time spent on the current turn. Click a row to return to the session. Bunlet
 bring Claude Desktop forward or select a terminal pane when the agent reports one.
 
 When sessions are grouped by project, click a project name to collapse its rows. Use the list button to see all
-sessions in one list. A new approval or question expands its project. Permission shortcuts act on visible rows only.
+sessions in one list. A new approval or question expands its project.
 
 Open **Settings → Agents**, select an agent and look under **Local Responses**. **Approve in Bunlet** is available
 for Claude Code, Codex and OpenCode. **Allow once** approves the selected request. Use the arrow to return to the agent.

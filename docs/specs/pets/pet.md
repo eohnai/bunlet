@@ -14,8 +14,7 @@ the island ([0020](#decisions)). Dropping near a display edge settles smoothly i
 Motion is enabled. The switch follows changes made by dragging. The pet takes the pointer only where its artwork is
 opaque. The pet session panel animates open and closed anchored to the pet with a warm translucent surface (solid under
 Reduce Transparency).
-The switch is disabled if the app has no artwork or no island to dock with. **Show or dock the pet** in
-Settings → Shortcuts uses the same actions. It has no key until the user assigns one.
+The switch is disabled if the app has no artwork or no island to dock with.
 
 `PetSessionAdapter` turns session snapshots into a mood. A working session can show Reading or Editing.
 Attention wins over working, working over failed, and failed over response ready. Failed shows a red badge.

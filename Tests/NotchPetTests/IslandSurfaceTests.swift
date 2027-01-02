@@ -33,7 +33,7 @@ struct IslandSurfaceTests {
         let approvalRequest = SessionRequest(eventID: "event", turnID: "turn", toolUseID: "call", toolName: "Bash",
                                              kind: .approvalNeeded)
         let approval = SessionRowTests.session("approval", kind: .approvalNeeded, pending: [approvalRequest])
-        let (store, offer) = try SessionRowTests.approvalStore(for: approval)
+        let (store, _) = try SessionRowTests.approvalStore(for: approval)
         let controller = LocalActionController(store: store, sessions: SessionStore())
         let questionRow = SessionRowTests.session("question", kind: .questionNeeded, pending: [
             SessionRequest(eventID: "ask", turnID: "turn", toolUseID: "call", toolName: "AskUserQuestion", kind: .questionNeeded)
@@ -48,7 +48,7 @@ struct IslandSurfaceTests {
                              onTogglePin: {}, onRemove: {}, onToggleDetails: {})
             NotchSessionCard(snapshot: approval, presentation: NotchPresentation.card(for: approval, among: [approval]),
                              nowMs: 45_000, isActive: false, detailsOpen: false, animates: false,
-                             onToggleDetails: {}, actions: controller, settings: settings, shortcutTarget: offer.id)
+                             onToggleDetails: {}, actions: controller)
             NotchSessionCard(snapshot: questionRow, presentation: NotchPresentation.card(for: questionRow, among: [questionRow]),
                              nowMs: 45_000, isActive: false, detailsOpen: false, animates: false, onToggleDetails: {})
         }
@@ -72,7 +72,7 @@ struct IslandSurfaceTests {
                                  presentation: NotchPresentation.card(for: questionRow, among: [questionRow]),
                                  nowMs: 17_000, isActive: true, detailsOpen: false, showsProject: false,
                                  animates: false, onRemove: {}, onToggleDetails: {},
-                                 actions: questionController, settings: settings, onQuestion: { _ in })
+                                 actions: questionController, onQuestion: { _ in })
             }
             .padding(.horizontal, 16)
             .padding(.top, 12)
@@ -90,7 +90,7 @@ struct IslandSurfaceTests {
         // The floating monitor is the narrowest host of an approval row.
         try await render(NotchSessionCard(snapshot: approval, presentation: NotchPresentation.card(for: approval, among: [approval]),
                                           nowMs: 45_000, isActive: false, detailsOpen: false, animates: false,
-                                          onToggleDetails: {}, actions: controller, settings: settings)
+                                          onToggleDetails: {}, actions: controller)
             .padding(14).defaultAppStorage(defaults), width: PetSessionPanelController.width, name: "monitor-approval")
         try await render(VStack {
             MonitorToolbar(model: PetSessionPanelModel(), onClose: {}, onAttach: {})

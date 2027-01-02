@@ -5,7 +5,7 @@ import Usage
 
 /// Consolidated native macOS Settings pages. Legacy saved raw values migrate via `fromSaved(_:)`.
 enum AppSettingsPage: String, Hashable, CaseIterable {
-    case general, agents, display, notifications, pet, shortcuts, statistics, about
+    case general, agents, display, notifications, pet, statistics, about
 
     var title: String {
         switch self {
@@ -14,7 +14,6 @@ enum AppSettingsPage: String, Hashable, CaseIterable {
         case .display: "Island & Display"
         case .notifications: "Alerts & Sound"
         case .pet: "Pet"
-        case .shortcuts: "Shortcuts"
         case .statistics: "Statistics"
         case .about: "About"
         }
@@ -27,7 +26,6 @@ enum AppSettingsPage: String, Hashable, CaseIterable {
         case .display: "macwindow"
         case .notifications: "bell.badge"
         case .pet: "hare.fill"
-        case .shortcuts: "keyboard"
         case .statistics: "chart.bar"
         case .about: "info.circle"
         }
@@ -142,7 +140,6 @@ struct AppSettingsView: View {
                 ForEach([AppSettingsPage.general, .agents, .display, .notifications, .pet],
                         id: \.self, content: navItem)
                 sectionHeader("Advanced")
-                navItem(.shortcuts)
                 navItem(.statistics)
                 sectionHeader("Bunlet")
                 navItem(.about)
@@ -176,7 +173,6 @@ struct AppSettingsView: View {
         case .notifications: NotificationsSettingsPage(settings: settings)
         case .pet:
             PetsAndIconsSettingsPage(defaults: defaults, actions: actions, isActive: isVisible && !isSleeping, media: settings.media)
-        case .shortcuts: ShortcutsSettingsPage(settings: settings)
         case .statistics:
             StatisticsSettingsPage(tokens: actions.tokens(), defaults: defaults, isActive: isVisible && !isSleeping,
                                    monitor: settings.macMetrics, sessions: actions.sessions)

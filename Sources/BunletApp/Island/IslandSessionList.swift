@@ -42,12 +42,6 @@ struct IslandSessionList {
         return rows.first?.key
     }
 
-    func next(after selection: SessionKey?) -> SessionKey? {
-        let keys = rows.map(\.key)
-        guard let selection, let index = keys.firstIndex(of: selection) else { return keys.first }
-        return keys[(index + 1) % keys.count]
-    }
-
     init(listed: [SessionSnapshot], grouping: SessionGrouping, collapsed: Set<SectionID>, pins: Set<SessionKey>) {
         let ordered = NotchPresentation.ordered(listed)
             .sorted { left, right in

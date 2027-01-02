@@ -205,6 +205,14 @@ struct IslandAutoOpenTests {
         return snapshot
     }
 
+    /// A press can already be on its way to whatever the island just covered.
+    @Test func aPressRightAfterAnAlertOpensTheIslandDoesNothing() {
+        #expect(IslandAutoOpen.ignoresPress(sinceAlertOpened: .zero))
+        #expect(IslandAutoOpen.ignoresPress(sinceAlertOpened: .milliseconds(399)))
+        #expect(!IslandAutoOpen.ignoresPress(sinceAlertOpened: IslandAutoOpen.pressDelay))
+        #expect(!IslandAutoOpen.ignoresPress(sinceAlertOpened: nil))
+    }
+
     private func open(_ notification: IslandNotification, sessions: [SessionSnapshot] = [], action: Bool = true,
                       end: Bool = true, suppress: Bool = false, frontmost: String? = nil) -> Bool {
         IslandAutoOpen.shouldOpen(notification, sessions: sessions, expandOnActionNeeded: action,

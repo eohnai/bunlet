@@ -163,19 +163,6 @@ struct TerminalRequestLine: View {
     }
 }
 
-extension NotchPanelController {
-    /// The approval the shortcuts answer: the selected row's, else the first on the island. Only that row shows
-    /// keycaps. A removed row keeps its request open, but a shortcut must never answer a request the user cannot see.
-    static func answerablePermission(_ actions: [ActionSnapshot], visible: [SessionSnapshot],
-                                     selected: SessionKey? = nil) -> ActionSnapshot? {
-        let available = actions.filter { $0.phase == .available && $0.offer.kind == .permission }
-        let order = visible.filter { $0.key == selected } + visible
-        return order.lazy.compactMap { row in
-            available.first { SessionKey(agent: $0.offer.provider, sessionID: $0.offer.sessionID) == row.key }
-        }.first
-    }
-}
-
 /// Keep the agent identifiable even if its artwork cannot load.
 struct ProviderBadge: View {
     let agent: Agent
@@ -266,24 +253,5 @@ struct RowActionIcon: View {
         .buttonStyle(.plain)
         .onHover { hovering = $0 }
         .accessibilityLabel(label)
-    }
-}
-
-extension NotchPanelController {
-    static func observeShortcutInputs(settings: BunletSettings, actions: LocalActionController?,
-                                      sessions: SessionStore, windowState: NotchWindowState,
-                                      onChange: @escaping @MainActor () -> Void) -> ObservationLoop<[String]> {
-        // Typed parts keep the Command Line Tools compiler from timing out on one long expression.
-        ObservationLoop({ () -> [String] in
-            let enabled: [String] = settings.enabledShortcuts.map(\.rawValue).sorted()
-            let modifier: [String] = [settings.shortcutModifier.rawValue]
-            let keys: [String] = BunletSettings.Shortcut.allCases.map { settings.key(for: $0)?.rawValue ?? "" }
-            let visible = windowState.sessionList(settings.visibleSessions(sessions.sessions), settings: settings).rows
-            let permission = answerablePermission(actions?.store.snapshots ?? [], visible: visible,
-                                                  selected: windowState.selectedSession)
-            let configuration = enabled + modifier + keys + [permission?.id.uuidString ?? ""]
-            let canSwitch = windowState.expanded && visible.count > 1
-            return configuration + [String(windowState.answering), String(windowState.sessionsActive), String(canSwitch), String(visible.isEmpty)]
-        }) { _ in onChange() }
     }
 }

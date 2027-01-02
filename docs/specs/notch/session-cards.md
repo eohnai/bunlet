@@ -25,11 +25,10 @@ row from the list (`trash`).
 
 A row with a waiting request gets an amber border, which outranks the selection border ([decisions](#decisions)).
 The island and the floating monitor use the same row. An approval with a verified [local channel](../actions/local-responses.md)
-adds one preview line below the prompt: the command (`$ git push origin main`), file path, URL or search, else the tool
-name. A long line is cut in the middle so its end stays visible, and a chevron expands it to selectable text. Below it
+adds one preview line below the prompt: the command (`$ git push origin main`), the tool and file path
+(`Edit src/login.ts`), URL or search, else the tool name. A long line is cut in the middle so its end stays visible, and a chevron expands it to selectable text. Below it
 are **Allow once**, **Always allow** (only when Claude sends suggestions, as a quiet outline button whose tooltip names
-the rule it saves) and **Deny** where it affects only one request. OpenCode offers **Allow once**. Only the approval the shortcuts answer shows keycaps: the selected row's approval,
-else the first one in the island. A narrow host drops the keycaps before a label would truncate. The open-arrow button returns the request to the agent and opens the session when navigation is available. Decision buttons keep the island open. After a click, the row echoes the choice, for example `Allowed once. Sending…`. The amber
+the rule it saves) and **Deny** where it affects only one request. OpenCode offers **Allow once**. The open-arrow button returns the request to the agent and opens the session when navigation is available. Decision buttons keep the island open. After a click, the row echoes the choice, for example `Allowed once. Sending…`. The amber
 border goes at the same time, and no **Open in** line appears. An uncertain delivery brings both back. The approval leaves the row when the
 session [closes the request](../sessions/session-state.md#behavior). One that expired or was answered in the terminal also leaves.
 
@@ -66,6 +65,8 @@ recent changes with times, tools and running child counts. Right-click for pin a
 
 ## Decisions
 
+- **Name the tool before a file path.** The row showed only `src/login.ts`, so the user could not tell whether the agent
+  would read, edit or overwrite the file. The tool name fits the same line. (2027-01-02)
 - **Align the rabbit with the headline on approval rows.** A centered rabbit drifts away from the agent name as requests
   make the row taller. Other rows stay centered, including the [question row](#decisions). (2027-01-01)
 - **Keep approval buttons on the left, under the command.** Right-aligned buttons match Mac dialogs, but they sit far from
@@ -73,10 +74,8 @@ recent changes with times, tools and running child counts. Right-click for pin a
 - **Show the reply preview once.** Selecting a completed session used to repeat its prompt and reply in a
   **Response ready** card below the row. Keep the one-line preview in the row so selection does not resize the panel.
   Click the row to return to the session. (2026-12-15)
-- **Keycaps only on the approval the shortcuts answer.** Every approval row used to show `⌃Y ⌃A ⌃N`, but the shortcuts
-  answered the first approval, so a user reading the second row could approve the first. The shortcuts now answer the
-  selected row's approval, and only that row shows keycaps. **Always allow** is quiet and names its rule, because it is
-  the only choice that saves a lasting rule. (2026-12-16)
+- **Keep Always allow quiet and name its rule.** It is the only choice that saves a lasting rule. This decision also
+  covered keycaps, which went with the [shortcuts](session-island.md#decisions) on 2027-01-02. (2026-12-16)
 - **Align the question row as one card.** Center the pet across the entire card on a shared leading column with `12`-point continuous corners and `10`/`12`-point padding so `Answer` aligns with the header controls and clears the muted prompt cleanly. Clicking anywhere on the question row opens the question; only the header navigates.
 - **Keep the question form out of the row.** The separate request cards repeated the session's
   identity and took several lines each. An approval now adds one preview line and its three buttons to its own row, so

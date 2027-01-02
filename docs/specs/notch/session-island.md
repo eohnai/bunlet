@@ -23,7 +23,7 @@ inside it takes the pointer. `IslandGeometry` computes the frame.
   in other apps, in Settings and on the island's transparent corners. A click while typing closes it too, and the
   unsent reply text stays as a draft. With **Collapse when the pointer leaves** on, leaving for 300 ms closes it unless
   a text field is being edited. Keyboard focus alone, as after **Open Sessions**, does not count as typing. Escape
-  collapses it.
+  collapses it while the island has keyboard focus.
 - **Open:** the panel is as wide as **Maximum panel width** (724 points by default, 500 to 800) and as tall as **Panel height** (280 points by
   default, 200 to 700) on [every page](island-pages.md#decisions). A saved height wins.
   The header's left side holds the quota badges. The right side holds the session menu, sound and Settings.
@@ -53,15 +53,13 @@ shown. A closed island can be hidden in two ways:
   - **Auto-hide at idle** counts one quiet minute from the last accepted event, or from launch. It never hides the
     island while a listed session waits for an approval or answer, and the next event shows it again.
   - Under **Always hide**, alerts do not open the panel on their own unless the pointer has revealed the island.
-    Shortcuts, **Open Sessions** and the menu bar still open it.
+    **Open Sessions** in the menu bar still opens it.
 
 **Which sessions are listed** ([0032](#decisions)). A session waiting for
 an approval or answer is always listed. Otherwise an ended session leaves at once, an idle session stays out until its
 first accepted prompt, and any session quiet longer than **Clear quiet sessions after** (7 days by default)
 leaves. Hovering a row shows a bin icon that removes it from the list. Removed rows stay hidden until the session
-reports new activity. A removed row's request stays open, but the approve, always allow and deny shortcuts answer only the first permission
-card on an expanded row. Hiding, the pet panel and the pet's mood use the complete listed set. While the island is open, adding or removing a row
-can enable or disable the configured shortcut as the list crosses two visible sessions.
+reports new activity. A removed row's request stays open. Hiding, the pet panel and the pet's mood use the complete listed set.
 
 **Session view options.** The open island groups rows by their reported working directory across agents. Headers show the
 folder name and session count. Hovering the header shows the path. Sessions without a directory share **Project not
@@ -71,8 +69,8 @@ order of their highest-priority session. Within each project, and across the fla
 below.
 
 Click a group header to collapse or expand it. The group keeps its count when collapsed. The closed pill count,
-**Hide when no sessions** and **Clear all sessions** include collapsed sessions. Selection, return, switch-session and
-permission shortcuts use only rows shown in the current layout. Switching to flat mode shows every listed row.
+**Hide when no sessions** and **Clear all sessions** include collapsed sessions. Selection uses only rows
+shown in the current layout. Switching to flat mode shows every listed row.
 Returning to grouped mode restores the collapsed projects for this run. A new approval or question expands its
 project and agent groups, even when automatic panel opening is off. A user can collapse it again while the request is pending.
 Another request in that project expands it again. Ordinary updates and completions leave the group as chosen.
@@ -86,7 +84,8 @@ Unavailable. The requests carry no session data, cookies or account credentials.
 **Order.** Sessions waiting for an approval or answer come first. Within waiting and ordinary sessions, pins come
 first. Otherwise the order is response ready, working, idle, then ended. Pin from the row menu or details.
 Pins are shared with the desktop monitor and expire when rows leave the list or Bunlet quits.
-There is no unknown state ([0035](../sessions/session-state.md#decisions)). The selected session stays selected while updates arrive. When its row leaves, the first
+There is no unknown state ([0035](../sessions/session-state.md#decisions)). The selected session stays selected while updates arrive.
+An alert selects its session, unless the selected one still waits for an answer in the open island. When its row leaves, the first
 row shown in the panel is selected. With every group collapsed, there is no selection.
 
 ## Requirements
@@ -107,7 +106,7 @@ row shown in the panel is selected. With every group collapsed, there is no sele
 - New alerts never take keyboard focus. Open Sessions and Answer can take focus.
 - **Answer** replaces the header, badges and pages with one scrollable question and fixed navigation. The editor
   keeps the session list width and uses up to 500 points of height. The panel height preference is unchanged.
-  Hover and alert timers cannot close the editor. Approval, jump and session-switch shortcuts pause.
+  Hover and alert timers cannot close the editor.
   Number keys and Return become available only when the island is the key window and the user is outside
   text entry. If another app holds focus, **Enable keyboard** requests it and number hints stay hidden until
   macOS confirms focus. Escape returns to sessions. An outside click still collapses.
@@ -117,6 +116,7 @@ row shown in the panel is selected. With every group collapsed, there is no sele
 
 ## Open work
 
+- [ ] Check on a Mac: click where the island appears as an approval opens it. Nothing is approved.
 - [ ] Check on screen: a completion closes after the reminder, moving the pointer onto the island keeps it open, and an
   approval that can be answered in Bunlet stays open.
 - [ ] Check on screen: click-through at transparent corners, keyboard expansion and focus during notification-open.
@@ -130,6 +130,13 @@ row shown in the panel is selected. With every group collapsed, there is no sele
 
 ## Decisions
 
+- **Remove the keyboard shortcuts.** Bunlet took keys such as `⌃Y` and `⌃N` from every app, so typing elsewhere could
+  answer a request. Every two-key choice tested conflicts with text editing, zsh or Apple's standard shortcuts, and
+  `⌃⌥` needs three keys. The user does not need shortcuts. The cost is that approvals need the pointer. This removes the
+  shortcuts of [0021 and 0022](../settings/settings.md#decisions). (2027-01-02)
+- **Ignore presses for 0.4 seconds after an alert opens the island.** A press meant for the window below could land on
+  **Allow once**. An island the user opens responds at once. (2027-01-02)
+- **Keep the selection on a request being read.** A new request used to move the selection away. (2027-01-02)
 - **Use pastel blue for the app icon.** The lighter background gives the rabbit a softer appearance.
   Use darker blue eyes so they stay visible at small sizes. This replaces the cocoa background chosen on 2026-12-26. (2026-12-28)
 
@@ -146,7 +153,7 @@ row shown in the panel is selected. With every group collapsed, there is no sele
   destination separately from text editing because reading options also needs protection from timers.
   See [question consent and delivery](../actions/local-responses.md#decisions).
 
-- **Keep one visible order.** Project and agent groups share the same selection, pin set and shortcuts as the flat
+- **Keep one visible order.** Project and agent groups share the same selection and pin set as the flat
   list. Preserve the previous flat or project preference on upgrade. Pending work stays ahead of ordinary pins so
   a pinned session cannot displace the next approval.
 - **Open without overshoot.** The island opens on hover or click, so no gesture carries speed into the movement.
@@ -211,7 +218,7 @@ use Bunlet's Warm Hardware Companion design.
   Tie trackpad feedback to the action. Respect Reduce Motion.
 - Keep project headings close to compact rows. Distinguish hover from selection.
   Show a summary of tool inputs and let users expand the raw JSON.
-  Distinguish primary, secondary and deny buttons and show their keyboard shortcuts.
+  Distinguish primary, secondary and deny buttons.
   New events must leave keyboard focus in place.
 
 ### Brand
