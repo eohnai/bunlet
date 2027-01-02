@@ -160,6 +160,12 @@ struct VisibleSessionActionTests {
         try fixture.apply("PermissionRequest", to: "a", tool: "Read")
         state.updateCollapsedProjects(previous: working, listed: fixture.visible)
         #expect(list().rows.map(\.key.sessionID) == ["a", "b"])
+        // The pinned session asks second, so it goes below the request that already waits.
+        try fixture.apply("PermissionRequest", to: "b", tool: "Read")
+        for grouping in [SessionGrouping.agent, .flat] {
+            saved.sessionGrouping = grouping
+            #expect(list().rows.map(\.key.sessionID) == ["a", "b"])
+        }
         saved.removeFromList(working, current: fixture.sessions.sessions)
         #expect(saved.pins.keys.isEmpty)
     }

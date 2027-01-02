@@ -136,6 +136,10 @@ public enum NotchPresentation {
         return sessions.sorted { left, right in
             let a = rank(left), b = rank(right)
             if a != b { return a < b }
+            // The first to ask stays on top. A new request above it would move its buttons under the pointer.
+            if a == 0, left.waitingSinceNs != right.waitingSinceNs {
+                return (left.waitingSinceNs ?? .max) < (right.waitingSinceNs ?? .max)
+            }
             if left.key.agent != right.key.agent { return left.key.agent.rawValue < right.key.agent.rawValue }
             return left.key.sessionID.utf8.lexicographicallyPrecedes(right.key.sessionID.utf8)
         }

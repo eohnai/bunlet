@@ -47,6 +47,8 @@ struct IslandSessionList {
             .sorted { left, right in
                 let waiting = IslandPhase.dominant([left]) == .attention
                 if waiting != (IslandPhase.dominant([right]) == .attention) { return waiting }
+                // A pin must not lift a new request above one the user may be about to answer.
+                if waiting { return false }
                 return pins.contains(left.key) && !pins.contains(right.key)
             }
         guard grouping != .flat else {
