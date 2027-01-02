@@ -81,8 +81,9 @@ Another request in that project expands it again. Ordinary updates and completio
 each click. The time is the local check time. Results cover each service as a whole. A failed check shows
 Unavailable. The requests carry no session data, cookies or account credentials.
 
-**Order.** Sessions waiting for an approval or answer come first. Within waiting and ordinary sessions, pins come
-first. Otherwise the order is response ready, working, idle, then ended. Pin from the row menu or details.
+**Order.** Sessions waiting for an approval or answer come first. The one that has waited longest is on top, and a new
+one goes below it, even when pinned. A session keeps its place until nothing in it waits. Among the other sessions, pins
+come first. Otherwise the order is response ready, working, idle, then ended. Pin from the row menu or details.
 Pins are shared with the desktop monitor and expire when rows leave the list or Bunlet quits.
 There is no unknown state ([0035](../sessions/session-state.md#decisions)). The selected session stays selected while updates arrive.
 An alert selects its session, unless the selected one still waits for an answer in the open island. When its row leaves, the first
@@ -116,6 +117,7 @@ row shown in the panel is selected. With every group collapsed, there is no sele
 
 ## Open work
 
+- [ ] Check on a Mac: while one approval waits, start another in a second project. It appears below the first.
 - [ ] Check on a Mac: click where the island appears as an approval opens it. Nothing is approved.
 - [ ] Check on screen: a completion closes after the reminder, moving the pointer onto the island keeps it open, and an
   approval that can be answered in Bunlet stays open.
@@ -134,6 +136,10 @@ row shown in the panel is selected. With every group collapsed, there is no sele
   answer a request. Every two-key choice tested conflicts with text editing, zsh or Apple's standard shortcuts, and
   `⌃⌥` needs three keys. The user does not need shortcuts. The cost is that approvals need the pointer. This removes the
   shortcuts of [0021 and 0022](../settings/settings.md#decisions). (2027-01-02)
+- **Keep waiting sessions in the order they asked.** They were sorted by agent and session ID, and pins came first. A new
+  request could appear above a row the user was about to answer and put its **Allow once** under the pointer. The cost is
+  that a new or pinned request can need a scroll. **Limit:** rows can still move when a project group or session higher in
+  the list gains a request. (2027-01-02)
 - **Ignore presses for 0.4 seconds after an alert opens the island.** A press meant for the window below could land on
   **Allow once**. An island the user opens responds at once. (2027-01-02)
 - **Keep the selection on a request being read.** A new request used to move the selection away. (2027-01-02)

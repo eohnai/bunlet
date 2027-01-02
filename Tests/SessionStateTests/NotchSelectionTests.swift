@@ -52,6 +52,14 @@ struct NotchSelectionTests {
         #expect(ordered.map(\.key.sessionID) == ["approval", "question", "ready", "working", "idle"])
     }
 
+    @Test func theFirstSessionToAskStaysOnTop() {
+        var first = snapshot("z", status: .approvalNeeded), second = snapshot("a", agent: .claude, status: .questionNeeded)
+        first.waitingSinceNs = 1
+        second.waitingSinceNs = 2
+        let unknown = snapshot("0", status: .approvalNeeded)
+        #expect(NotchPresentation.ordered([second, unknown, first]).map(\.key) == [first.key, second.key, unknown.key])
+    }
+
     @Test func validSelectionSurvivesPriorityChanges() {
         let chosen = snapshot("selected", agent: .claude)
         let ready = snapshot("ready", status: .responseReady)

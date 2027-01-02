@@ -54,7 +54,11 @@ final class SessionRecord {
     var seen: [String: Data] = [:]
     var turns: Set<SourceIdentity> = []
     var retired: Set<SourceIdentity> = []
-    var pending: [RequestKey: Pending] = [:]
+    var pending: [RequestKey: Pending] = [:] {
+        didSet { if waiting.isEmpty { waitingSinceNs = nil } }
+    }
+    /// When the oldest unbroken wait began. Later requests keep it, so the session holds its place in the list.
+    private var waitingSinceNs: UInt64?
     /// Requests that still wait, as far as the agent's events show.
     private var waiting: [Pending] { pending.values.filter { !$0.settled } }
 
@@ -94,6 +98,7 @@ final class SessionRecord {
             if let existing = pending[requestKey], existing.name == name, existing.kind == kind {
                 return .mergedRequest
             }
+            let since = waitingSinceNs ?? observation.receiptMonotonicNs
             // Claude opens one question twice: `PreToolUse` carries the tool-call ID and `PermissionRequest` does not.
             // Match the copy without an ID to the identified request of the same turn, tool and kind.
             func sameCall(_ other: Pending) -> Bool {
@@ -113,6 +118,7 @@ final class SessionRecord {
             // A changed opening for the same tool call replaces the old one: the latest event wins.
             pending[requestKey] = Pending(eventID: event.eventID, turn: turn,
                                           toolID: toolID, name: name, kind: kind)
+            waitingSinceNs = since
             showPending()
             refresh(observation)
             return .applied
@@ -220,6 +226,7 @@ final class SessionRecord {
                                paneSelector: paneSelector, hasTerminalRestriction: terminal,
                                latestPrompt: latestPrompt, lastReply: lastReply, currentTool: currentTool,
                                terminal: location, runningSubagents: subagents.count, turnFailed: failed,
-                               contextRemainingPercent: contextRemainingPercent, recentActivity: recentActivity)
+                               contextRemainingPercent: contextRemainingPercent, recentActivity: recentActivity,
+                               waitingSinceNs: waitingSinceNs)
     }
 }

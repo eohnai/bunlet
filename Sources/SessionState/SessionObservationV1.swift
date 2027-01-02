@@ -148,4 +148,6 @@ public struct SessionSnapshot: Equatable, Sendable, Identifiable {
     public var turnFailed: Bool = false
     public var contextRemainingPercent: Int? = nil
     public var recentActivity: [SessionActivity] = []
+    /// Local receipt time of the request that made this session wait. Nil when nothing waits.
+    public var waitingSinceNs: UInt64? = nil
 }
