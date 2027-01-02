@@ -187,7 +187,7 @@ private struct PetSessionPanelView: View {
     }
 
     private func ordered(_ listed: [SessionSnapshot]) -> [SessionSnapshot] {
-        IslandSessionList(listed: listed, grouping: .flat, collapsed: [], pins: settings.pins.keys).rows
+        IslandSessionList(listed: listed, grouping: .flat, collapsed: [], pins: settings.pins.projects).rows
     }
 
     private func rows(nowMs: Int64) -> some View {
@@ -197,8 +197,8 @@ private struct PetSessionPanelView: View {
                 NotchSessionCard(snapshot: snapshot,
                                  presentation: NotchPresentation.card(for: snapshot, among: listed),
                                  nowMs: nowMs, isActive: false, detailsOpen: model.details == snapshot.key,
-                                 animates: model.isOpen, isPinned: settings.pins.keys.contains(snapshot.key),
-                                 onTogglePin: { settings.pins.toggle(snapshot.key) },
+                                 animates: model.isOpen, isPinned: settings.pins.contains(snapshot),
+                                 onTogglePin: settings.pins.toggleAction(for: snapshot),
                                  onJump: navigation.map { navigation in { jump(snapshot.key, navigation) } },
                                  onToggleDetails: { model.details = model.details == snapshot.key ? nil : snapshot.key },
                                  actions: actions)

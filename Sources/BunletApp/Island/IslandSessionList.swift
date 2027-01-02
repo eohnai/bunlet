@@ -42,15 +42,11 @@ struct IslandSessionList {
         return rows.first?.key
     }
 
-    init(listed: [SessionSnapshot], grouping: SessionGrouping, collapsed: Set<SectionID>, pins: Set<SessionKey>) {
-        let ordered = NotchPresentation.ordered(listed)
-            .sorted { left, right in
-                let waiting = IslandPhase.dominant([left]) == .attention
-                if waiting != (IslandPhase.dominant([right]) == .attention) { return waiting }
-                // A pin must not lift a new request above one the user may be about to answer.
-                if waiting { return false }
-                return pins.contains(left.key) && !pins.contains(right.key)
-            }
+    init(listed: [SessionSnapshot], grouping: SessionGrouping, collapsed: Set<SectionID>, pins: Set<String>) {
+        // Nothing goes above a pinned project, not even a request in another one.
+        let all = NotchPresentation.ordered(listed)
+        let isPinned = { (session: SessionSnapshot) in session.projectPath.map(pins.contains) ?? false }
+        let ordered = all.filter(isPinned) + all.filter { !isPinned($0) }
         guard grouping != .flat else {
             sections = [Section(id: .flat, sessions: ordered)]
             return

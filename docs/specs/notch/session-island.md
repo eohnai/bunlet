@@ -65,8 +65,7 @@ reports new activity. A removed row's request stays open. Hiding, the pet panel 
 folder name and session count. Hovering the header shows the path. Sessions without a directory share **Project not
 observed**. Use the list menu to group by project or agent, switch to a flat list or clear
 all sessions. Bunlet remembers the grouping choice across launches. Groups appear in the
-order of their highest-priority session. Within each project, and across the flat list, sessions follow the order
-below.
+order of their first session. Within each group, and across the flat list, sessions follow the order below.
 
 Click a group header to collapse or expand it. The group keeps its count when collapsed. The closed pill count,
 **Hide when no sessions** and **Clear all sessions** include collapsed sessions. Selection uses only rows
@@ -81,10 +80,19 @@ Another request in that project expands it again. Ordinary updates and completio
 each click. The time is the local check time. Results cover each service as a whole. A failed check shows
 Unavailable. The requests carry no session data, cookies or account credentials.
 
-**Order.** Sessions waiting for an approval or answer come first. The one that has waited longest is on top, and a new
-one goes below it, even when pinned. A session keeps its place until nothing in it waits. Among the other sessions, pins
-come first. Otherwise the order is response ready, working, idle, then ended. Pin from the row menu or details.
-Pins are shared with the desktop monitor and expire when rows leave the list or Bunlet quits.
+**Order.** Sessions in pinned projects come first, even above a request in another project. Within the pinned and the
+other sessions:
+
+1. Sessions waiting for an approval or answer. The one that has waited longest is on top, and it keeps its place until
+   nothing in it waits.
+2. All others, by their latest prompt, newest first. Working and finishing do not move a session.
+
+**Pins.** A pin belongs to a project, which is the exact working directory its group shows. Hover a project header and
+click the pin, or use **Pin project** in a row's menu or details. Later chats in that project are pinned too. The
+header keeps its pin visible. Flat and agent lists show the pin on each row. Sessions without a directory have no pin.
+Pins are shared with the desktop monitor and stay until you remove them, including after Bunlet quits.
+In the agent layout, an agent with a pinned project moves up with all its sessions.
+
 There is no unknown state ([0035](../sessions/session-state.md#decisions)). The selected session stays selected while updates arrive.
 An alert selects its session, unless the selected one still waits for an answer in the open island. When its row leaves, the first
 row shown in the panel is selected. With every group collapsed, there is no selection.
@@ -118,6 +126,8 @@ row shown in the panel is selected. With every group collapsed, there is no sele
 ## Open work
 
 - [ ] Check on a Mac: while one approval waits, start another in a second project. It appears below the first.
+- [ ] Check on a Mac: pin a project from its header, quit and reopen Bunlet. The project is still on top.
+- [ ] Decide whether an alert should scroll to its row. A request below the pinned projects can open out of view.
 - [ ] Check on a Mac: click where the island appears as an approval opens it. Nothing is approved.
 - [ ] Check on screen: a completion closes after the reminder, moving the pointer onto the island keeps it open, and an
   approval that can be answered in Bunlet stays open.
@@ -136,6 +146,15 @@ row shown in the panel is selected. With every group collapsed, there is no sele
   answer a request. Every two-key choice tested conflicts with text editing, zsh or Apple's standard shortcuts, and
   `⌃⌥` needs three keys. The user does not need shortcuts. The cost is that approvals need the pointer. This removes the
   shortcuts of [0021 and 0022](../settings/settings.md#decisions). (2027-01-02)
+- **Put pinned projects above everything.** The user wants a pin to win over any other rule, including requests. The cost
+  is that a request in another project can need a scroll, and that its buttons can move when a pinned project gains a
+  row or a request. (2027-01-02)
+- **Pin projects, not sessions.** Sessions come and go, so a session pin had to be set again for each new chat. A project
+  pin covers later chats, keeps the project in one group and can be saved. This replaces session pins. The cost is that
+  one chat cannot be pinned alone. (2027-01-02)
+- **Order the other sessions by the latest prompt.** Finished sessions used to go above working ones, with ties broken by
+  agent and session ID. A chat the user had just prompted dropped to the bottom. The cost is that finished replies are
+  no longer together. Ordering by last activity was rejected because rows would move with every tool. (2027-01-02)
 - **Keep waiting sessions in the order they asked.** They were sorted by agent and session ID, and pins came first. A new
   request could appear above a row the user was about to answer and put its **Allow once** under the pointer. The cost is
   that a new or pinned request can need a scroll. **Limit:** rows can still move when a project group or session higher in
@@ -160,8 +179,7 @@ row shown in the panel is selected. With every group collapsed, there is no sele
   See [question consent and delivery](../actions/local-responses.md#decisions).
 
 - **Keep one visible order.** Project and agent groups share the same selection and pin set as the flat
-  list. Preserve the previous flat or project preference on upgrade. Pending work stays ahead of ordinary pins so
-  a pinned session cannot displace the next approval.
+  list. Preserve the previous flat or project preference on upgrade. Pending work used to stay ahead of pins. [Pinned projects](#decisions) now come first. (revised 2027-01-02)
 - **Open without overshoot.** The island opens on hover or click, so no gesture carries speed into the movement.
   Keep overshoot for movement that follows a flick. (2027-01-01)
 - **Use an exact panel height.** The setting was a maximum. Saved values stay, so a tall saved height now applies with a

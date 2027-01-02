@@ -23,8 +23,9 @@ struct IslandSurfaceTests {
                                       contextRemainingPercent: 48)
         let project = IslandSessionList.SectionID.project("/fictional/Bunlet")
         let group = IslandSessionList.Section(id: project, sessions: [session])
+        settings.pins.toggle("/fictional/Bunlet")
         let grouped = VStack(alignment: .leading, spacing: 8) {
-            SessionGroupHeader(section: group, toggle: {})
+            SessionGroupHeader(section: group, pins: settings.pins, toggle: {})
             NotchSessionCard(snapshot: session, presentation: NotchPresentation.card(for: session, among: [session]),
                              nowMs: 45_000, isActive: false, detailsOpen: false, showsProject: false,
                              animates: false, onRemove: {}, onToggleDetails: {})
@@ -67,7 +68,7 @@ struct IslandSurfaceTests {
             Rectangle().fill(IslandPalette.divider).frame(height: 1).padding(.horizontal, 16)
             VStack(alignment: .leading, spacing: 6) {
                 SessionGroupHeader(section: IslandSessionList.Section(id: .project("/fictional/session"),
-                                                                      sessions: [questionRow]), toggle: {})
+                                                                      sessions: [questionRow]), pins: settings.pins, toggle: {})
                 NotchSessionCard(snapshot: questionRow,
                                  presentation: NotchPresentation.card(for: questionRow, among: [questionRow]),
                                  nowMs: 17_000, isActive: true, detailsOpen: false, showsProject: false,

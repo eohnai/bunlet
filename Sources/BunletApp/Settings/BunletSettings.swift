@@ -27,7 +27,7 @@ final class BunletSettings {
     @ObservationIgnored let keepAwake = KeepAwakeController()
     @ObservationIgnored let macMetrics = MacMetricsMonitor()
 
-    let pins = SessionPins()
+    let pins: SessionPins
     var sessionGrouping: SessionGrouping { didSet { defaults.set(sessionGrouping.rawValue, forKey: Key.grouping) } }
     var expandOnSessionEnd: Bool { didSet { defaults.set(expandOnSessionEnd, forKey: Key.expandOnSessionEnd) } }
     var expandOnActionNeeded: Bool { didSet { defaults.set(expandOnActionNeeded, forKey: Key.expandOnActionNeeded) } }
@@ -66,6 +66,7 @@ final class BunletSettings {
 
     init(defaults: UserDefaults) {
         self.defaults = defaults
+        pins = SessionPins(defaults: defaults)
         func bool(_ key: String, _ fallback: Bool) -> Bool {
             (defaults.object(forKey: key) as? NSNumber).map { CFGetTypeID($0) == CFBooleanGetTypeID() ? $0.boolValue : fallback } ?? fallback
         }
@@ -134,7 +135,6 @@ final class BunletSettings {
         let existing = Set(current.map(\.key))
         var kept = removedSessions.filter { existing.contains($0.key) }
         for session in removing { kept[session.key] = .some(session.receiptMonotonicNs) }
-        pins.remove(removing)
         removedSessions = kept
     }
 

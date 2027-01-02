@@ -52,7 +52,7 @@ struct MonitorRow: View {
     let jump: () -> Void
 
     var body: some View {
-        let pinned = pins.keys.contains(snapshot.key)
+        let pinned = pins.contains(snapshot)
         HStack(spacing: 8) {
             Button(action: jump) {
                 HStack(spacing: 8) {
@@ -67,8 +67,9 @@ struct MonitorRow: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            IslandIconButton(systemImage: pinned ? "pin.fill" : "pin", label: pinned ? "Unpin session" : "Pin session") {
-                pins.toggle(snapshot.key)
+            if let toggle = pins.toggleAction(for: snapshot) {
+                IslandIconButton(systemImage: pinned ? "pin.fill" : "pin", label: pinned ? "Unpin project" : "Pin project",
+                                 action: toggle)
             }
         }
     }
