@@ -6,15 +6,13 @@ struct IslandSystem: View {
     let height: CGFloat
 
     var body: some View {
-        SystemReadings(history: active ? monitor.history : MacMetricsHistory(),
-                       thermal: active ? ProcessInfo.processInfo.thermalState : nil)
+        SystemReadings(history: active ? monitor.history : MacMetricsHistory())
             .frame(height: height)
     }
 }
 
 struct SystemReadings: View {
     let history: MacMetricsHistory
-    let thermal: ProcessInfo.ThermalState?
 
     var body: some View {
         GeometryReader { bounds in
@@ -31,29 +29,11 @@ struct SystemReadings: View {
                 row("GPU", \.gpuPercent, column: column, starting: history.count == 0)
                 row("RAM", \.memoryPercent, column: column, starting: history.count == 0,
                     detail: history.latest?.memoryText)
-                Divider()
-                HStack {
-                    Text("Mac thermal state")
-                    Text(thermalLabel).foregroundStyle(IslandPalette.primaryText)
-                    Spacer()
-                    Text("Temperatures unavailable")
-                }
-                .frame(height: 26)
             }
             .font(BunletFont.caption)
             .foregroundStyle(IslandPalette.mutedText)
             .monospacedDigit()
             .padding(.horizontal, 16).padding(.bottom, 5)
-        }
-    }
-
-    private var thermalLabel: String {
-        switch thermal {
-        case .nominal: "Nominal"
-        case .fair: "Fair"
-        case .serious: "Serious"
-        case .critical: "Critical"
-        default: "—"
         }
     }
 

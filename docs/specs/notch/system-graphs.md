@@ -1,4 +1,4 @@
-# System graphs and temperatures
+# System graphs
 
 Check whether a CPU, GPU or RAM spike lasted a few seconds or the whole minute.
 
@@ -15,8 +15,7 @@ Keep at most 31 timestamped samples in memory. Plot elapsed time, leaving unsamp
 Leave a gap for each missing value. A measured zero belongs on the baseline.
 Clear history on sleep and start again on wake. The graph fills for a minute after launch or wake.
 
-The footer shows [Mac thermal state](https://developer.apple.com/documentation/foundation/processinfo/thermalstate-swift.enum).
-It labels temperatures unavailable. Bunlet has no verified CPU or GPU sensor mapping yet.
+The graphs fill the page. The page shows nothing about heat, because Bunlet has no verified CPU or GPU sensor mapping yet.
 
 ### Proposed temperature readings
 
@@ -34,8 +33,9 @@ Show a dash for a missing sensor. Stop sensor reads when System leaves the scree
   The buffer holds at most 31 readings. Nothing is written to disk. (2026-12-26)
 - **Break lines after three seconds.** This allows one second of scheduling delay without drawing through a missed sample.
   The newest sample anchors the time axis. (2026-12-26)
-- **Show thermal state separately.** The current sampler supplies utilization and memory only.
-  A system thermal state cannot establish a component temperature in degrees. (2026-12-26)
+- **Show no heat information until Bunlet can measure temperature.** The footer showed "Nominal" and "Temperatures unavailable".
+  Neither helped explain a slow Mac. A warning shown only when macOS reports a hot Mac was rejected for the same reason.
+  This replaces showing the Mac thermal state separately (2026-12-26). (2027-01-02)
 - **Open:** Which CPU and GPU sensors can Bunlet identify reliably on supported Apple silicon Macs?
   See the [investigation](../../ARCHITECTURE.md#open-spikes). Missing sensors must not block the graphs. (2026-12-23)
 
@@ -54,7 +54,7 @@ After wake, no line joins the old and new readings.
 ### Implementation
 
 - [ ] Check sensor access and record supported hardware or the reason to defer Celsius readings.
-- [ ] Add verified readings where available. Test partial coverage and the thermal state fallback.
+- [ ] Add verified readings where available. Test partial coverage.
 
 ### Verification
 

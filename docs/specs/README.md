@@ -41,7 +41,7 @@ Keep a change and its own tests together under Implementation. Put independent c
 
 1. [Island pages](notch/island-pages.md) covers navigation and live System readings.
 2. [Tokens](notch/token-page.md) shows opt-in counts by agent and model.
-3. [System graphs](notch/system-graphs.md) shows the last minute of activity and the Mac thermal state.
+3. [System graphs](notch/system-graphs.md) shows the last minute of CPU, GPU and RAM activity.
 4. [Keep Awake](notch/keep-awake.md) prevents idle sleep for a set time or until stopped.
 
 ## Usage

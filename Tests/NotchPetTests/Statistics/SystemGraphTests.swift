@@ -50,7 +50,7 @@ struct SystemGraphTests {
         state.selectPage(.system)
         let view = VStack(spacing: 0) {
             IslandPageBar(state: state)
-            SystemReadings(history: history, thermal: .nominal).frame(height: 215)
+            SystemReadings(history: history).frame(height: 215)
         }
         .frame(width: CGFloat(width)).background(.black)
         .foregroundStyle(IslandPalette.primaryText).environment(\.colorScheme, .dark)
