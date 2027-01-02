@@ -77,6 +77,12 @@ public final class SessionStore {
         publish()
     }
 
+    /// The user answered this request in Bunlet. Sending proves nothing about the agent, so the request stays open
+    /// until the agent's next tool event.
+    public func markAnswered(_ key: SessionKey, requestID: String, allowed: Bool) {
+        records[key]?.markAnswered(requestID: requestID, allowed: allowed)
+    }
+
     private func recordIntake(_ result: SessionApplyResult, receivedAtNs: UInt64) {
         switch result {
         case .invalidObservation, .deliveryTime:

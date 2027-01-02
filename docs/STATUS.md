@@ -13,24 +13,23 @@ Temperature access and closed-lid support remain open.
 [App verification](specs/automation/app-verification.md) drives an isolated copy through all four pages and one question.
 Swipes, focus, real agents and sleep still need a check by hand.
 
-[CI](specs/automation/ci.md) keeps draft code checks and combines Build and helper verification. The reduced
-macOS checks for documentation and matching PR merges still need confirmation on GitHub.
+[CI](specs/automation/ci.md) checks draft code and skips the macOS jobs for documentation and matching PR merges.
 
-The [release workflow](specs/settings/software-updates.md) targets the public `eohnai/bunlet` repository again.
-The first published update still needs a live Sparkle check.
+The [release workflow](specs/settings/software-updates.md) publishes to the public `eohnai/bunlet` repository. Bunlet can update itself from there.
 
-`feat/actions-local-responses` shares the question editor across five agents. Claude Code and OpenCode use native channels. Codex, Grok Build and Antigravity require opt-in and manual registration of the Bunlet MCP tool.
+Five agents share one question editor. Claude Code and OpenCode use native channels. Codex, Grok Build and Antigravity require opt-in and manual registration of the Bunlet MCP tool.
 The [response spec](specs/actions/local-responses.md) covers agent differences and native handoff.
-[PR #88](https://github.com/eohnai/bunlet/pull/88) targets main after #87 merged. The combined plugin keeps resumed child grouping and retires approvals at idle while waiting for an explicit result.
+The OpenCode plugin keeps resumed child grouping and retires approvals at idle while waiting for an explicit result.
 
 ## Next
 
-1. Check [OpenCode](specs/sessions/opencode-setup.md#open-work) in a disposable OpenCode 2 setup. Verify reconnect, restart, one-time approval, native and local question answers, multi-select values, handoff, nested sessions, terminal return and removal.
-2. With no pending replies, quit the older build and run `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer bash scripts/run.sh`. Check Claude and Codex approvals, Claude questions, two-session routing and handoff. Verify Grok Build and Antigravity return navigation and native responses.
-3. Check the Holland Lop icon in Finder and the menu bar. Review the [island](specs/notch/session-island.md#open-work), floating monitor, quota bars, pet docking and Settings in light and dark appearance.
-4. Verify [question tool](specs/actions/local-responses.md#open-work) setup and delivery in Codex, Grok Build and Antigravity. Check simultaneous calls, cancellation, native fallback and deadlines.
+1. Fix the [approval row](specs/notch/session-cards.md#open-work). Apply the chosen layout.
+2. Check [OpenCode](specs/sessions/opencode-setup.md#open-work) in a disposable OpenCode 2 setup. Verify reconnect, restart, one-time approval, native and local question answers, multi-select values, handoff, nested sessions, terminal return and removal.
+3. In the installed app, check the approval buttons by mouse and **Always allow** with Claude, then Claude questions, two-session routing and handoff. Verify Grok Build and Antigravity return navigation and native responses.
+4. Check the Holland Lop icon in Finder and the menu bar. Review the [island](specs/notch/session-island.md#open-work), floating monitor, quota bars, pet docking and Settings in light and dark appearance.
+5. Verify [question tool](specs/actions/local-responses.md#open-work) setup and delivery in Codex, Grok Build and Antigravity. Check simultaneous calls, cancellation, native fallback and deadlines.
 
 ## Blockers
 
-- [PR #88’s Tests job](https://github.com/eohnai/bunlet/actions/runs/49854313582/job/153621806770) failed in the Antigravity and Codex quota tests before coverage export. The [serial test run](specs/automation/ci.md#decisions) and coverage export still need confirmation on CI’s Xcode 26.5 runner.
+- The [OpenCode checks](specs/sessions/opencode-setup.md#open-work) need OpenCode 2. This Mac has no `opencode` command or app.
 - Swipes, keyboard focus, sleep and agent client checks remain open.

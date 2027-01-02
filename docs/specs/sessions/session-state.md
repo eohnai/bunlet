@@ -25,6 +25,8 @@ The latest event decides a session's state ([0035](#decisions)):
   interrupted turn sends no stop.
 - A tool event shows working, also after a stop. A request shows approval needed or question needed.
 - A finished tool closes its request. A request without a tool-call ID is closed by a finished tool with the same name.
+- An approval the user answered in Bunlet stays open until the agent's next event shows it continued. A new tool or
+  request then closes it ([decision](#decisions)).
 - A stop shows response ready and closes every open request. A stop that names another turn still counts.
 - An end advances the capture-time watermark. A start or prompt can reopen that session ID after passing the
   capture-time and retired-turn checks.
@@ -62,6 +64,13 @@ event and turn IDs instead of refusing events. Turning tracking off for a provid
 - [ ] Check on screen that a session interrupted with an open approval returns to working at its next prompt.
 
 ## Decisions
+
+- **Close an answered approval at the agent's next tool or request.** A denied tool never finishes, so its request stayed
+  open until the turn ended. A second request for the same tool then matched two open requests, and Bunlet could not
+  offer its buttons. Closing on the click would claim the agent accepted the reply, which Bunlet cannot see. The store
+  remembers an allowed request until its tool finishes, so that finish cannot close another request for the same tool.
+  While an allowed command runs, the session still shows approval needed, because no event reports the start.
+  OpenCode reports each resolved permission, so it keeps its own rule. (2027-01-01)
 
 - **Pair OpenCode requests by session and typed ID.** No turn ID is supplied. Namespaced form and permission
   IDs prevent an out-of-order response from clearing a different request for the same tool.

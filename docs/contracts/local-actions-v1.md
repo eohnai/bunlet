@@ -90,6 +90,8 @@ The helper validates the response against its original offer and encodes provide
 bounded stdout, then acknowledges that write on the socket. The app labels this helper acknowledgement,
 never provider acceptance. Transport loss after Send is uncertain, without replay. Lifecycle resolution
 still requires subsequent observation. Sending cannot remove a pending request or mark working/success.
+For Claude Code and Codex approvals, the helper acknowledgement marks the observed request as answered. The agent's next
+tool or request event then closes it ([session state](../specs/sessions/session-state.md#decisions)).
 
 Cancel/timeout/app loss before a decision emits no provider JSON and exits quietly: the normal terminal
 permission/question flow or Stop behavior remains available. Cancellation after dispatch cannot revoke
@@ -106,7 +108,7 @@ PreToolUse/AskUserQuestion and Stop. Codex has one group, for PermissionRequest.
 scope and normal trust flow. Lifecycle installation/removal remains separate. Disconnect
 removes all unchanged owned scopes while preserving unrelated settings/Otty configuration.
 
-Replies have not been checked against real Claude Code and Codex requests
+**Always allow** and question replies have not been checked against real Claude Code requests
 ([open work](../specs/actions/local-responses.md#open-work)).
 
 ## Guarded setup and consent

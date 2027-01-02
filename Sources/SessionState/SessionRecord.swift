@@ -20,6 +20,10 @@ struct Pending {
     let toolID: SourceIdentity?
     let name: SourceIdentity
     let kind: SessionRequestKind
+    /// Whether the user allowed or denied this request in Bunlet. Nil until they answer there.
+    var allowed: Bool?
+    /// An allowed request the agent has moved past. It no longer waits, but its tool has not finished yet.
+    var settled = false
 }
 
 @MainActor
@@ -51,6 +55,22 @@ final class SessionRecord {
     var turns: Set<SourceIdentity> = []
     var retired: Set<SourceIdentity> = []
     var pending: [RequestKey: Pending] = [:]
+    /// Requests that still wait, as far as the agent's events show.
+    private var waiting: [Pending] { pending.values.filter { !$0.settled } }
+
+    func markAnswered(requestID: String, allowed: Bool) {
+        guard let key = pending.first(where: { $0.value.eventID == requestID })?.key else { return }
+        pending[key]?.allowed = allowed
+    }
+
+    /// A new tool or request shows the agent took the user's answer. A denied tool never finishes, so its request goes.
+    /// An allowed one may still run. Keep it until it finishes, or its finish would close another request for that tool.
+    private func settleAnswered(except current: RequestKey) {
+        for (key, request) in pending where key != current {
+            guard let allowed = request.allowed else { continue }
+            if allowed { pending[key]?.settled = true } else { pending.removeValue(forKey: key) }
+        }
+    }
 
     func applyTool(_ observation: SessionObservationV1, turn: SourceIdentity?) -> SessionApplyResult {
         let event = observation.envelope
@@ -70,13 +90,14 @@ final class SessionRecord {
 
         switch observation.kind {
         case .requestOpened(let kind):
+            settleAnswered(except: requestKey)
             if let existing = pending[requestKey], existing.name == name, existing.kind == kind {
                 return .mergedRequest
             }
             // Claude opens one question twice: `PreToolUse` carries the tool-call ID and `PermissionRequest` does not.
             // Match the copy without an ID to the identified request of the same turn, tool and kind.
             func sameCall(_ other: Pending) -> Bool {
-                turn != nil && other.turn == turn && other.name == name && other.kind == kind
+                turn != nil && other.turn == turn && other.name == name && other.kind == kind && other.allowed == nil
             }
             if requestKey.isUnidentified,
                pending.contains(where: { !$0.key.isUnidentified && sameCall($0.value) }) {
@@ -100,11 +121,12 @@ final class SessionRecord {
             if let request = pending[requestKey], request.name == name {
                 pending.removeValue(forKey: requestKey)
             } else if let match = pending.filter({ $0.key.isUnidentified && $0.value.name == name })
-                .min(by: { $0.value.eventID < $1.value.eventID }) {
+                .min(by: { ($0.value.settled ? 0 : 1, $0.value.eventID) < ($1.value.settled ? 0 : 1, $1.value.eventID) }) {
                 // A request without a tool-call ID cannot be matched exactly. A finished tool with the same name
                 // most likely answers it, and leaving it would show a waiting request after the agent moved on.
+                // One the user already allowed finishes first.
                 pending.removeValue(forKey: match.key)
-            } else if !pending.isEmpty {
+            } else if !waiting.isEmpty {
                 return .unmatchedCompletion
             }
             if currentTool == toolName { currentTool = nil }
@@ -113,8 +135,9 @@ final class SessionRecord {
             return .applied
 
         default:
+            settleAnswered(except: requestKey)
             // Waiting requests keep priority. Another tool can run while one waits for approval.
-            if !pending.isEmpty { return .noChange }
+            if !waiting.isEmpty { return .noChange }
             status = .working
             currentTool = toolName
             refresh(observation)
@@ -128,7 +151,7 @@ final class SessionRecord {
         case .working: tool = currentTool
         case .approvalNeeded, .questionNeeded:
             let kind: SessionRequestKind = status == .approvalNeeded ? .approvalNeeded : .questionNeeded
-            tool = pending.values.filter { $0.kind == kind }.min { $0.eventID < $1.eventID }?.name.value
+            tool = waiting.filter { $0.kind == kind }.min { $0.eventID < $1.eventID }?.name.value
         default: tool = nil
         }
         if let last = recentActivity.last, last.status == status, last.toolName == tool,
@@ -155,8 +178,8 @@ final class SessionRecord {
     }
 
     private func showPending() {
-        if pending.values.contains(where: { $0.kind == .questionNeeded }) { status = .questionNeeded }
-        else if !pending.isEmpty { status = .approvalNeeded }
+        if waiting.contains(where: { $0.kind == .questionNeeded }) { status = .questionNeeded }
+        else if !waiting.isEmpty { status = .approvalNeeded }
         else { status = .working }
     }
 
@@ -182,7 +205,7 @@ final class SessionRecord {
     }
 
     func snapshot(key: SessionKey) -> SessionSnapshot {
-        let requests = pending.values.map {
+        let requests = waiting.map {
             SessionRequest(eventID: $0.eventID, turnID: $0.turn?.value, toolUseID: $0.toolID?.value,
                            toolName: $0.name.value, kind: $0.kind)
         }.sorted {
