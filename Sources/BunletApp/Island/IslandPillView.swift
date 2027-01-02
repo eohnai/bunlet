@@ -50,22 +50,16 @@ struct IslandPhaseIcon: View {
         ZStack {
             switch kind {
             case .idle:
-                rabbit(IslandPalette.primaryText.opacity(0.92), posture: .calm)
+                rabbit(IslandPalette.primaryText.opacity(0.92), eyes: .closed)
             case .running:
-                rabbit(IslandPalette.workingHare, posture: .calm)
+                rabbit(IslandPalette.workingHare)
                     .modifier(WorkingRabbitBreath(enabled: animates && !reduceMotion && !lowPowerMode))
             case .attention:
                 rabbit(IslandPalette.attentionHare, posture: .perked)
-                    .overlay(alignment: .topTrailing) {
-                        statusPip(IslandPalette.attention)
-                    }
             case .completed:
-                rabbit(IslandPalette.completed, posture: .calm)
+                rabbit(IslandPalette.completed, eyes: .smiling)
             case .failed:
                 rabbit(IslandPalette.failed, posture: .drooped)
-                    .overlay(alignment: .topTrailing) {
-                        statusPip(IslandPalette.failed)
-                    }
             case .ended:
                 Image(systemName: "stop.circle").resizable().scaledToFit()
                     .padding(size * 0.16).foregroundStyle(IslandPalette.mutedText)
@@ -80,17 +74,9 @@ struct IslandPhaseIcon: View {
         .accessibilityHidden(true)
     }
 
-    private func rabbit(_ color: Color, posture: BunletMarkShape.Posture) -> some View {
-        BunletMarkView(color: color, posture: posture, size: size * 0.72)
-    }
-
-    private func statusPip(_ color: Color) -> some View {
-        let pip = max(5, size * 0.21)
-        return Circle()
-            .fill(color)
-            .overlay { Circle().strokeBorder(.black, lineWidth: 1.5) }
-            .frame(width: pip, height: pip)
-            .offset(x: -size * 0.06, y: size * 0.06)
+    private func rabbit(_ color: Color, posture: BunletMarkShape.Posture = .calm,
+                        eyes: BunletMarkShape.Eyes = .open) -> some View {
+        BunletMarkView(color: color, posture: posture, eyes: eyes, size: size * 0.72)
     }
 
     init(kind: Kind, size: CGFloat, animates: Bool = true) {
@@ -107,6 +93,7 @@ struct IslandPhaseIcon: View {
         case .running: kind = .running
         case .attention: kind = .attention
         case .completed: kind = .completed
+        case .failed: kind = .failed
         }
         self.size = size
     }
@@ -193,6 +180,9 @@ struct IslandPillView: View {
         case .completed:
             let count = sessions.filter { $0.status == .responseReady }.count
             return Text("\(count) Ready").foregroundColor(IslandPalette.completed)
+        case .failed:
+            let count = sessions.filter { $0.status == .responseReady && $0.turnFailed }.count
+            return Text("\(count) Failed").foregroundColor(IslandPalette.failed)
         case .running:
             if let latestPrompt, !latestPrompt.isEmpty {
                 return Text("You: \(latestPrompt)").foregroundColor(IslandPalette.primaryText.opacity(0.92))

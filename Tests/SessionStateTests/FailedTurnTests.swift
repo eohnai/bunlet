@@ -1,7 +1,7 @@
 import EventBridge
 import Foundation
-import SessionState
 import Testing
+@testable import SessionState
 
 /// Decision 0030: Claude's `StopFailure` ends the turn and marks it failed. Fictional data only.
 @MainActor
@@ -38,6 +38,22 @@ struct FailedTurnTests {
         _ = store.apply(try observation(4, hook: "Stop", turnID: "b"))
         #expect(store.sessions.first?.status == .responseReady)
         #expect(store.sessions.first?.turnFailed == false)
+    }
+
+    /// The closed island shows one state for all sessions. A failure must not look like a ready response.
+    @Test func theClosedIslandShowsAFailureAboveReadyOnly() throws {
+        func session(_ id: String, _ status: SessionStatus, failed: Bool = false) -> SessionSnapshot {
+            SessionSnapshot(key: SessionKey(agent: .claude, sessionID: id), status: status, currentTurnID: nil,
+                            turnStartedAtMs: nil, responseReadyAtMs: nil, pendingRequests: [], captureWatermarkMs: nil,
+                            receiptWallMs: nil, receiptMonotonicNs: nil, projectPath: nil, paneSelector: nil,
+                            hasTerminalRestriction: false, turnFailed: failed)
+        }
+        let failed = session("failed", .responseReady, failed: true)
+        #expect(IslandPhase.dominant([failed]) == .failed)
+        #expect(IslandPhase.dominant([session("ready", .responseReady), failed]) == .failed)
+        #expect(IslandPhase.dominant([failed, session("busy", .working)]) == .running)
+        #expect(IslandPhase.dominant([failed, session("waiting", .approvalNeeded)]) == .attention)
+        #expect(IslandPhase.dominant([session("ready", .responseReady)]) == .completed)
     }
 
     @Test func aFailureWithoutTurnIdentityChangesNothing() throws {

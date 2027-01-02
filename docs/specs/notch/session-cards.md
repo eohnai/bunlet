@@ -14,8 +14,8 @@ The prompt appears below the headline. A completed turn adds its reply preview (
 folder are shown relative to it. A failed Claude or Antigravity turn shows **Failed** ([antigravity-setup](../sessions/antigravity-setup.md#decisions)).
 
 The phase icon is Bunlet's [Holland Lop mark](session-island.md#decisions): calm sky blue with a soft breath while working,
-perked warm amber with an alert pip while waiting for an approval or answer, calm emerald when the response is ready,
-and coral red with a drooped ear and alert pip when the turn failed ([0035](../sessions/session-state.md#decisions)).
+warm amber with lifted ears while waiting for an approval or answer, emerald with smiling eyes when the response is ready,
+and coral red with a drooped ear when the turn failed ([0035](../sessions/session-state.md#decisions)).
 Status words appear only for failed (red) and ended. Every state is still in the row's accessibility label.
 
 Hovering highlights the row. The selected row has a border.
@@ -67,13 +67,15 @@ recent changes with times, tools and running child counts. Right-click to pin th
 - [ ] Trigger a Claude approval and a Claude question. Check the approval shows one preview line and its buttons, the question
   shows one terminal line by default, both rows have an amber border, and clicking a button does not leave the island.
 - [ ] Trigger a failed Claude turn and check the row shows the red rabbit mark and **Failed**.
-- [ ] Say when an approval times out. Its buttons disappear after 60 seconds with no message.
-- [ ] Keep the approval when the open arrow cannot reach the session. Today the row withdraws it before the jump.
 - [ ] Decide whether Escape in an approval row should leave the approval open. Today it withdraws it.
 - [ ] Decide whether the row should show the rule **Always allow** saves. Today only the tooltip names it.
 
 ## Decisions
 
+- **Do not say that an approval timed out.** After 60 seconds the buttons go and the row says **Open in** and the agent
+  name. That line already tells the user what to do, and the reason would not change it. (2027-01-03)
+- **Let the open arrow withdraw the approval.** If the session does not open, the agent still asks in its own window.
+  The user judged the gain too small for a change. (2027-01-03)
 - **Name the tool before a file path.** The row showed only `src/login.ts`, so the user could not tell whether the agent
   would read, edit or overwrite the file. The tool name fits the same line. (2027-01-02)
 - **Align the rabbit with the headline on approval rows.** A centered rabbit drifts away from the agent name as requests
