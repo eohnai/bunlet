@@ -51,8 +51,10 @@ struct NotchSessionCard: View {
         let hasApprovals = actions != nil && !requests.approvals.isEmpty
         let cardShape = RoundedRectangle(cornerRadius: 12, style: .continuous)
         VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .center, spacing: 10) {
+            // Requests make an approval row taller, so its rabbit stays level with the headline.
+            HStack(alignment: hasApprovals ? .top : .center, spacing: 10) {
                 phaseIcon
+                    .padding(.top, hasApprovals ? 5 : 0)
                     .allowsHitTesting(!hasQuestions && !hasApprovals)
                     .contentShape(Rectangle())
                     .onTapGesture {
@@ -60,7 +62,7 @@ struct NotchSessionCard: View {
                         (onJump ?? onToggleDetails)()
                     }
                 VStack(alignment: .leading, spacing: 0) {
-                    header(terminal: requests.terminal, hasQuestion: hasQuestions, hasFooter: hasQuestions || hasApprovals)
+                    header(terminal: requests.terminal, hasFooter: hasQuestions || hasApprovals)
                     if let onQuestion, !requests.questions.isEmpty {
                         VStack(alignment: .leading, spacing: 8) {
                             ForEach(requests.questions) { request in
@@ -74,7 +76,7 @@ struct NotchSessionCard: View {
                     }
                     if let actions, !requests.approvals.isEmpty {
                         // Outside the header so clicking a button never returns to the session.
-                        VStack(alignment: .leading, spacing: 8) {
+                        VStack(alignment: .leading, spacing: 12) {
                             ForEach(requests.approvals) { action in
                                 LocalActionView(snapshot: action, controller: actions, onOpen: onJump)
                             }
@@ -109,7 +111,7 @@ struct NotchSessionCard: View {
     }
 
     // Only the header navigates. Approval buttons and question actions keep their own gestures and focus.
-    private func header(terminal: [SessionRequest], hasQuestion: Bool, hasFooter: Bool) -> some View {
+    private func header(terminal: [SessionRequest], hasFooter: Bool) -> some View {
         let showMetadata = SessionMetadata.hasContent(workspace: workspace, pinned: isPinned,
                                                       contextRemainingPercent: snapshot.contextRemainingPercent)
         return VStack(alignment: .leading, spacing: 3) {
@@ -121,7 +123,7 @@ struct NotchSessionCard: View {
             if let prompt = NotchPresentation.displayText(snapshot.latestPrompt, cwd: snapshot.projectPath) {
                 Text("You: \(prompt)")
                     .font(BunletFont.label)
-                    .foregroundStyle(isActive && !hasQuestion ? IslandPalette.secondaryText : IslandPalette.mutedText)
+                    .foregroundStyle(isActive && !hasFooter ? IslandPalette.secondaryText : IslandPalette.mutedText)
                     .lineLimit(1)
                     .truncationMode(.tail)
             }
