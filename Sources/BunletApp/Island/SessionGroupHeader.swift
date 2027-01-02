@@ -37,40 +37,61 @@ struct SessionGroupingMenu: View {
 
 struct SessionGroupHeader: View {
     let section: IslandSessionList.Section
+    var pins: SessionPins? = nil
     let toggle: () -> Void
     @State private var hovering = false
 
-    private var helpText: String {
-        if case .project(let path) = section.id, !path.isEmpty { return path }
-        return section.id.title
+    /// Nil for agent groups and for sessions without a directory.
+    private var project: String? {
+        guard case .project(let path) = section.id, !path.isEmpty else { return nil }
+        return path
     }
 
     var body: some View {
         if section.id != .flat {
-            Button {
-                toggle()
-            } label: {
-                HStack(spacing: 6) {
-                    Image(systemName: section.isCollapsed ? "chevron.right" : "chevron.down")
-                        .font(.system(size: 9.5, weight: .semibold))
-                        .foregroundStyle(hovering ? IslandPalette.secondaryText : IslandPalette.mutedText)
-                        .frame(width: 10)
-                    Text(section.id.title).lineLimit(1)
-                    Text(section.sessions.count, format: .number)
-                        .monospacedDigit()
-                        .foregroundStyle(IslandPalette.mutedText)
-                }
-                .font(BunletFont.label.weight(.semibold))
-                .foregroundStyle(hovering ? IslandPalette.primaryText : IslandPalette.secondaryText)
-                .padding(.horizontal, 2)
-                .padding(.vertical, 2)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .contentShape(Rectangle())
+            HStack(spacing: 6) {
+                title
+                if let project, let pins { pin(project, pins: pins) }
             }
-            .buttonStyle(.plain)
             .onHover { hovering = $0 }
-            .accessibilityValue(section.isCollapsed ? "Collapsed" : "Expanded")
-            .help(helpText)
         }
+    }
+
+    private var title: some View {
+        Button {
+            toggle()
+        } label: {
+            HStack(spacing: 6) {
+                Image(systemName: section.isCollapsed ? "chevron.right" : "chevron.down")
+                    .font(.system(size: 9.5, weight: .semibold))
+                    .foregroundStyle(hovering ? IslandPalette.secondaryText : IslandPalette.mutedText)
+                    .frame(width: 10)
+                Text(section.id.title).lineLimit(1)
+                Text(section.sessions.count, format: .number)
+                    .monospacedDigit()
+                    .foregroundStyle(IslandPalette.mutedText)
+            }
+            .font(BunletFont.label.weight(.semibold))
+            .foregroundStyle(hovering ? IslandPalette.primaryText : IslandPalette.secondaryText)
+            .padding(.horizontal, 2)
+            .padding(.vertical, 2)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityValue(section.isCollapsed ? "Collapsed" : "Expanded")
+        .help(project ?? section.id.title)
+    }
+
+    private func pin(_ project: String, pins: SessionPins) -> some View {
+        let pinned = pins.projects.contains(project)
+        let label = pinned ? "Unpin project" : "Pin project"
+        return RowActionIcon(systemImage: pinned ? "pin.fill" : "pin", active: false, destructive: false, label: label) {
+            pins.toggle(project)
+        }
+        .opacity(pinned || hovering ? 1 : 0)
+        .help(label)
+        // Lines up with the row buttons below.
+        .padding(.trailing, 12)
     }
 }

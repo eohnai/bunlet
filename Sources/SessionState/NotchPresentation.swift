@@ -123,14 +123,13 @@ public enum NotchPresentation {
         }
     }
 
+    /// Waiting sessions first, then the newest prompt. Working and finishing do not move a session.
     public static func ordered(_ sessions: [SessionSnapshot]) -> [SessionSnapshot] {
         let rank: (SessionSnapshot) -> Int = { session in
             switch session.status {
             case .questionNeeded, .approvalNeeded: return 0
-            case .responseReady: return 1
-            case .working: return 2
-            case .idle: return 3
-            case .ended: return 4
+            case .responseReady, .working, .idle: return 1
+            case .ended: return 2
             }
         }
         return sessions.sorted { left, right in
@@ -139,6 +138,9 @@ public enum NotchPresentation {
             // The first to ask stays on top. A new request above it would move its buttons under the pointer.
             if a == 0, left.waitingSinceNs != right.waitingSinceNs {
                 return (left.waitingSinceNs ?? .max) < (right.waitingSinceNs ?? .max)
+            }
+            if a != 0, left.turnStartedAtMs != right.turnStartedAtMs {
+                return (left.turnStartedAtMs ?? .min) > (right.turnStartedAtMs ?? .min)
             }
             if left.key.agent != right.key.agent { return left.key.agent.rawValue < right.key.agent.rawValue }
             return left.key.sessionID.utf8.lexicographicallyPrecedes(right.key.sessionID.utf8)

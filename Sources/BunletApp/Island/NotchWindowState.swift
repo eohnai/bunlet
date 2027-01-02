@@ -197,7 +197,7 @@ final class NotchWindowState {
 
     func sessionList(_ listed: [SessionSnapshot], settings: BunletSettings?) -> IslandSessionList {
         IslandSessionList(listed: listed, grouping: settings?.sessionGrouping ?? .project,
-                          collapsed: collapsedProjects, pins: settings?.pins.keys ?? [])
+                          collapsed: collapsedProjects, pins: settings?.pins.projects ?? [])
     }
 
     func pillWidth(sessions: [SessionSnapshot]) -> CGFloat {

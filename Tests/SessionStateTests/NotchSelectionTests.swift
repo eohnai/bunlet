@@ -4,9 +4,9 @@ import Testing
 
 struct NotchSelectionTests {
     private func snapshot(_ id: String, agent: Agent = .codex, status: SessionStatus = .working,
-                          pending: [SessionRequest] = []) -> SessionSnapshot {
+                          prompted: Int64? = nil, pending: [SessionRequest] = []) -> SessionSnapshot {
         SessionSnapshot(key: SessionKey(agent: agent, sessionID: id), status: status,
-                        currentTurnID: nil, turnStartedAtMs: nil,
+                        currentTurnID: nil, turnStartedAtMs: prompted,
                         responseReadyAtMs: nil, pendingRequests: pending,
                         captureWatermarkMs: nil, receiptWallMs: nil, receiptMonotonicNs: nil,
                         projectPath: "/fictional/shared", paneSelector: nil,
@@ -40,16 +40,22 @@ struct NotchSelectionTests {
         ]).isEmpty)
     }
 
-    @Test func waitingRequestsPrecedeResponseAndWork() {
+    @Test func waitingSessionsComeFirstThenTheNewestPrompt() {
         let request = SessionRequest(eventID: "event", turnID: "turn", toolUseID: "tool",
                                      toolName: "Bash", kind: .approvalNeeded)
-        let question = SessionRequest(eventID: "other", turnID: "other", toolUseID: "other",
-                                      toolName: "AskUserQuestion", kind: .questionNeeded)
-        let sessions = [snapshot("idle", status: .idle), snapshot("question", status: .questionNeeded, pending: [question]),
-                        snapshot("working"), snapshot("ready", status: .responseReady),
-                        snapshot("approval", status: .approvalNeeded, pending: [request])]
-        let ordered = NotchPresentation.ordered(sessions)
-        #expect(ordered.map(\.key.sessionID) == ["approval", "question", "ready", "working", "idle"])
+        let sessions = [snapshot("never"), snapshot("old", status: .responseReady, prompted: 1),
+                        snapshot("working", prompted: 3), snapshot("ready", status: .responseReady, prompted: 2),
+                        snapshot("ended", status: .ended, prompted: 9), snapshot("newest", status: .responseReady, prompted: 4),
+                        snapshot("approval", status: .approvalNeeded, prompted: 0, pending: [request])]
+        let ordered = NotchPresentation.ordered(sessions).map(\.key.sessionID)
+        #expect(ordered == ["approval", "newest", "working", "ready", "old", "never", "ended"])
+    }
+
+    /// A chat keeps its place while its agent works and finishes. Only a prompt moves it.
+    @Test(arguments: [SessionStatus.working, .responseReady])
+    func finishingDoesNotMoveAChat(status: SessionStatus) {
+        let used = snapshot("z", status: status, prompted: 2), other = snapshot("a", status: .responseReady, prompted: 1)
+        #expect(NotchPresentation.ordered([other, used]).map(\.key) == [used.key, other.key])
     }
 
     @Test func theFirstSessionToAskStaysOnTop() {
@@ -61,8 +67,8 @@ struct NotchSelectionTests {
     }
 
     @Test func validSelectionSurvivesPriorityChanges() {
-        let chosen = snapshot("selected", agent: .claude)
-        let ready = snapshot("ready", status: .responseReady)
+        let chosen = snapshot("selected", agent: .claude, prompted: 1)
+        let ready = snapshot("ready", status: .responseReady, prompted: 2)
         #expect(NotchPresentation.selection(chosen.key, sessions: [ready, chosen]) == chosen.key)
         #expect(NotchPresentation.selection(nil, sessions: [chosen, ready]) == ready.key)
     }
