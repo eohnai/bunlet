@@ -23,7 +23,7 @@ The OpenCode plugin keeps resumed child grouping and retires approvals at idle w
 
 ## Next
 
-1. Fix the [approval row](specs/notch/session-cards.md#open-work). Apply the chosen layout.
+1. Finish the [approval row](specs/notch/session-cards.md#open-work). Say when an approval times out.
 2. Check [OpenCode](specs/sessions/opencode-setup.md#open-work) in a disposable OpenCode 2 setup. Verify reconnect, restart, one-time approval, native and local question answers, multi-select values, handoff, nested sessions, terminal return and removal.
 3. In the installed app, check the approval buttons by mouse and **Always allow** with Claude, then Claude questions, two-session routing and handoff. Verify Grok Build and Antigravity return navigation and native responses.
 4. Check the Holland Lop icon in Finder and the menu bar. Review the [island](specs/notch/session-island.md#open-work), floating monitor, quota bars, pet docking and Settings in light and dark appearance.

@@ -11,10 +11,14 @@ struct LocalActionView: View {
 
     var body: some View {
         if snapshot.offer.kind == .permission {
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: 6) {
                 preview
                 if snapshot.phase == .available {
-                    approvalButtons
+                    // Each button fits its label, so they stay under the command. A narrow host shares its width instead.
+                    ViewThatFits(in: .horizontal) {
+                        approvalButtons.fixedSize(horizontal: true, vertical: false)
+                        approvalButtons
+                    }
                 } else if let status = Self.status(choice: snapshot.choice, phase: snapshot.phase, viaPlugin: snapshot.offer.provider == .opencode) {
                     Text(status)
                         .font(BunletFont.caption)
@@ -59,8 +63,8 @@ struct LocalActionView: View {
 
     private func previewText(_ text: String) -> some View {
         Text(verbatim: text)
-            .font(BunletFont.caption.monospaced())
-            .foregroundStyle(IslandPalette.secondaryText)
+            .font(BunletFont.label.monospaced())
+            .foregroundStyle(IslandPalette.primaryText)
             .textSelection(.enabled)
     }
 
@@ -168,18 +172,13 @@ struct LocalActionView: View {
             }
         }
         let chosen = switch choice {
-        case .approveOnce: "Allowed once."
-        case .allowAlways: "Always allowed."
-        case .deny: "Denied."
+        case .approveOnce: "Allowed once"
+        case .allowAlways: "Always allowed"
+        case .deny: "Denied"
         default: ""
         }
-        let detail: String? = switch phase {
-        case .sending: "Sending…"
-        case .helperAcknowledged: "Sent. Waiting for the agent to continue."
-        case .uncertain: "Delivery uncertain. Check the terminal before trying again."
-        default: nil
-        }
-        guard let detail else { return chosen.isEmpty ? nil : chosen }
-        return chosen.isEmpty ? detail : "\(chosen) \(detail)"
+        guard phase == .uncertain else { return chosen.isEmpty ? nil : chosen }
+        let warning = "Delivery uncertain. Check the terminal before trying again."
+        return chosen.isEmpty ? warning : "\(chosen). \(warning)"
     }
 }

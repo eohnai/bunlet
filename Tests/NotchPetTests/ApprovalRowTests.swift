@@ -1,3 +1,4 @@
+import AppKit
 import Darwin
 import EventBridge
 import Foundation
@@ -131,9 +132,11 @@ struct ApprovalRowTests {
     }
 
     @Test func theRowEchoesTheChoice() {
-        #expect(LocalActionView.status(choice: .approveOnce, phase: .helperAcknowledged)
-                == "Allowed once. Sent. Waiting for the agent to continue.")
-        #expect(LocalActionView.status(choice: .deny, phase: .sending) == "Denied. Sending…")
+        for phase in [ActionPhase.sending, .helperAcknowledged] {
+            #expect(LocalActionView.status(choice: .approveOnce, phase: phase) == "Allowed once")
+            #expect(LocalActionView.status(choice: .allowAlways, phase: phase) == "Always allowed")
+            #expect(LocalActionView.status(choice: .deny, phase: phase) == "Denied")
+        }
         #expect(LocalActionView.status(choice: .allowAlways, phase: .uncertain)?.hasPrefix("Always allowed. Delivery uncertain") == true)
         #expect(LocalActionView.status(choice: .approveOnce, phase: .helperAcknowledged, viaPlugin: true)
                 == "Sent to OpenCode plugin. Waiting for OpenCode.")

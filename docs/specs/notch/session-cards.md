@@ -28,9 +28,14 @@ The island and the floating monitor use the same row. An approval with a verifie
 adds one preview line below the prompt: the command (`$ git push origin main`), the tool and file path
 (`Edit src/login.ts`), URL or search, else the tool name. A long line is cut in the middle so its end stays visible, and a chevron expands it to selectable text. Below it
 are **Allow once**, **Always allow** (only when Claude sends suggestions, as a quiet outline button whose tooltip names
-the rule it saves) and **Deny** where it affects only one request. OpenCode offers **Allow once**. The open-arrow button returns the request to the agent and opens the session when navigation is available. Decision buttons keep the island open. After a click, the row echoes the choice, for example `Allowed once. Sending…`. The amber
+the rule it saves) and **Deny** where it affects only one request. OpenCode offers **Allow once**. The open-arrow button returns the request to the agent and opens the session when navigation is available. Decision buttons keep the island open. After a click, the row echoes the choice, for example `Allowed once`. The amber
 border goes at the same time, and no **Open in** line appears. An uncertain delivery brings both back. The approval leaves the row when the
 session [closes the request](../sessions/session-state.md#behavior). One that expired or was answered in the terminal also leaves.
+
+On an approval row the rabbit is level with the agent name. The prompt stays muted, and the command below it is 12 points in
+the primary color. The gap is 6 points within a request and 12 between requests. The buttons share one height, fit their
+labels and start under the command. In a narrow host they share the width. OpenCode's sent status names its plugin,
+because the plugin checks the request again before it answers.
 
 A [Bunlet tool question](../actions/local-responses.md#decisions) appears above the sessions with the agent name, short request ID and **Answer**. A verified Claude Code or OpenCode question shows a preview and **Answer** in the island. A question without a local channel, or an approval Bunlet cannot answer, adds one line instead: the question or tool name and **Open in** followed by the agent name, with an open-arrow icon. Without navigation it says **Review in**. Click the row to return to the session and answer there.
 
@@ -54,14 +59,18 @@ recent changes with times, tools and running child counts. Right-click to pin th
   request the user just answered.
 - [x] Send **Deny**, then **Allow once**, to a real Claude session. Check the row clears when Claude continues, and a second
   `Bash` request after **Deny** shows its buttons.
-- [ ] Apply the [approval row layout](#decisions): align the rabbit with the headline, show the command at 12 points in
-  the primary color above a muted prompt, leave 6 points within a request and 12 between requests, give every button the
+- [x] Apply the [approval row layout](#decisions): align the rabbit with the headline, show the command at 12 points in
+  the primary color and mute the prompt above it, leave 6 points within a request and 12 between requests, give every button the
   same height, and shorten the sent status to the choice, for example **Allowed once**.
 - [ ] Open two sessions in one folder and check the short IDs distinguish them.
 - [ ] Finish one turn while another runs and check only the active timer keeps advancing.
 - [ ] Trigger a Claude approval and a Claude question. Check the approval shows one preview line and its buttons, the question
   shows one terminal line by default, both rows have an amber border, and clicking a button does not leave the island.
 - [ ] Trigger a failed Claude turn and check the row shows the red rabbit mark and **Failed**.
+- [ ] Say when an approval times out. Its buttons disappear after 60 seconds with no message.
+- [ ] Keep the approval when the open arrow cannot reach the session. Today the row withdraws it before the jump.
+- [ ] Decide whether Escape in an approval row should leave the approval open. Today it withdraws it.
+- [ ] Decide whether the row should show the rule **Always allow** saves. Today only the tooltip names it.
 
 ## Decisions
 

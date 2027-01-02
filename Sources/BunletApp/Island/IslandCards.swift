@@ -54,6 +54,8 @@ private struct IslandButtonBody<Label: View>: View {
         label
             .font(BunletFont.emphasis)
             .lineLimit(1)
+            // An icon is shorter than a line of text, so both take the height of the text.
+            .frame(minHeight: 15)
             .padding(.vertical, 6)
             .padding(.horizontal, horizontalPadding)
             .frame(maxWidth: kind == .cancel ? 88 : .infinity)
